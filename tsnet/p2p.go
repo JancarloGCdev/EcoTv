@@ -425,6 +425,9 @@ func (s *p2pServer) addPeer(d int) {
 func (s *p2pServer) newPeer(ctx context.Context, offer string) (string, error) {
 	se := webrtc.SettingEngine{}
 	se.SetICEMulticastDNSMode(ice.MulticastDNSModeDisabled)
+	if n := p2pNet(); n != nil {
+		se.SetNet(n)
+	}
 	api := webrtc.NewAPI(webrtc.WithSettingEngine(se))
 	pc, err := api.NewPeerConnection(webrtc.Configuration{
 		ICEServers: []webrtc.ICEServer{{URLs: s.stun}},
