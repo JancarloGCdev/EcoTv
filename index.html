@@ -70,7 +70,22 @@
 
   /* ---------- Pantalla ---------- */
   #screen { position:relative; background:#000; border-radius:14px; overflow:hidden; border:1px solid var(--line); }
-  #cv { display:block; width:100%; height:auto; touch-action:none; }
+  #screen { margin:0 auto; }
+  #cv { display:block; width:100%; height:auto; touch-action:none; margin:auto; }
+  /* Barra de tamaño de la imagen */
+  #viewbar { display:flex; align-items:center; gap:8px; margin:8px 0 4px; }
+  #viewbar .hint { flex:1; margin:0; text-align:left; }
+  .vbtns { display:flex; gap:6px; flex:none; }
+  .vbtns .iconbtn { width:36px; height:36px; border-radius:10px; }
+  .vbtns .chip { height:36px; min-width:58px; justify-content:center; border-radius:10px; padding:0 8px; }
+  .vbtns button:disabled { opacity:.35; }
+  /* Pantalla completa: la imagen ocupa toda la vista */
+  body.full { overflow:hidden; }
+  body.full #screen { position:fixed; inset:0; z-index:50; border:0; border-radius:0; display:flex; overflow:auto; width:auto !important; height:auto !important; }
+  body.full #viewbar { position:fixed; z-index:60; top:calc(env(safe-area-inset-top) + 10px); right:calc(env(safe-area-inset-right) + 10px);
+    margin:0; padding:5px; border-radius:14px; background:#000b; opacity:.55; transition:opacity .2s; }
+  body.full #viewbar:hover, body.full #viewbar:focus-within { opacity:1; }
+  body.full #viewbar .hint { display:none; }
   #overlay { position:absolute; inset:0; display:flex; flex-direction:column; gap:10px; align-items:center; justify-content:center;
     color:var(--dim); font-size:14px; text-align:center; padding:16px; pointer-events:none; background:#000a; }
   .spinner { width:26px; height:26px; border-radius:50%; border:3px solid #ffffff22; border-top-color:var(--acc); animation:spin 1s linear infinite; }
@@ -129,6 +144,11 @@
 
 <svg width="0" height="0" style="position:absolute">
   <defs>
+    <symbol id="i-pip" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><rect x="12" y="11.5" width="7" height="5.5" rx="1"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></symbol>
+    <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4"/><path d="M15 4v5h5"/><path d="M9 20v-5H4"/><path d="M15 20v-5h5"/></symbol>
     <symbol id="i-tv" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M8 2.5l4 3.5 4-3.5"/></symbol>
     <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
@@ -203,9 +223,20 @@
 
   <div id="screen">
     <canvas id="cv" width="1280" height="720"></canvas>
+    <video id="pipVideo" muted playsinline autopictureinpicture aria-hidden="true"
+      style="position:absolute;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none"></video>
     <div id="overlay"><div class="spinner"></div><span id="overlayText">Conectando…</span></div>
   </div>
-  <div class="hint">Toca la imagen para hacer clic en la TV. Desliza para desplazarte.</div>
+  <div id="viewbar">
+    <div class="hint" id="hint">Toca la imagen para hacer clic en la TV. Desliza para desplazarte.</div>
+    <div class="vbtns">
+      <button id="zoomOut" class="iconbtn" aria-label="Achicar la imagen" title="Achicar (-)"><svg class="i"><use href="#i-minus"/></svg></button>
+      <button id="zoomFit" class="chip" aria-label="Ajustar la imagen a la pantalla" title="Ajustar a la pantalla (0)">Ajustar</button>
+      <button id="zoomIn" class="iconbtn" aria-label="Agrandar la imagen" title="Agrandar (+)"><svg class="i"><use href="#i-plus"/></svg></button>
+      <button id="pipBtn" class="iconbtn hidden" aria-label="Mini ventana flotante" title="Mini ventana flotante (P)"><svg class="i"><use href="#i-pip"/></svg></button>
+      <button id="fullBtn" class="iconbtn" aria-label="Pantalla completa" title="Pantalla completa (F)"><svg class="i"><use href="#i-expand"/></svg></button>
+    </div>
+  </div>
 
   <div id="remote" class="remote off">
     <div class="row">
@@ -313,6 +344,10 @@
   let authKind = '', accountUser = null;
   const hasWebCodecs = 'VideoDecoder' in window && 'EncodedVideoChunk' in window;
   let mode = hasWebCodecs ? (localStorage.getItem('mode') || 'h264') : 'jpeg';
+  // Computador con pantalla grande: se pide la imagen completa (1080p); en el celular basta 720p.
+  const bigScreen = matchMedia('(pointer: fine)').matches && Math.max(screen.width, screen.height) * devicePixelRatio >= 1600;
+  // Lo que de verdad manda la TV (puede ser ligera si otro equipo la pidio).
+  let realMode = '', realHd = false, warnedShared = false;
   let ws = null, decoder = null, waitingKey = true, gotFrame = false, retryTimer = null;
   let audioOn = localStorage.getItem('audio') === '1';
   let actx = null, audioRate = 24000, nextT = 0;
@@ -617,6 +652,7 @@
   $('tabUserBtn').addEventListener('click', () => setTab('user'));
   function showLogin(msg) {
     $('app').classList.add('hidden');
+    document.body.classList.remove('full');
     $('login').classList.remove('hidden');
     $('pinInput').value = '';
     $('passInput').value = '';
@@ -643,6 +679,7 @@
   function showApp() {
     $('login').classList.add('hidden');
     $('app').classList.remove('hidden');
+    layoutScreen();
   }
   $('pinInput').addEventListener('input', () => {
     const v = $('pinInput').value.replace(/\D/g, '').slice(0, 6);
@@ -755,15 +792,17 @@
     document.querySelectorAll('[data-nav]').forEach((b) => { b.disabled = !hasControl; });
   }
   function updateQuality() {
-    const hi = mode === 'h264';
+    const m = realMode === 'h264' || realMode === 'jpeg' ? realMode : mode;
+    const hi = m === 'h264';
     $('qualityBtn').querySelector('use').setAttribute('href', hi ? '#i-hd' : '#i-sd');
-    $('qualityBtn').querySelector('span').textContent = hi ? 'Alta' : 'Ligera';
+    $('qualityBtn').querySelector('span').textContent = !hi ? 'Ligera' : realHd ? 'Full HD' : 'Alta';
   }
   updateQuality();
   $('qualityBtn').addEventListener('click', () => {
     if (!hasWebCodecs) { toast('Este iPhone solo admite la calidad ligera. Actualiza iOS para la alta.'); return; }
     mode = mode === 'h264' ? 'jpeg' : 'h264';
     localStorage.setItem('mode', mode);
+    realMode = ''; warnedShared = false;
     updateQuality();
     toast(mode === 'h264' ? 'Calidad alta: más fluida, necesita buena señal.' : 'Calidad ligera: funciona con señal débil.');
     if (ws) ws.close();
@@ -887,7 +926,7 @@
       retryTimer = setTimeout(connect, 3000);
       return;
     }
-    const sock = openSocket(`${cred()}&mode=${mode}&audio=${audioOn ? 1 : 0}`);
+    const sock = openSocket(`${cred()}&mode=${mode}&res=${bigScreen ? 1080 : 720}&audio=${audioOn ? 1 : 0}`);
     ws = sock;
     sock.binaryType = 'arraybuffer';
     sock.onmessage = (e) => {
@@ -906,6 +945,113 @@
     };
   }
 
+  // El lienzo toma el tamaño real de cada cuadro (si no, una imagen 1080p se veria a menos resolucion).
+  function sizeTo(w, h) { if (w && h && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; layoutScreen(); } }
+
+  // ---------- Tamaño de la imagen: ajustar, agrandar, achicar, pantalla completa ----------
+  // 1 = la imagen entera cabe en la vista; mas grande se desplaza, mas chica queda centrada.
+  const ZOOMS = [0.5, 0.75, 1, 1.5, 2, 3];
+  let zoom = 1, fullViaApi = false;
+  const screenEl = $('screen');
+  function layoutScreen() {
+    const full = document.body.classList.contains('full');
+    const aspect = cv.width / cv.height || 16 / 9;
+    let availW, availH;
+    if (full) { availW = innerWidth; availH = innerHeight; }
+    else {
+      availW = document.documentElement.clientWidth - 28;
+      const headerH = document.querySelector('#app header').offsetHeight + 10;
+      availH = Math.max(180, innerHeight - headerH - 70);
+    }
+    const fitW = Math.min(availW, availH * aspect);
+    const w = Math.round(fitW * zoom), h = Math.round(w / aspect);
+    cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    if (!full) {
+      screenEl.style.width = Math.min(w, availW) + 2 + 'px';
+      screenEl.style.height = Math.min(h, availH) + 2 + 'px';
+      screenEl.style.overflow = zoom > 1 ? 'auto' : 'hidden';
+    }
+    // Ampliada: con un dedo se mueve la vista (tocar sigue haciendo clic en la TV).
+    cv.style.touchAction = zoom > 1 ? 'pan-x pan-y' : 'none';
+    $('hint').textContent = zoom > 1
+      ? 'Imagen ampliada: arrastra para moverte por ella y toca para hacer clic en la TV.'
+      : 'Toca la imagen para hacer clic en la TV. Desliza para desplazarte.';
+    $('zoomFit').textContent = zoom === 1 ? 'Ajustar' : Math.round(zoom * 100) + '%';
+    $('zoomOut').disabled = zoom <= ZOOMS[0];
+    $('zoomIn').disabled = zoom >= ZOOMS[ZOOMS.length - 1];
+    $('fullBtn').querySelector('use').setAttribute('href', full ? '#i-shrink' : '#i-expand');
+    $('fullBtn').setAttribute('aria-label', full ? 'Salir de pantalla completa' : 'Pantalla completa');
+  }
+  function setZoom(z) {
+    // Mantiene el centro de lo que se estaba viendo.
+    const cx = (screenEl.scrollLeft + screenEl.clientWidth / 2) / (cv.offsetWidth || 1);
+    const cy = (screenEl.scrollTop + screenEl.clientHeight / 2) / (cv.offsetHeight || 1);
+    zoom = z; layoutScreen();
+    screenEl.scrollLeft = cx * cv.offsetWidth - screenEl.clientWidth / 2;
+    screenEl.scrollTop = cy * cv.offsetHeight - screenEl.clientHeight / 2;
+  }
+  const stepZoom = (d) => { const i = ZOOMS.indexOf(zoom) + d; if (i >= 0 && i < ZOOMS.length) setZoom(ZOOMS[i]); };
+  async function setFull(on) {
+    document.body.classList.toggle('full', on);
+    zoom = 1;
+    const de = document.documentElement;
+    if (on && !document.fullscreenElement && de.requestFullscreen) {
+      try { await de.requestFullscreen({ navigationUI: 'hide' }); fullViaApi = true; } catch (_) { fullViaApi = false; }
+    } else if (!on && document.fullscreenElement) {
+      try { await document.exitFullscreen(); } catch (_) {}
+      fullViaApi = false;
+    }
+    layoutScreen();
+    if (on && !fullViaApi && innerHeight > innerWidth) toast('Gira el iPhone para ver la imagen más grande.');
+  }
+  $('zoomIn').addEventListener('click', () => stepZoom(1));
+  $('zoomOut').addEventListener('click', () => stepZoom(-1));
+  $('zoomFit').addEventListener('click', () => setZoom(1));
+  $('fullBtn').addEventListener('click', () => setFull(!document.body.classList.contains('full')));
+  document.addEventListener('fullscreenchange', () => {
+    // Salio con Esc o con el gesto del sistema: tambien sale del modo grande.
+    if (!document.fullscreenElement && fullViaApi) { fullViaApi = false; document.body.classList.remove('full'); zoom = 1; layoutScreen(); }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.target.closest('input, textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'f' || e.key === 'F') setFull(!document.body.classList.contains('full'));
+    else if (e.key === '+' || e.key === '=') stepZoom(1);
+    else if (e.key === '-') stepZoom(-1);
+    else if (e.key === '0') setZoom(1);
+    else if (e.key === 'Escape' && document.body.classList.contains('full')) setFull(false);
+  });
+  // ---------- Mini ventana flotante (picture-in-picture) ----------
+  // El navegador solo deja flotar un <video>: se convierte el lienzo en video con captureStream.
+  const pipVideo = $('pipVideo');
+  const pipSafari = typeof pipVideo.webkitSupportsPresentationMode === 'function'
+    && pipVideo.webkitSupportsPresentationMode('picture-in-picture');
+  const pipOk = !!cv.captureStream && (document.pictureInPictureEnabled || pipSafari);
+  const inPip = () => document.pictureInPictureElement === pipVideo || pipVideo.webkitPresentationMode === 'picture-in-picture';
+  if (pipOk) $('pipBtn').classList.remove('hidden');
+  async function togglePip() {
+    try {
+      if (inPip()) {
+        if (document.exitPictureInPicture && document.pictureInPictureElement) await document.exitPictureInPicture();
+        else pipVideo.webkitSetPresentationMode('inline');
+        return;
+      }
+      if (!pipVideo.srcObject) pipVideo.srcObject = cv.captureStream(30);
+      await pipVideo.play();
+      if (pipVideo.requestPictureInPicture && document.pictureInPictureEnabled) await pipVideo.requestPictureInPicture();
+      else pipVideo.webkitSetPresentationMode('picture-in-picture');
+      toast('Mini ventana activa: ya puedes salir del navegador y la imagen seguirá flotando.', true);
+    } catch (e) {
+      toast('Este navegador no permitió la mini ventana (' + (e.message || e.name) + ').');
+    }
+  }
+  $('pipBtn').addEventListener('click', togglePip);
+  document.addEventListener('keydown', (e) => {
+    if (!e.target.closest('input, textarea') && !e.ctrlKey && !e.metaKey && (e.key === 'p' || e.key === 'P') && pipOk) togglePip();
+  });
+
+  addEventListener('resize', layoutScreen);
+  addEventListener('orientationchange', () => setTimeout(layoutScreen, 300));
+
   function onText(m) {
     if (m.t === 'hello') {
       connected = true;
@@ -913,6 +1059,12 @@
       updateRemote();
       if (m.w && m.h && (cv.width !== m.w || cv.height !== m.h)) { cv.width = m.w; cv.height = m.h; }
       if (m.audioRate) audioRate = m.audioRate;
+      realMode = m.mode; realHd = !!m.hd;
+      updateQuality();
+      if (realMode === 'jpeg' && mode === 'h264' && !warnedShared) {
+        warnedShared = true;
+        toast('Hay otro equipo conectado en calidad ligera (por ejemplo un iPhone en la red de casa), así que por ahora todos ven en ligera.');
+      }
       closeDecoder();
       gotFrame = false;
       if (m.mode === 'none') setOverlay('La TV no está compartiendo la pantalla. Inícialo en la TV (paso 2).', false);
@@ -1024,13 +1176,13 @@
     const done = () => { jpegBusy = false; };
     if ('createImageBitmap' in window) {
       createImageBitmap(blob).then((bmp) => {
-        ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
+        sizeTo(bmp.width, bmp.height); ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
         if (bmp.close) bmp.close();
         frameShown();
       }).catch(() => {}).finally(done);
     } else {
       const img = new Image(), url = URL.createObjectURL(blob);
-      img.onload = () => { ctx.drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); frameShown(); done(); };
+      img.onload = () => { sizeTo(img.naturalWidth, img.naturalHeight); ctx.drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); frameShown(); done(); };
       img.onerror = () => { URL.revokeObjectURL(url); done(); };
       img.src = url;
     }
@@ -1060,7 +1212,7 @@
       const codec = codecFromAnnexB(data);
       if (!codec) return;
       decoder = new VideoDecoder({
-        output: (frame) => { ctx.drawImage(frame, 0, 0, cv.width, cv.height); frame.close(); frameShown(); },
+        output: (frame) => { sizeTo(frame.displayWidth, frame.displayHeight); ctx.drawImage(frame, 0, 0, cv.width, cv.height); frame.close(); frameShown(); },
         error: (e) => {
           console.warn('decoder', e);
           toast('Este iPhone no pudo mostrar la calidad alta. Cambié a calidad ligera.');
