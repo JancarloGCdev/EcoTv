@@ -909,37 +909,44 @@
     return 'No se pudo abrir el micrófono' + (n ? ' (' + n + ')' : '') + '. Recarga la página e inténtalo de nuevo.';
   }
   const canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
-  let rec = null, recStream = null, recChunks = [], recT0 = 0, recTick = null, recWanted = false;
+  // Una sola grabación a la vez: 'recBusy' cubre también el rato en que Safari abre el micrófono.
+  let rec = null, recStream = null, recChunks = [], recT0 = 0, recTick = null, recWanted = false, recBusy = false;
   function stopTracks() { if (recStream) { recStream.getTracks().forEach((t) => t.stop()); recStream = null; } }
+  function recUiOff() { clearInterval(recTick); recTick = null; $('micBtn').classList.remove('rec'); }
   async function startVoice() {
+    if (recBusy) { if (!rec) recWanted = true; return; } // volvió a presionar mientras se abría el micrófono
     if (!connected) { toast('Espera a que conecte con la TV.'); return; }
     if (!canRecord) {
       toast(isSecureContext ? 'Este navegador no permite grabar audio.'
         : 'Para mensajes de voz abre jancarlogcdev.github.io/TVMirrorToIphone (también funciona en casa): Safari solo deja usar el micrófono en páginas seguras.');
       return;
     }
-    recWanted = true;
+    if (kara) { toast('Detén el karaoke para grabar un mensaje de voz.'); return; }
+    recBusy = true; recWanted = true;
     audioSessionFor(true);
     try {
       recStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     } catch (e) {
-      recWanted = false;
+      recBusy = recWanted = false;
       audioSessionFor(false);
       toast(micError(e));
       return;
     }
     // Si se soltó mientras se pedía el permiso, no se graba.
-    if (!recWanted) { stopTracks(); audioSessionFor(false); toast('Micrófono listo: mantén presionado para hablar.', true); return; }
+    if (!recWanted) { stopTracks(); audioSessionFor(false); recBusy = false; toast('Micrófono listo: mantén presionado para hablar.', true); return; }
     const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus'].find((m) => MediaRecorder.isTypeSupported(m)) || '';
-    try { rec = new MediaRecorder(recStream, mime ? { mimeType: mime, audioBitsPerSecond: 48000 } : undefined); }
-    catch (_) { rec = new MediaRecorder(recStream); }
+    let r;
+    try { r = new MediaRecorder(recStream, mime ? { mimeType: mime, audioBitsPerSecond: 48000 } : undefined); }
+    catch (_) { r = new MediaRecorder(recStream); }
+    rec = r;
     recChunks = [];
-    rec.ondataavailable = (e) => { if (e.data && e.data.size) recChunks.push(e.data); };
-    rec.onstop = () => finishVoice();
-    rec.start(250);
+    r.ondataavailable = (e) => { if (e.data && e.data.size) recChunks.push(e.data); };
+    r.onstop = () => finishVoice(r);
+    r.start(250);
     recT0 = performance.now();
     $('micBtn').classList.add('rec');
     const show = () => {
+      if (rec !== r || r.state === 'inactive') { recUiOff(); return; }
       const s = Math.floor((performance.now() - recT0) / 1000);
       toast('Grabando… ' + s + ' s · suelta para enviar');
       if (s >= VOICE_MAX) stopVoice();
@@ -948,16 +955,27 @@
   }
   function stopVoice(cancel) {
     recWanted = false;
-    if (!rec || rec.state === 'inactive') return;
-    rec.cancelled = !!cancel;
-    rec.stop();
+    const r = rec;
+    if (!r || r.stopping) return;
+    r.stopping = true;
+    recUiOff(); // el contador se detiene al soltar, pase lo que pase después
+    r.cancelled = !!cancel;
+    if (r.state === 'inactive') { finishVoice(r); return; }
+    try { r.stop(); } catch (_) { finishVoice(r); return; }
+    // Por si Safari no avisa que terminó de grabar.
+    setTimeout(() => finishVoice(r), 2000);
   }
-  async function finishVoice() {
-    clearInterval(recTick); $('micBtn').classList.remove('rec');
-    const r = rec; rec = null; stopTracks(); audioSessionFor(false);
+  async function finishVoice(r) {
+    if (r.finished) return;
+    r.finished = true;
+    recUiOff();
+    if (rec === r) rec = null;
+    stopTracks(); audioSessionFor(false);
+    recBusy = false;
     const secs = Math.round((performance.now() - recT0) / 1000);
     if (r.cancelled) { toast('Mensaje de voz cancelado.'); return; }
     if (performance.now() - recT0 < 700) { toast('Mantén presionado el micrófono mientras hablas.'); return; }
+    if (!recChunks.length) { toast('No se grabó nada. Inténtalo de nuevo.'); return; }
     const blob = new Blob(recChunks, { type: r.mimeType || 'audio/mp4' });
     const bytes = new Uint8Array(await blob.arrayBuffer());
     let bin = '';
@@ -969,6 +987,7 @@
   $('micBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); try { $('micBtn').setPointerCapture(e.pointerId); } catch (_) {} startVoice(); });
   $('micBtn').addEventListener('pointerup', () => stopVoice(false));
   $('micBtn').addEventListener('pointercancel', () => stopVoice(true));
+  $('micBtn').addEventListener('lostpointercapture', () => { if (rec) stopVoice(false); });
   $('micBtn').addEventListener('contextmenu', (e) => e.preventDefault());
 
   // ---------- Karaoke: el micrófono suena en vivo por los parlantes de la TV ----------
@@ -1012,6 +1031,7 @@
   }
   async function karaStart() {
     if (!connected) { toast('Espera a que conecte con la TV.'); return; }
+    if (recBusy) { toast('Termina el mensaje de voz antes de activar el karaoke.'); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !AC || !window.AudioWorkletNode) {
       toast(isSecureContext ? 'Este navegador no permite el karaoke.'
