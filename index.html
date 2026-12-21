@@ -329,7 +329,7 @@
   // conectan directo con WebRTC. Lo que se publica ahí va cifrado: la clave
   // sale de ECDH con la clave pública de la TV y de la contraseña del perfil
   // (ver tsnet/p2p.go). Por el canal de datos viaja lo mismo que en casa.
-  const BROKERS = qs.get('broker') ? [qs.get('broker')] : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+  const BROKERS = qs.get('broker') ? qs.get('broker').split(',') : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
   const STUN = ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'];
   const te = new TextEncoder(), td = new TextDecoder();
   const b64u = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -407,16 +407,18 @@
       ws.onclose = () => clearInterval(ping);
     });
   }
-  async function mqttAny() {
-    for (const u of BROKERS) { try { return await mqttOpen(u); } catch (e) { console.warn('broker', u, e); } }
-    throw new P2PError('No hay conexión con el servidor de encuentro. Revisa el internet del iPhone.', 'net');
-  }
-  function waitMsg(mq, topic, ms) {
+  function waitMsg(mq, topic, ms, ask) {
     return new Promise((resolve) => {
       const t = setTimeout(() => resolve(null), ms);
       mq.on(topic, (m) => { clearTimeout(t); resolve(m); });
       mq.subscribe(topic);
+      if (ask) mq.publish(ask, '1');
     });
+  }
+  // La clave publica de la TV: retenida en el servidor, o la TV la manda al pedirla.
+  async function fetchKey(mq, topic) {
+    const m = await waitMsg(mq, topic + '/key', 6000, topic + '/q');
+    try { return m && JSON.parse(m).k; } catch (e) { return null; }
   }
 
   let p2p = null;   // { pc, api, pending, seq, sockets }
@@ -479,27 +481,40 @@
     p2pClose();
     if (!p2pId || !p2pStore.K) throw new P2PError('Escribe el ID de la TV y tu contraseña.', 'auth');
     const topic = await topicFor(p2pId);
-    const mq = await mqttAny();
-    let link;
-    try {
-      let fromStore = !!p2pStore.k;
-      if (!p2pStore.k) {
-        const m = await waitMsg(mq, topic + '/key', 6000);
-        if (!m) throw new P2PError('No se encontró ninguna TV con ese ID. Revisa el número y que la TV esté encendida.', 'noid');
-        p2pStore.k = JSON.parse(m).k; saveStore();
-      }
+    // Se prueba cada servidor de encuentro: si uno falla o no ve la TV, el siguiente.
+    let link = null, last = null, reached = 0;
+    for (const url of BROKERS) {
+      let mq;
+      try { mq = await mqttOpen(url); } catch (e) { console.warn('broker', url, e); continue; }
+      reached++;
       try {
-        link = await p2pDial(mq, topic, p2pStore.k);
+        const fromStore = !!p2pStore.k;
+        if (!p2pStore.k) {
+          const k = await fetchKey(mq, topic);
+          if (!k) throw new P2PError('No se encontró ninguna TV con ese ID. Revisa el número y que la TV esté encendida y con internet.', 'noid');
+          p2pStore.k = k; saveStore();
+        }
+        try {
+          link = await p2pDial(mq, topic, p2pStore.k);
+        } catch (e) {
+          // Si la TV cambio de clave (se reinstalo), se pide la nueva y se intenta una vez mas.
+          if (!(e.code === 'auth' && fromStore)) throw e;
+          const k = await fetchKey(mq, topic);
+          if (!k || k === p2pStore.k) throw e;
+          p2pStore.k = k; saveStore();
+          link = await p2pDial(mq, topic, k);
+        }
       } catch (e) {
-        // Si la TV cambió de clave (se reinstaló), se busca la nueva y se intenta una vez más.
-        if (!(e.code === 'auth' && fromStore)) throw e;
-        const m = await waitMsg(mq, topic + '/key', 6000);
-        const k = m && JSON.parse(m).k;
-        if (!k || k === p2pStore.k) throw e;
-        p2pStore.k = k; saveStore();
-        link = await p2pDial(mq, topic, k);
-      }
-    } finally { mq.close(); }
+        last = e;
+        // Una respuesta de la TV (contraseña, bloqueo...) es definitiva; lo demas se reintenta en otro servidor.
+        if (!['noid', 'timeout'].includes(e.code)) { mq.close(); throw e; }
+      } finally { mq.close(); }
+      if (link) break;
+    }
+    if (!link) {
+      if (!reached) throw new P2PError('No hay conexión con el servidor de encuentro. Revisa el internet del iPhone.', 'net');
+      throw last;
+    }
     const c = { ...link, pending: new Map(), seq: 0, sockets: new Set() };
     c.api.onmessage = (e) => {
       try { const r = JSON.parse(e.data); const f = c.pending.get(r.i); if (f) { c.pending.delete(r.i); f.resolve(r); } } catch (_) {}
