@@ -136,6 +136,18 @@
   .sheet .actions { display:flex; gap:10px; }
   .sheet .actions button { flex:1; height:50px; border-radius:14px; border:0; font-size:16px; font-weight:600; background:var(--card2); }
   .sheet .actions .danger { background:var(--bad); color:#fff; }
+  .sheet .panel { max-height:88vh; overflow:auto; }
+  .devlist { display:flex; flex-direction:column; gap:8px; margin:0 0 16px; }
+  .devlist h4 { margin:8px 0 0; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); font-weight:600; }
+  .dev { display:flex; align-items:center; gap:12px; background:var(--bg); border-radius:14px; padding:10px 12px; }
+  .dev .info { flex:1; min-width:0; }
+  .dev .info b { display:block; font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .dev .info span { font-size:12.5px; color:var(--dim); }
+  .dev .me { color:var(--acc); font-weight:600; }
+  .dev button { flex:none; height:36px; padding:0 12px; border-radius:10px; border:0; background:var(--card2); color:var(--bad); font-weight:600; }
+  .devlist .empty { font-size:13px; color:var(--dim); }
+  .devopen { width:100%; height:48px; margin:0 0 12px; border-radius:14px; border:1px solid var(--line); background:var(--bg); color:var(--txt);
+    display:flex; align-items:center; justify-content:center; gap:8px; font-size:15px; font-weight:600; }
   .sheet .actions .primary { background:var(--acc); color:#fff; }
   .sheet .actions button:disabled { opacity:.45; }
 </style>
@@ -144,6 +156,7 @@
 
 <svg width="0" height="0" style="position:absolute">
   <defs>
+    <symbol id="i-devices" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="13" height="10" rx="1.5"/><path d="M6 18.5h6"/><rect x="17" y="8.5" width="5" height="11" rx="1.2"/></symbol>
     <symbol id="i-pip" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><rect x="12" y="11.5" width="7" height="5.5" rx="1"/></symbol>
     <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
@@ -297,6 +310,15 @@
   </div>
 </div>
 
+<div id="devSheet" class="sheet hidden">
+  <div class="panel">
+    <h3>Dispositivos</h3>
+    <p>Quién está conectado ahora y qué equipos entran solos con el perfil. Quitar uno lo desconecta y, si usaba el perfil, tendrá que volver a escribir la contraseña.</p>
+    <div id="devList" class="devlist"><div class="empty">Cargando…</div></div>
+    <div class="actions"><button type="button" id="devClose">Cerrar</button></div>
+  </div>
+</div>
+
 <div id="profSheet" class="sheet hidden">
   <form class="panel" onsubmit="return false">
     <h3 id="profTitle">Crear perfil</h3>
@@ -308,6 +330,7 @@
       <input id="profPass2" class="field" type="password" placeholder="Repite la contraseña nueva" autocomplete="new-password">
     </div>
     <div id="profErr" class="err"></div>
+    <button type="button" id="devOpen" class="devopen"><svg class="i"><use href="#i-devices"/></svg>Ver dispositivos conectados y recordados</button>
     <div class="actions">
       <button type="button" id="profCancel">Cancelar</button>
       <button type="button" id="profOk" class="primary" disabled>Guardar</button>
@@ -354,6 +377,15 @@
   let actx = null, audioRate = 24000, nextT = 0;
   let loggedOut = false, hasControl = false, connected = false;
   const cred = () => token ? 'token=' + encodeURIComponent(token) : 'pin=' + encodeURIComponent(pin);
+  // Nombre del equipo para la lista de dispositivos (no se usa para nada mas).
+  const devName = (() => {
+    const ua = navigator.userAgent;
+    const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iPad'
+      : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Macintosh/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'Equipo';
+    const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /CriOS|Chrome\//.test(ua) ? 'Chrome'
+      : /FxiOS|Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : '';
+    return br ? os + ' · ' + br : os;
+  })();
   // P2P: la página está publicada fuera de la TV (GitHub Pages) y llega con WebRTC.
   const P2P = location.hostname.endsWith('.github.io') || qs.has('p2p');
   const viaInternet = location.hostname.endsWith('.ts.net') || P2P;
@@ -735,7 +767,7 @@
     try {
       const r = await fetch('/login', {
         method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user: $('userInput').value.trim(), pass: $('passInput').value }),
+        body: JSON.stringify({ user: $('userInput').value.trim(), pass: $('passInput').value, dev: devName }),
       });
       if (!r.ok) { $('loginErr').textContent = await r.text(); return; }
       const j = await r.json();
@@ -838,6 +870,63 @@
   }
 
   // ---------- Perfil (usuario y contraseña) ----------
+  // ---------- Dispositivos conectados y recordados ----------
+  const ago = (t) => {
+    const s = Math.max(0, (Date.now() - t) / 1000);
+    if (s < 90) return 'hace un momento';
+    if (s < 3600) return 'hace ' + Math.round(s / 60) + ' min';
+    if (s < 86400) return 'hace ' + Math.round(s / 3600) + ' h';
+    const d = Math.round(s / 86400);
+    return 'hace ' + d + (d === 1 ? ' día' : ' días');
+  };
+  function devRow(name, detail, isMe, onRemove) {
+    const row = document.createElement('div'); row.className = 'dev';
+    const info = document.createElement('div'); info.className = 'info';
+    const b = document.createElement('b'); b.textContent = name;
+    const sp = document.createElement('span'); sp.textContent = detail;
+    info.append(b, sp);
+    if (isMe) { const me = document.createElement('span'); me.className = 'me'; me.textContent = ' · este equipo'; sp.append(me); }
+    row.append(info);
+    if (!isMe && onRemove) {
+      const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = 'Quitar';
+      btn.addEventListener('click', () => { btn.disabled = true; onRemove(); });
+      row.append(btn);
+    }
+    return row;
+  }
+  function renderDevices(m) {
+    const box = $('devList'); box.textContent = '';
+    const h1 = document.createElement('h4'); h1.textContent = 'Conectados ahora (' + m.online.length + ')'; box.append(h1);
+    const meTid = (m.online.find((o) => o.sid === m.me) || {}).tid;
+    m.online.forEach((o) => {
+      const how = (o.via === 'internet' ? 'Fuera de casa' : 'En casa') + ' · ' + (o.kind === 'pin' ? 'con PIN' : 'con perfil') + ' · desde ' + ago(o.since).replace('hace ', 'hace ');
+      box.append(devRow(o.n, how, o.sid === m.me, () => {
+        send({ t: 'removedev', sid: o.sid });
+        if (o.kind === 'pin') toast('Desconectado. Entró con el PIN: para que no vuelva, pon un PIN nuevo en la TV.');
+        else toast('Desconectado y olvidado: tendrá que volver a escribir la contraseña.', true);
+      }));
+    });
+    const h2 = document.createElement('h4'); h2.textContent = 'Recordados con el perfil (' + m.saved.length + ')'; box.append(h2);
+    if (!m.saved.length) { const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'Ningún equipo guardado todavía.'; box.append(e); }
+    m.saved.slice().sort((a, b) => b.l - a.l).forEach((d) => {
+      const detail = (d.online ? 'Conectado ahora' : 'Última vez ' + ago(d.l)) + ' · guardado ' + ago(d.t);
+      box.append(devRow(d.n || 'Equipo sin nombre', detail, d.id === meTid, () => {
+        send({ t: 'removedev', id: d.id });
+        toast('Equipo olvidado: tendrá que volver a escribir la contraseña.', true);
+      }));
+    });
+  }
+  function openDevices() {
+    if (!connected) { toast('Espera a que conecte con la TV.'); return; }
+    $('profSheet').classList.add('hidden');
+    $('devList').innerHTML = '<div class="empty">Cargando…</div>';
+    $('devSheet').classList.remove('hidden');
+    send({ t: 'devices' });
+  }
+  $('devOpen').addEventListener('click', openDevices);
+  $('devClose').addEventListener('click', () => $('devSheet').classList.add('hidden'));
+  $('devSheet').addEventListener('click', (e) => { if (e.target.id === 'devSheet') $('devSheet').classList.add('hidden'); });
+
   // Quien entro con el PIN esta frente a la TV: puede cambiar el perfil sin la contrasena actual.
   const needsOld = () => !!accountUser && authKind !== 'pin';
   function openProfile(welcome) {
@@ -927,7 +1016,7 @@
       retryTimer = setTimeout(connect, 3000);
       return;
     }
-    const sock = openSocket(`${cred()}&mode=${mode}&res=${bigScreen ? 1080 : 720}&audio=${audioOn ? 1 : 0}`);
+    const sock = openSocket(`${cred()}&mode=${mode}&res=${bigScreen ? 1080 : 720}&dev=${encodeURIComponent(devName)}${P2P ? '&via=id' : ''}&audio=${audioOn ? 1 : 0}`);
     ws = sock;
     sock.binaryType = 'arraybuffer';
     sock.onmessage = (e) => {
@@ -1084,12 +1173,15 @@
       rememberProfile(m.token, m.user);
       $('profSheet').classList.add('hidden');
       toast('Perfil guardado. Este iPhone entrará solo, aunque la TV cambie el PIN.', true);
+    } else if (m.t === 'devices') {
+      renderDevices(m);
     } else if (m.t === 'logout') {
       token = ''; // la TV ya lo invalido: no hace falta avisarle
       logout({
         pin: 'La TV cambió el PIN. Escribe el PIN nuevo o entra con tu usuario.',
         profile: 'Se borró el perfil en la TV. Entra con el PIN.',
         password: 'La contraseña del perfil cambió. Entra de nuevo con la nueva.',
+        removed: 'Quitaron este equipo desde otro dispositivo. Para volver, entra de nuevo.',
       }[m.reason] || 'La TV cerró la sesión.');
     } else if (m.t === 'error') {
       toast(m.msg);
