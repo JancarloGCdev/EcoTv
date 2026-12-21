@@ -1,0 +1,1124 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TV Espejo">
+<meta name="theme-color" content="#0b1220">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<title>TV Espejo</title>
+<style>
+  :root {
+    --bg:#0b1220; --card:#131d31; --card2:#1a2742; --line:#26375a;
+    --txt:#e6ecf5; --dim:#8a98b3; --acc:#3d8bfd; --ok:#2eb67d; --warn:#f5a524; --bad:#f0524f;
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; background:var(--bg); color:var(--txt);
+    font:15px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+    touch-action:manipulation; overscroll-behavior:none; }
+  body { padding:calc(env(safe-area-inset-top) + 8px) 14px calc(env(safe-area-inset-bottom) + 14px); min-height:100vh; }
+  button { font:inherit; color:inherit; touch-action:manipulation; }
+  svg.i { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  .hidden { display:none !important; }
+
+  /* ---------- Inicio de sesión ---------- */
+  #login { min-height:calc(100vh - 60px); display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; gap:14px; padding:0 10px; }
+  #login .logo { width:72px; height:72px; border-radius:22px; background:linear-gradient(145deg,#3d8bfd,#2a5fc4); display:flex; align-items:center; justify-content:center; box-shadow:0 10px 30px #3d8bfd40; }
+  #login .logo svg.i { width:38px; height:38px; color:#fff; }
+  #login h1 { margin:6px 0 0; font-size:26px; }
+  #login p { margin:0; color:var(--dim); max-width:320px; }
+  #pinInput { width:100%; max-width:300px; height:64px; border-radius:16px; border:1px solid var(--line); background:var(--card);
+    color:var(--txt); font-size:30px; letter-spacing:12px; text-align:center; outline:none; -webkit-user-select:text; user-select:text; }
+  #pinInput:focus { border-color:var(--acc); }
+  #loginBtn { width:100%; max-width:300px; height:54px; border:0; border-radius:16px; background:var(--acc); color:#fff; font-size:17px; font-weight:600; }
+  #loginBtn:disabled { opacity:.45; }
+  #loginErr { color:var(--bad); min-height:20px; font-size:14px; }
+  #login .help { font-size:13px; color:var(--dim); max-width:320px; }
+  .seg { display:flex; width:100%; max-width:300px; background:var(--card); border-radius:14px; padding:4px; gap:4px; }
+  .seg button { flex:1; height:40px; border:0; border-radius:10px; background:transparent; color:var(--dim); font-size:15px; font-weight:600;
+    display:flex; align-items:center; justify-content:center; gap:6px; }
+  .seg button svg.i { width:18px; height:18px; }
+  .seg button.on { background:var(--card2); color:var(--txt); }
+  .form { display:flex; flex-direction:column; align-items:center; gap:10px; width:100%; }
+  .field { width:100%; max-width:300px; height:54px; border-radius:14px; border:1px solid var(--line); background:var(--card);
+    color:var(--txt); font-size:17px; padding:0 14px; outline:none; -webkit-user-select:text; user-select:text; }
+  .field:focus { border-color:var(--acc); }
+  .err { color:var(--bad); min-height:20px; font-size:14px; }
+  #idInput { font-size:22px; letter-spacing:4px; text-align:center; }
+  .outside { display:flex; align-items:center; gap:12px; margin-top:18px; padding:14px; border-radius:16px; background:var(--card); color:var(--txt); text-decoration:none; font-size:14px; line-height:1.35; }
+  .outside svg.i { color:var(--acc); }
+
+  /* ---------- Encabezado ---------- */
+  header { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  header .title { flex:1; min-width:0; }
+  header .title b { display:block; font-size:17px; }
+  .status { display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--dim); flex:none; }
+  .dot.ok { background:var(--ok); box-shadow:0 0 8px var(--ok); }
+  .dot.warn { background:var(--warn); }
+  .dot.bad { background:var(--bad); }
+  .iconbtn { width:42px; height:42px; border-radius:12px; border:0; background:var(--card); display:flex; align-items:center; justify-content:center; }
+  .iconbtn:active { background:var(--card2); }
+  .iconbtn.on { color:var(--acc); }
+  .chip { height:42px; padding:0 12px; border-radius:12px; border:0; background:var(--card); display:flex; align-items:center; gap:6px; font-size:13px; font-weight:600; }
+  .chip svg.i { width:18px; height:18px; }
+
+  /* ---------- Pantalla ---------- */
+  #screen { position:relative; background:#000; border-radius:14px; overflow:hidden; border:1px solid var(--line); }
+  #cv { display:block; width:100%; height:auto; touch-action:none; }
+  #overlay { position:absolute; inset:0; display:flex; flex-direction:column; gap:10px; align-items:center; justify-content:center;
+    color:var(--dim); font-size:14px; text-align:center; padding:16px; pointer-events:none; background:#000a; }
+  .spinner { width:26px; height:26px; border-radius:50%; border:3px solid #ffffff22; border-top-color:var(--acc); animation:spin 1s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .hint { font-size:12px; color:var(--dim); text-align:center; margin:8px 0 4px; }
+
+  /* ---------- Control ---------- */
+  .remote { transition:opacity .2s; }
+  .remote.off { opacity:.35; pointer-events:none; }
+  .row { display:flex; gap:10px; margin:12px 0; }
+  .key { flex:1; height:56px; border:0; border-radius:16px; background:var(--card); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:11px; color:var(--dim); }
+  .key svg.i { color:var(--txt); }
+  .key.pressed, .key:active { background:var(--card2); }
+  .key:disabled { opacity:.35; }
+  #dpad { position:relative; width:min(68vw, 250px); aspect-ratio:1; margin:16px auto; border-radius:50%; background:var(--card);
+    box-shadow:inset 0 0 0 1px var(--line); }
+  #dpad .key { position:absolute; width:33%; height:33%; border-radius:50%; background:transparent; font-size:0; }
+  #dpad .key svg.i { width:30px; height:30px; }
+  #dpad .key.pressed { background:#ffffff14; }
+  #dpad .up { top:2%; left:33.5%; } #dpad .down { bottom:2%; left:33.5%; }
+  #dpad .left { left:2%; top:33.5%; } #dpad .right { right:2%; top:33.5%; }
+  #dpad .ok { left:30%; top:30%; width:40%; height:40%; background:var(--acc); color:#fff; font-size:17px; font-weight:700;
+    box-shadow:0 6px 20px #3d8bfd55; }
+  #dpad .ok.pressed { background:#2f74e0; }
+  .group-label { font-size:11px; letter-spacing:.08em; color:var(--dim); margin:18px 2px 0; text-transform:uppercase; }
+  .typing { display:flex; gap:10px; margin-top:8px; }
+  #txt, #msgTxt { flex:1; min-width:0; height:52px; border-radius:16px; border:1px solid var(--line); background:var(--card); color:var(--txt);
+    padding:0 14px; font-size:16px; outline:none; -webkit-user-select:text; user-select:text; }
+  #txt:focus, #msgTxt:focus { border-color:var(--acc); }
+  .typing .key { flex:none; width:52px; height:52px; }
+  .typing .key.send { background:var(--acc); }
+  .typing .key.send svg.i { color:#fff; }
+
+  /* ---------- Avisos ---------- */
+  #toast { position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom)); transform:translateX(-50%) translateY(20px);
+    background:#1f2b45; border:1px solid var(--line); color:var(--txt); padding:12px 16px; border-radius:14px; font-size:14px;
+    max-width:92%; width:max-content; opacity:0; transition:.25s; pointer-events:none; z-index:20; display:flex; gap:10px; align-items:center; }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  #toast svg.i { color:var(--warn); }
+  #toast.good svg.i { color:var(--ok); }
+  .sheet { position:fixed; inset:0; background:#000a; display:flex; align-items:flex-end; z-index:30; }
+  .sheet .panel { width:100%; background:var(--card); border-radius:20px 20px 0 0; padding:20px 18px calc(20px + env(safe-area-inset-bottom)); }
+  .sheet h3 { margin:0 0 6px; font-size:18px; }
+  .sheet p { margin:0 0 16px; color:var(--dim); }
+  .sheet .form { align-items:stretch; }
+  .sheet .field { max-width:none; background:var(--bg); }
+  .sheet .err { margin:8px 0 4px; }
+  .sheet .actions { display:flex; gap:10px; }
+  .sheet .actions button { flex:1; height:50px; border-radius:14px; border:0; font-size:16px; font-weight:600; background:var(--card2); }
+  .sheet .actions .danger { background:var(--bad); color:#fff; }
+  .sheet .actions .primary { background:var(--acc); color:#fff; }
+  .sheet .actions button:disabled { opacity:.45; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-tv" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M8 2.5l4 3.5 4-3.5"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9v11.5h14V9"/><path d="M10 20.5v-6h4v6"/></symbol>
+    <symbol id="i-apps" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></symbol>
+    <symbol id="i-rew" viewBox="0 0 24 24"><path d="M11 18V6l-8.5 6z"/><path d="M21.5 18V6L13 12z"/></symbol>
+    <symbol id="i-ff" viewBox="0 0 24 24"><path d="M13 18V6l8.5 6z"/><path d="M2.5 18V6L11 12z"/></symbol>
+    <symbol id="i-playpause" viewBox="0 0 24 24"><path d="M3.5 5.5v13l9-6.5z"/><path d="M16 6v12"/><path d="M20.5 6v12"/></symbol>
+    <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M11 5L6 9H2.5v6H6l5 4z"/></symbol>
+    <symbol id="i-voldown" viewBox="0 0 24 24"><path d="M11 5L6 9H2.5v6H6l5 4z"/><path d="M15.5 12h6"/></symbol>
+    <symbol id="i-volup" viewBox="0 0 24 24"><path d="M11 5L6 9H2.5v6H6l5 4z"/><path d="M15.5 12h6"/><path d="M18.5 9v6"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M11 5L6 9H2.5v6H6l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9.5 9.5 0 0 1 0 13"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5L6 9H2.5v6H6l5 4z"/><path d="M16 9.5l5 5"/><path d="M21 9.5l-5 5"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M21.5 2.5L10.5 13.5"/><path d="M21.5 2.5l-7 19-4-8-8-4z"/></symbol>
+    <symbol id="i-enter" viewBox="0 0 24 24"><path d="M9 10l-5 5 5 5"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></symbol>
+    <symbol id="i-hd" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M7 9v6"/><path d="M11 9v6"/><path d="M7 12h4"/><path d="M14.5 9v6h1.5a3 3 0 0 0 0-6z"/></symbol>
+    <symbol id="i-sd" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M11 9.5a2 2 0 0 0-2-1H8.5a1.75 1.75 0 0 0 0 3.5h1a1.75 1.75 0 0 1 0 3.5H9a2 2 0 0 1-2-1"/><path d="M14.5 9v6h1.5a3 3 0 0 0 0-6z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="11" width="15" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v5.5"/><path d="M12 16.5h.01"/></symbol>
+    <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-11.9 7.6L3 21l1.9-6.1A8.4 8.4 0 1 1 21 11.5z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M8 12.5l2.7 2.7L16 9.5"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-hash" viewBox="0 0 24 24"><path d="M9 3L7 21"/><path d="M17 3l-2 18"/><path d="M4 9h17"/><path d="M3 15h17"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M8 14h8"/></symbol>
+  </defs>
+</svg>
+
+<!-- ================= Inicio de sesión ================= -->
+<section id="login" class="hidden">
+  <div class="logo"><svg class="i"><use href="#i-tv"/></svg></div>
+  <h1>TV Espejo</h1>
+  <div class="seg" role="tablist">
+    <button id="tabPinBtn" class="on" role="tab"><svg class="i"><use href="#i-hash"/></svg>PIN</button>
+    <button id="tabUserBtn" role="tab"><svg class="i"><use href="#i-user"/></svg>Usuario</button>
+  </div>
+  <div id="tabPin" class="form">
+    <p>Escribe el PIN de 6 números que aparece en la pantalla de la TV.</p>
+    <input id="pinInput" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="······">
+  </div>
+  <form id="tabUser" class="form hidden" onsubmit="return false">
+    <p>Entra con tu perfil. No necesitas el PIN, aunque la TV lo cambie.</p>
+    <input id="userInput" class="field" placeholder="Usuario" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <input id="passInput" class="field" type="password" placeholder="Contraseña" autocomplete="current-password">
+  </form>
+  <form id="tabP2P" class="form hidden" onsubmit="return false">
+    <p>Escribe el ID que muestra la TV en el paso 4 y la contraseña de tu perfil.</p>
+    <input id="idInput" class="field" inputmode="numeric" maxlength="11" placeholder="ID de la TV" autocomplete="username" autocorrect="off" spellcheck="false">
+    <input id="p2pPassInput" class="field" type="password" placeholder="Contraseña del perfil" autocomplete="current-password">
+  </form>
+  <div id="loginErr" class="err"></div>
+  <button id="loginBtn" disabled>Conectar</button>
+  <div class="help" id="loginHelp"></div>
+</section>
+
+<!-- ================= Control ================= -->
+<section id="app" class="hidden">
+  <header>
+    <div class="title">
+      <b>TV Espejo</b>
+      <div class="status"><span id="dot" class="dot"></span><span id="statusText">Conectando…</span></div>
+    </div>
+    <button id="qualityBtn" class="chip" aria-label="Calidad de imagen"><svg class="i"><use href="#i-hd"/></svg><span>Alta</span></button>
+    <button id="audioBtn" class="iconbtn" aria-label="Sonido de la TV en el iPhone" aria-pressed="false"><svg class="i"><use href="#i-mute"/></svg></button>
+    <button id="profileBtn" class="iconbtn" aria-label="Perfil"><svg class="i"><use href="#i-user"/></svg></button>
+    <button id="logoutBtn" class="iconbtn" aria-label="Cerrar sesión"><svg class="i"><use href="#i-logout"/></svg></button>
+  </header>
+
+  <div id="screen">
+    <canvas id="cv" width="1280" height="720"></canvas>
+    <div id="overlay"><div class="spinner"></div><span id="overlayText">Conectando…</span></div>
+  </div>
+  <div class="hint">Toca la imagen para hacer clic en la TV. Desliza para desplazarte.</div>
+
+  <div id="remote" class="remote off">
+    <div class="row">
+      <button class="key" data-k="back" data-nav><svg class="i"><use href="#i-back"/></svg>Atrás</button>
+      <button class="key" data-k="home" data-nav><svg class="i"><use href="#i-home"/></svg>Inicio</button>
+      <button class="key" data-k="recents" data-nav><svg class="i"><use href="#i-apps"/></svg>Apps</button>
+    </div>
+
+    <div id="dpad">
+      <button class="key up" data-k="up" data-nav data-repeat aria-label="Arriba"><svg class="i"><use href="#i-up"/></svg></button>
+      <button class="key left" data-k="left" data-nav data-repeat aria-label="Izquierda"><svg class="i"><use href="#i-left"/></svg></button>
+      <button class="key ok" data-k="ok" data-nav>OK</button>
+      <button class="key right" data-k="right" data-nav data-repeat aria-label="Derecha"><svg class="i"><use href="#i-right"/></svg></button>
+      <button class="key down" data-k="down" data-nav data-repeat aria-label="Abajo"><svg class="i"><use href="#i-down"/></svg></button>
+    </div>
+
+    <div class="group-label">Reproducción</div>
+    <div class="row">
+      <button class="key" data-k="rew" aria-label="Retroceder"><svg class="i"><use href="#i-rew"/></svg></button>
+      <button class="key" data-k="playpause" aria-label="Reproducir o pausar"><svg class="i"><use href="#i-playpause"/></svg></button>
+      <button class="key" data-k="ff" aria-label="Adelantar"><svg class="i"><use href="#i-ff"/></svg></button>
+    </div>
+
+    <div class="group-label">Volumen</div>
+    <div class="row">
+      <button class="key" data-k="voldown" data-repeat aria-label="Bajar volumen"><svg class="i"><use href="#i-voldown"/></svg></button>
+      <button class="key" data-k="mute" aria-label="Silenciar"><svg class="i"><use href="#i-mute"/></svg></button>
+      <button class="key" data-k="volup" data-repeat aria-label="Subir volumen"><svg class="i"><use href="#i-volup"/></svg></button>
+    </div>
+
+    <div class="group-label">Escribir en la TV</div>
+    <div class="typing">
+      <input id="txt" placeholder="Texto para la TV" autocomplete="off" autocorrect="off" autocapitalize="off" enterkeyhint="send">
+      <button id="sendBtn" class="key send" data-nav aria-label="Enviar texto"><svg class="i"><use href="#i-send"/></svg></button>
+      <button class="key" data-k="enter" data-nav aria-label="Aceptar en el teclado de la TV"><svg class="i"><use href="#i-enter"/></svg></button>
+    </div>
+
+    <div class="group-label">Mensaje a la pantalla</div>
+    <div class="typing">
+      <input id="msgTxt" maxlength="300" placeholder="Aparece como aviso en la TV" autocomplete="off" enterkeyhint="send">
+      <button id="msgBtn" class="key send" aria-label="Mostrar mensaje en la TV"><svg class="i"><use href="#i-message"/></svg></button>
+    </div>
+
+    <a id="p2pLink" class="outside hidden" target="_blank" rel="noopener"><svg class="i"><use href="#i-globe"/></svg>
+      <span>Fuera de casa: abre este enlace y agrégalo a tu pantalla de inicio. ID de la TV: <b id="p2pIdTxt"></b></span></a>
+  </div>
+</section>
+
+<div id="sheet" class="sheet hidden">
+  <div class="panel">
+    <h3>¿Cerrar sesión?</h3>
+    <p id="logoutDesc">Se desconectará de la TV y tendrás que escribir el PIN otra vez.</p>
+    <div class="actions">
+      <button id="sheetCancel">Cancelar</button>
+      <button id="sheetOk" class="danger">Cerrar sesión</button>
+    </div>
+  </div>
+</div>
+
+<div id="profSheet" class="sheet hidden">
+  <form class="panel" onsubmit="return false">
+    <h3 id="profTitle">Crear perfil</h3>
+    <p id="profDesc">Con un perfil entras con usuario y contraseña, aunque la TV cambie el PIN. Este iPhone quedará recordado.</p>
+    <div class="form">
+      <input id="profUser" class="field" placeholder="Usuario" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="32">
+      <input id="profOld" class="field hidden" type="password" placeholder="Contraseña actual" autocomplete="current-password">
+      <input id="profPass" class="field" type="password" placeholder="Contraseña nueva (mínimo 6)" autocomplete="new-password">
+      <input id="profPass2" class="field" type="password" placeholder="Repite la contraseña nueva" autocomplete="new-password">
+    </div>
+    <div id="profErr" class="err"></div>
+    <div class="actions">
+      <button type="button" id="profCancel">Cancelar</button>
+      <button type="button" id="profOk" class="primary" disabled>Guardar</button>
+    </div>
+  </form>
+</div>
+
+<div id="toast"><svg class="i"><use href="#i-alert"/></svg><span id="toastText"></span></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+
+  // ---------- Bloquear zoom (doble toque y pellizco) ----------
+  document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((t) =>
+    document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
+  let lastTouchEnd = 0;
+  document.addEventListener('touchend', (e) => {
+    const now = Date.now();
+    if (now - lastTouchEnd < 350 && !e.target.closest('input')) e.preventDefault();
+    lastTouchEnd = now;
+  }, { passive: false });
+
+  // ---------- Estado ----------
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('pin')) {
+    localStorage.setItem('pin', qs.get('pin'));
+    history.replaceState(null, '', location.pathname);   // no dejar el PIN en la barra de direcciones
+  }
+  let pin = localStorage.getItem('pin') || '';
+  let token = localStorage.getItem('token') || '';      // iPhone recordado por el perfil
+  let savedUser = localStorage.getItem('user') || '';
+  let authKind = '', accountUser = null;
+  const hasWebCodecs = 'VideoDecoder' in window && 'EncodedVideoChunk' in window;
+  let mode = hasWebCodecs ? (localStorage.getItem('mode') || 'h264') : 'jpeg';
+  let ws = null, decoder = null, waitingKey = true, gotFrame = false, retryTimer = null;
+  let audioOn = localStorage.getItem('audio') === '1';
+  let actx = null, audioRate = 24000, nextT = 0;
+  let loggedOut = false, hasControl = false, connected = false;
+  const cred = () => token ? 'token=' + encodeURIComponent(token) : 'pin=' + encodeURIComponent(pin);
+  // P2P: la página está publicada fuera de la TV (GitHub Pages) y llega con WebRTC.
+  const P2P = location.hostname.endsWith('.github.io') || qs.has('p2p');
+  const viaInternet = location.hostname.endsWith('.ts.net') || P2P;
+  const remoteKind = P2P ? 'internet (directo)' : viaInternet ? 'internet'
+    : /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(location.hostname) ? 'Tailscale' : 'red de casa';
+
+  // ==================== Acceso con ID (P2P) ====================
+  // La TV y el iPhone se encuentran en un servidor MQTT público y luego se
+  // conectan directo con WebRTC. Lo que se publica ahí va cifrado: la clave
+  // sale de ECDH con la clave pública de la TV y de la contraseña del perfil
+  // (ver tsnet/p2p.go). Por el canal de datos viaja lo mismo que en casa.
+  const BROKERS = qs.get('broker') ? [qs.get('broker')] : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+  const STUN = ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'];
+  const te = new TextEncoder(), td = new TextDecoder();
+  const b64u = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+  const hex = (u8) => Array.from(u8, (b) => b.toString(16).padStart(2, '0')).join('');
+  const unhex = (h) => Uint8Array.from(h.match(/../g) || [], (x) => parseInt(x, 16));
+  const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
+  const sha256 = async (u8) => new Uint8Array(await crypto.subtle.digest('SHA-256', u8));
+  const rnd = (n) => crypto.getRandomValues(new Uint8Array(n));
+  class P2PError extends Error { constructor(msg, code) { super(msg); this.code = code; } }
+
+  const hp = new URLSearchParams(location.hash.slice(1));
+  let p2pId = ((P2P && hp.get('id')) || localStorage.getItem('p2pId') || '').replace(/\D/g, '');
+  let p2pStore = {};
+  function loadStore() { try { p2pStore = JSON.parse(localStorage.getItem('p2p:' + p2pId) || '{}'); } catch (e) { p2pStore = {}; } }
+  function saveStore() { if (p2pId) { localStorage.setItem('p2p:' + p2pId, JSON.stringify(p2pStore)); localStorage.setItem('p2pId', p2pId); } }
+  if (P2P) {
+    loadStore();
+    if (hp.get('k')) { p2pStore.k = hp.get('k'); saveStore(); }   // clave de la TV desde su propio QR/enlace
+    if (hp.get('id')) history.replaceState(null, '', location.pathname + location.search);
+    pin = ''; token = p2pStore.token || ''; savedUser = p2pStore.user || '';
+  }
+  const fmtId = (id) => id.replace(/\D/g, '').replace(/(\d{3})(?=\d)/g, '$1 ');
+
+  async function topicFor(id) { return 'tvespejo/v1/' + hex(await sha256(te.encode('tvespejo:' + id))).slice(0, 24); }
+  async function deriveK(id, pass) {
+    const base = await crypto.subtle.importKey('raw', te.encode(pass), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: te.encode('tvespejo-p2p:' + id), iterations: 100000 }, base, 256);
+    return hex(new Uint8Array(bits));
+  }
+
+  // Cliente MQTT 3.1.1 mínimo sobre WebSocket (conectar, suscribirse, publicar).
+  function mqttOpen(url) {
+    return new Promise((resolve, reject) => {
+      let ws;
+      try { ws = new WebSocket(url, 'mqtt'); } catch (e) { reject(e); return; }
+      ws.binaryType = 'arraybuffer';
+      const handlers = new Map();
+      let buf = new Uint8Array(0), pid = 1, ping = null;
+      const str = (x) => { const b = te.encode(x); return cat(new Uint8Array([b.length >> 8, b.length & 255]), b); };
+      const len = (n) => { const o = []; do { let d = n % 128; n = Math.floor(n / 128); if (n > 0) d |= 128; o.push(d); } while (n > 0); return new Uint8Array(o); };
+      const pkt = (h, body) => cat(new Uint8Array([h]), len(body.length), body);
+      const timer = setTimeout(() => { try { ws.close(); } catch (e) {} reject(new Error('timeout')); }, 7000);
+      const c = {
+        subscribe(t) { ws.send(pkt(0x82, cat(new Uint8Array([pid >> 8, pid & 255]), str(t), new Uint8Array([0])))); pid++; },
+        publish(t, payload) { ws.send(pkt(0x30, cat(str(t), te.encode(payload)))); },
+        on(t, fn) { handlers.set(t, fn); },
+        close() { clearInterval(ping); try { ws.close(); } catch (e) {} },
+      };
+      ws.onopen = () => ws.send(pkt(0x10, cat(str('MQTT'), new Uint8Array([4, 2, 0, 60]), str('tvespejo-web-' + hex(rnd(6))))));
+      ws.onmessage = (e) => {
+        buf = cat(buf, new Uint8Array(e.data));
+        while (buf.length >= 2) {
+          let n = 0, m = 1, i = 1, ok = false;
+          for (; i < buf.length && i <= 4; i++) { n += (buf[i] & 127) * m; m *= 128; if (!(buf[i] & 128)) { i++; ok = true; break; } }
+          if (!ok || i + n > buf.length) break;
+          const t = buf[0], body = buf.slice(i, i + n);
+          buf = buf.slice(i + n);
+          if (t === 0x20) {
+            clearTimeout(timer);
+            if (body[1] !== 0) { reject(new Error('connack')); return; }
+            ping = setInterval(() => { try { ws.send(new Uint8Array([0xc0, 0])); } catch (e) {} }, 25000);
+            resolve(c);
+          } else if ((t & 0xf0) === 0x30) {
+            const tl = (body[0] << 8) | body[1];
+            const topic = td.decode(body.slice(2, 2 + tl));
+            let rest = body.slice(2 + tl);
+            if ((t >> 1) & 3) rest = rest.slice(2);
+            const fn = handlers.get(topic);
+            if (fn) fn(td.decode(rest));
+          }
+        }
+      };
+      ws.onerror = () => { clearTimeout(timer); reject(new Error('mqtt')); };
+      ws.onclose = () => clearInterval(ping);
+    });
+  }
+  async function mqttAny() {
+    for (const u of BROKERS) { try { return await mqttOpen(u); } catch (e) { console.warn('broker', u, e); } }
+    throw new P2PError('No hay conexión con el servidor de encuentro. Revisa el internet del iPhone.', 'net');
+  }
+  function waitMsg(mq, topic, ms) {
+    return new Promise((resolve) => {
+      const t = setTimeout(() => resolve(null), ms);
+      mq.on(topic, (m) => { clearTimeout(t); resolve(m); });
+      mq.subscribe(topic);
+    });
+  }
+
+  let p2p = null;   // { pc, api, pending, seq, sockets }
+  function p2pReady() { return p2p && p2p.api.readyState === 'open' && p2p.pc.connectionState !== 'failed' && p2p.pc.connectionState !== 'closed'; }
+  function p2pClose() {
+    const c = p2p; p2p = null;
+    if (!c) return;
+    for (const w of c.sockets) w._fin();
+    for (const [, f] of c.pending) f.reject(new P2PError('Se perdió la conexión con la TV.', 'net'));
+    try { c.pc.close(); } catch (e) {}
+  }
+  const P2P_ERR = {
+    auth: ['ID o contraseña incorrectos.', 'auth'],
+    locked: ['Demasiados intentos fallidos. Espera 2 minutos e inténtalo de nuevo.', 'locked'],
+    busy: ['La TV ya tiene el máximo de conexiones. Cierra otra y vuelve a intentar.', 'busy'],
+    clock: ['La hora de este iPhone no coincide con la de la TV. Revisa la fecha y hora.', 'clock'],
+    webrtc: ['La TV no pudo preparar la conexión. Inténtalo de nuevo.', 'net'],
+  };
+
+  // Una llamada completa: oferta cifrada -> respuesta cifrada -> canal "api" abierto.
+  async function p2pDial(mq, topic, tvKey) {
+    const pc = new RTCPeerConnection({ iceServers: [{ urls: STUN }] });
+    try {
+      const api = pc.createDataChannel('api');
+      await pc.setLocalDescription(await pc.createOffer());
+      await new Promise((res) => {
+        if (pc.iceGatheringState === 'complete') return res();
+        const t = setTimeout(res, 3000);
+        pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); } });
+      });
+      const sid = hex(rnd(8));
+      const eph = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+      const ephRaw = new Uint8Array(await crypto.subtle.exportKey('raw', eph.publicKey));
+      const tvPub = await crypto.subtle.importKey('raw', unb64u(tvKey), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+      const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: tvPub }, eph.privateKey, 256));
+      const key = await crypto.subtle.importKey('raw', await sha256(cat(shared, unhex(p2pStore.K), ephRaw)), 'AES-GCM', false, ['encrypt', 'decrypt']);
+      const iv = rnd(12);
+      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key,
+        te.encode(JSON.stringify({ sdp: pc.localDescription.sdp, ts: Date.now(), s: sid }))));
+      const reply = waitMsg(mq, topic + '/' + sid, 15000);
+      mq.publish(topic + '/tv', JSON.stringify({ v: 1, s: sid, e: b64u(ephRaw), n: b64u(iv), c: b64u(ct) }));
+      const raw = await reply;
+      if (!raw) throw new P2PError('La TV no responde. Revisa que esté encendida, conectada a internet y con el paso 2 activo.', 'timeout');
+      const env = JSON.parse(raw);
+      if (env.err) { const e = P2P_ERR[env.err] || ['La TV rechazó la conexión.', 'net']; throw new P2PError(e[0], e[1]); }
+      const plain = JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64u(env.n) }, key, unb64u(env.c))));
+      if (plain.s !== sid) throw new P2PError('Respuesta no válida.', 'net');
+      await pc.setRemoteDescription({ type: 'answer', sdp: plain.sdp });
+      await new Promise((res, rej) => {
+        if (api.readyState === 'open') return res();
+        const t = setTimeout(() => rej(new P2PError('No se pudo conectar directo con la TV. Puede que esta red lo bloquee; prueba con otra (wifi o datos).', 'ice')), 15000);
+        api.onopen = () => { clearTimeout(t); res(); };
+      });
+      return { pc, api };
+    } catch (e) { try { pc.close(); } catch (_) {} throw e; }
+  }
+
+  async function p2pOpen() {
+    if (p2pReady()) return;
+    p2pClose();
+    if (!p2pId || !p2pStore.K) throw new P2PError('Escribe el ID de la TV y tu contraseña.', 'auth');
+    const topic = await topicFor(p2pId);
+    const mq = await mqttAny();
+    let link;
+    try {
+      let fromStore = !!p2pStore.k;
+      if (!p2pStore.k) {
+        const m = await waitMsg(mq, topic + '/key', 6000);
+        if (!m) throw new P2PError('No se encontró ninguna TV con ese ID. Revisa el número y que la TV esté encendida.', 'noid');
+        p2pStore.k = JSON.parse(m).k; saveStore();
+      }
+      try {
+        link = await p2pDial(mq, topic, p2pStore.k);
+      } catch (e) {
+        // Si la TV cambió de clave (se reinstaló), se busca la nueva y se intenta una vez más.
+        if (!(e.code === 'auth' && fromStore)) throw e;
+        const m = await waitMsg(mq, topic + '/key', 6000);
+        const k = m && JSON.parse(m).k;
+        if (!k || k === p2pStore.k) throw e;
+        p2pStore.k = k; saveStore();
+        link = await p2pDial(mq, topic, k);
+      }
+    } finally { mq.close(); }
+    const c = { ...link, pending: new Map(), seq: 0, sockets: new Set() };
+    c.api.onmessage = (e) => {
+      try { const r = JSON.parse(e.data); const f = c.pending.get(r.i); if (f) { c.pending.delete(r.i); f.resolve(r); } } catch (_) {}
+    };
+    c.api.onclose = () => { if (p2p === c) p2pClose(); };
+    c.pc.onconnectionstatechange = () => {
+      const st = c.pc.connectionState;
+      if ((st === 'failed' || st === 'closed') && p2p === c) p2pClose();
+    };
+    p2p = c;
+  }
+
+  // fetch() de la página: en P2P va por el canal "api".
+  async function apiFetch(path, opts = {}) {
+    if (!P2P) return fetch(path, opts);
+    await p2pOpen();
+    const c = p2p, i = ++c.seq;
+    const r = await new Promise((resolve, reject) => {
+      c.pending.set(i, { resolve, reject });
+      setTimeout(() => { if (c.pending.delete(i)) reject(new P2PError('La TV no responde.', 'net')); }, 20000);
+      c.api.send(JSON.stringify({ i, m: opts.method || 'GET', p: path, b: opts.body || '' }));
+    });
+    return { ok: r.s >= 200 && r.s < 300, status: r.s, text: async () => r.b, json: async () => JSON.parse(r.b) };
+  }
+
+  // WebSocket de la página: en P2P es un canal "ws?<consulta>"; los mensajes
+  // grandes llegan en trozos ([0] entero, [1] sigue, [2] último).
+  function openSocket(query) {
+    if (!P2P) {
+      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+      return new WebSocket(`${proto}://${location.host}/ws?${query}`);
+    }
+    const w = { readyState: 0, binaryType: 'arraybuffer', onmessage: null, onclose: null };
+    const c = p2p;
+    let closed = false, parts = [];
+    w._fin = () => { if (closed) return; closed = true; w.readyState = 3; if (c) c.sockets.delete(w); if (w.onclose) w.onclose(); };
+    if (!c) { setTimeout(w._fin, 0); w.send = () => {}; w.close = () => {}; return w; }
+    const dc = c.pc.createDataChannel('ws?' + query);
+    dc.binaryType = 'arraybuffer';
+    c.sockets.add(w);
+    w.send = (x) => { if (dc.readyState === 'open') dc.send(x); };
+    w.close = () => { try { dc.close(); } catch (e) {} w._fin(); };
+    const deliver = (u8) => { if (w.onmessage) w.onmessage({ data: u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength) }); };
+    dc.onopen = () => { w.readyState = 1; };
+    dc.onclose = () => w._fin();
+    dc.onmessage = (e) => {
+      if (typeof e.data === 'string') { if (w.onmessage) w.onmessage({ data: e.data }); return; }
+      const u = new Uint8Array(e.data);
+      if (u[0] === 0) { deliver(u.subarray(1)); return; }
+      parts.push(u.slice(1));
+      if (u[0] === 2) { deliver(cat(...parts)); parts = []; }
+    };
+    return w;
+  }
+
+  async function p2pGetToken() {
+    const r = await apiFetch('/p2p-token', { method: 'POST' });
+    if (!r.ok) throw new P2PError(await r.text(), 'auth');
+    const j = await r.json();
+    token = j.token; savedUser = j.user;
+    p2pStore.token = j.token; p2pStore.user = j.user; saveStore();
+  }
+
+  // En casa: enlace a la página para entrar desde fuera con el ID de esta TV.
+  function showP2PLink() {
+    fetch('/info', { cache: 'no-store' }).then((r) => r.json()).then((i) => {
+      const a = $('p2pLink');
+      if (!i.p2p || !i.p2p.link) { a.classList.add('hidden'); return; }
+      a.href = i.p2p.link;
+      $('p2pIdTxt').textContent = fmtId(i.p2p.id);
+      a.classList.remove('hidden');
+    }).catch(() => {});
+  }
+
+  // ---------- Pantallas ----------
+  let tab = 'pin';
+  function setTab(t) {
+    tab = t;
+    $('tabPinBtn').classList.toggle('on', t === 'pin');
+    $('tabUserBtn').classList.toggle('on', t === 'user');
+    $('tabPin').classList.toggle('hidden', t !== 'pin');
+    $('tabUser').classList.toggle('hidden', t !== 'user');
+    $('tabP2P').classList.toggle('hidden', t !== 'p2p');
+    $('loginHelp').textContent = t === 'pin'
+      ? 'También puedes escanear con la cámara del iPhone el código QR que muestra la TV.'
+      : t === 'p2p'
+      ? '¿Aún no tienes perfil? Créalo en casa: abre TV Espejo en la misma red de la TV, entra con el PIN y toca el botón de persona.'
+      : '¿Aún no tienes perfil? Entra una vez con el PIN y créalo con el botón de persona, arriba a la derecha.';
+    $('loginErr').textContent = '';
+    validateLogin();
+  }
+  function validateLogin() {
+    $('loginBtn').disabled = tab === 'pin'
+      ? $('pinInput').value.length !== 6
+      : tab === 'p2p'
+      ? !($('idInput').value.replace(/\D/g, '').length === 9 && $('p2pPassInput').value)
+      : !($('userInput').value.trim() && $('passInput').value);
+  }
+  $('tabPinBtn').addEventListener('click', () => setTab('pin'));
+  $('tabUserBtn').addEventListener('click', () => setTab('user'));
+  function showLogin(msg) {
+    $('app').classList.add('hidden');
+    $('login').classList.remove('hidden');
+    $('pinInput').value = '';
+    $('passInput').value = '';
+    $('userInput').value = savedUser;
+    setTab(savedUser ? 'user' : 'pin');
+    $('loginErr').textContent = msg || '';
+    // Desde internet solo vale el perfil: se oculta la pestaña del PIN.
+    $('tabPinBtn').parentElement.classList.toggle('hidden', viaInternet);
+    if (viaInternet) setTab('user');
+    $('loginErr').textContent = msg || '';
+    if (P2P) {
+      $('p2pPassInput').value = '';
+      $('idInput').value = fmtId(p2pId);
+      setTab('p2p');
+      $('loginErr').textContent = msg || '';
+      return;
+    }
+    fetch('/info', { cache: 'no-store' }).then((r) => r.json()).then((i) => {
+      if (i.remote && !i.account) {
+        $('loginHelp').textContent = 'Todavía no hay un perfil. Créalo en casa: entra con el PIN de la TV y toca el botón de persona.';
+      } else if (!savedUser && i.account && $('pinInput').value === '') setTab('user');
+    }).catch(() => {});
+  }
+  function showApp() {
+    $('login').classList.add('hidden');
+    $('app').classList.remove('hidden');
+  }
+  $('pinInput').addEventListener('input', () => {
+    const v = $('pinInput').value.replace(/\D/g, '').slice(0, 6);
+    $('pinInput').value = v;
+    $('loginErr').textContent = '';
+    validateLogin();
+  });
+  $('idInput').addEventListener('input', () => {
+    const v = fmtId($('idInput').value.replace(/\D/g, '').slice(0, 9));
+    if ($('idInput').value !== v) $('idInput').value = v;
+  });
+  ['userInput', 'passInput', 'idInput', 'p2pPassInput'].forEach((id) => $(id).addEventListener('input', () => { $('loginErr').textContent = ''; validateLogin(); }));
+  ['pinInput', 'userInput', 'passInput', 'idInput', 'p2pPassInput'].forEach((id) => $(id).addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    if (id === 'userInput') { $('passInput').focus(); return; }
+    if (id === 'idInput') { $('p2pPassInput').focus(); return; }
+    if (!$('loginBtn').disabled) $('loginBtn').click();
+  }));
+  $('loginBtn').addEventListener('click', async () => {
+    document.activeElement && document.activeElement.blur();
+    if (tab === 'pin') {
+      pin = $('pinInput').value;
+      localStorage.setItem('pin', pin);
+      loggedOut = false;
+      connect();
+      return;
+    }
+    const btn = $('loginBtn');
+    btn.disabled = true; btn.textContent = 'Entrando…';
+    if (tab === 'p2p') {
+      try {
+        const id = $('idInput').value.replace(/\D/g, '');
+        if (id !== p2pId) { p2pClose(); p2pId = id; loadStore(); }
+        p2pStore.K = await deriveK(id, $('p2pPassInput').value);
+        delete p2pStore.token; token = '';
+        saveStore();
+        btn.textContent = 'Buscando la TV…';
+        await p2pOpen();
+        await p2pGetToken();
+        $('p2pPassInput').value = '';
+        loggedOut = false;
+        connect();
+      } catch (e) {
+        console.warn(e);
+        if (e.code === 'auth' || e.code === 'noid') { delete p2pStore.K; saveStore(); p2pClose(); }
+        $('loginErr').textContent = e instanceof P2PError ? e.message : 'No se pudo conectar con la TV. Inténtalo de nuevo.';
+      } finally {
+        btn.textContent = 'Conectar'; validateLogin();
+      }
+      return;
+    }
+    try {
+      const r = await fetch('/login', {
+        method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user: $('userInput').value.trim(), pass: $('passInput').value }),
+      });
+      if (!r.ok) { $('loginErr').textContent = await r.text(); return; }
+      const j = await r.json();
+      rememberProfile(j.token, j.user);
+      $('passInput').value = '';
+      loggedOut = false;
+      connect();
+    } catch (e) {
+      $('loginErr').textContent = 'No se encuentra la TV. Revisa que esté encendida y en la misma red, o que Tailscale esté activo.';
+    } finally {
+      btn.textContent = 'Conectar'; validateLogin();
+    }
+  });
+  function rememberProfile(t, user) {
+    token = t; savedUser = user;
+    if (P2P) {
+      // Cambió el perfil desde aquí: la clave de acceso por ID sale de la contraseña nueva.
+      p2pStore.token = t; p2pStore.user = user; saveStore();
+      const np = $('profPass').value;
+      if (np) deriveK(p2pId, np).then((K) => { p2pStore.K = K; saveStore(); });
+      return;
+    }
+    localStorage.setItem('token', t);
+    localStorage.setItem('user', user);
+    localStorage.removeItem('pin'); pin = '';
+  }
+
+  // ---------- Estado visible ----------
+  function setStatus(text, level) {
+    $('statusText').textContent = text;
+    $('dot').className = 'dot ' + (level || '');
+  }
+  function setOverlay(text, spinning = true) {
+    if (!text) { $('overlay').classList.add('hidden'); return; }
+    $('overlay').classList.remove('hidden');
+    $('overlayText').textContent = text;
+    $('overlay').querySelector('.spinner').style.display = spinning ? '' : 'none';
+  }
+  let toastTimer;
+  function toast(text, good) {
+    $('toastText').textContent = text;
+    $('toast').classList.toggle('good', !!good);
+    $('toast').querySelector('use').setAttribute('href', good ? '#i-check' : '#i-alert');
+    $('toast').classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => $('toast').classList.remove('show'), 3800);
+  }
+  function updateStatus() {
+    if (!connected) return;
+    const who = authKind === 'token' && accountUser ? ' · ' + accountUser : '';
+    setStatus('Conectado por ' + remoteKind + who + (hasControl ? '' : ' · solo ver'), hasControl ? 'ok' : 'warn');
+  }
+  function updateRemote() {
+    $('remote').classList.toggle('off', !connected);
+    document.querySelectorAll('[data-nav]').forEach((b) => { b.disabled = !hasControl; });
+  }
+  function updateQuality() {
+    const hi = mode === 'h264';
+    $('qualityBtn').querySelector('use').setAttribute('href', hi ? '#i-hd' : '#i-sd');
+    $('qualityBtn').querySelector('span').textContent = hi ? 'Alta' : 'Ligera';
+  }
+  updateQuality();
+  $('qualityBtn').addEventListener('click', () => {
+    if (!hasWebCodecs) { toast('Este iPhone solo admite la calidad ligera. Actualiza iOS para la alta.'); return; }
+    mode = mode === 'h264' ? 'jpeg' : 'h264';
+    localStorage.setItem('mode', mode);
+    updateQuality();
+    toast(mode === 'h264' ? 'Calidad alta: más fluida, necesita buena señal.' : 'Calidad ligera: funciona con señal débil.');
+    if (ws) ws.close();
+  });
+
+  // ---------- Cerrar sesión ----------
+  $('logoutBtn').addEventListener('click', () => {
+    $('logoutDesc').textContent = authKind === 'token'
+      ? 'Este iPhone dejará de estar recordado. Para volver, entra con tu usuario y contraseña.'
+      : 'Se desconectará de la TV y tendrás que escribir el PIN otra vez.';
+    $('sheet').classList.remove('hidden');
+  });
+  $('sheetCancel').addEventListener('click', () => $('sheet').classList.add('hidden'));
+  $('sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') $('sheet').classList.add('hidden'); });
+  $('sheetOk').addEventListener('click', () => {
+    $('sheet').classList.add('hidden');
+    logout('Sesión cerrada.');
+  });
+  function logout(msg) {
+    loggedOut = true;
+    clearTimeout(retryTimer);
+    // Al salir a proposito, la TV olvida este iPhone.
+    if (token) send({ t: 'forget' });
+    localStorage.removeItem('pin'); pin = '';
+    localStorage.removeItem('token'); token = '';
+    if (P2P) { p2pStore = { k: p2pStore.k }; saveStore(); setTimeout(p2pClose, 300); }
+    authKind = ''; accountUser = null;
+    if (ws) { try { ws.close(); } catch (_) {} }
+    ws = null;
+    closeDecoder();
+    showLogin(msg);
+  }
+
+  // ---------- Perfil (usuario y contraseña) ----------
+  $('profileBtn').addEventListener('click', () => {
+    if (!connected) { toast('Espera a que conecte con la TV.'); return; }
+    const exists = !!accountUser;
+    $('profTitle').textContent = exists ? 'Cambiar perfil' : 'Crear perfil';
+    $('profDesc').textContent = exists
+      ? 'Perfil actual: ' + accountUser + '. Para cambiar el usuario o la contraseña, escribe la contraseña actual. Los demás iPhone tendrán que entrar de nuevo.'
+      : 'Con un perfil entras con usuario y contraseña, aunque la TV cambie el PIN. Este iPhone quedará recordado.';
+    $('profUser').value = accountUser || savedUser || '';
+    $('profOld').classList.toggle('hidden', !exists);
+    ['profOld', 'profPass', 'profPass2'].forEach((id) => { $(id).value = ''; });
+    $('profErr').textContent = '';
+    validateProfile();
+    $('profSheet').classList.remove('hidden');
+  });
+  function validateProfile() {
+    const u = $('profUser').value.trim(), p = $('profPass').value, p2 = $('profPass2').value;
+    let err = '';
+    if (u && (u.length < 2 || !/^[\p{L}\p{N}._-]+$/u.test(u))) err = 'Usuario: letras, números, punto o guion (mínimo 2).';
+    else if (p && p.length < 6) err = 'La contraseña debe tener al menos 6 caracteres.';
+    else if (p2 && p !== p2) err = 'Las contraseñas no coinciden.';
+    $('profErr').textContent = err;
+    $('profOk').disabled = !!err || !u || !p || p !== p2 || (!!accountUser && !$('profOld').value);
+  }
+  ['profUser', 'profOld', 'profPass', 'profPass2'].forEach((id) => $(id).addEventListener('input', validateProfile));
+  $('profCancel').addEventListener('click', () => $('profSheet').classList.add('hidden'));
+  $('profSheet').addEventListener('click', (e) => { if (e.target.id === 'profSheet') $('profSheet').classList.add('hidden'); });
+  $('profOk').addEventListener('click', () => {
+    $('profOk').disabled = true;
+    send({ t: 'account', user: $('profUser').value.trim(), pass: $('profPass').value, old: $('profOld').value });
+  });
+
+  function send(obj) {
+    if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj));
+  }
+
+  // ---------- Conexión ----------
+  async function connect() {
+    clearTimeout(retryTimer);
+    if (loggedOut) return;
+    if (!pin && !token) { showLogin(); return; }
+    showApp();
+    connected = false; updateRemote();
+    setStatus('Conectando…', 'warn');
+    setOverlay('Conectando con la TV…');
+    try {
+      const r = await apiFetch('/check?' + cred(), { cache: 'no-store' });
+      if (r.status === 403) {
+        logout(token ? 'Este iPhone ya no está recordado en la TV. Entra con tu usuario y contraseña.'
+             : viaInternet ? await r.text()
+             : 'El PIN no coincide. Revisa el que aparece en la TV.');
+        return;
+      }
+      if (r.status === 429) {
+        setStatus('Bloqueado un momento', 'bad');
+        setOverlay(await r.text(), false);
+        retryTimer = setTimeout(connect, 15000);
+        return;
+      }
+    } catch (e) {
+      if (e instanceof P2PError) {
+        if (e.code === 'auth' || e.code === 'noid') { logout(e.message); return; }
+        setStatus(e.code === 'locked' ? 'Bloqueado un momento' : 'Sin conexión', 'bad');
+        setOverlay(e.message, false);
+        retryTimer = setTimeout(connect, e.code === 'locked' ? 30000 : 5000);
+        return;
+      }
+      setStatus('Sin conexión', 'bad');
+      setOverlay(viaInternet
+        ? 'No se encuentra la TV. Revisa que esté encendida y compartiendo la pantalla.'
+        : 'No se encuentra la TV. Revisa que esté encendida y en la misma red.', false);
+      retryTimer = setTimeout(connect, 3000);
+      return;
+    }
+    const sock = openSocket(`${cred()}&mode=${mode}&audio=${audioOn ? 1 : 0}`);
+    ws = sock;
+    sock.binaryType = 'arraybuffer';
+    sock.onmessage = (e) => {
+      if (typeof e.data === 'string') onText(JSON.parse(e.data));
+      else onBinary(new Uint8Array(e.data));
+    };
+    sock.onclose = () => {
+      if (ws !== sock) return;
+      ws = null;
+      connected = false; updateRemote();
+      closeDecoder();
+      if (loggedOut) return;
+      setStatus('Reconectando…', 'warn');
+      setOverlay('Se perdió la conexión. Reconectando…');
+      retryTimer = setTimeout(connect, 1500);
+    };
+  }
+
+  function onText(m) {
+    if (m.t === 'hello') {
+      connected = true;
+      hasControl = !!m.control;
+      updateRemote();
+      if (m.w && m.h && (cv.width !== m.w || cv.height !== m.h)) { cv.width = m.w; cv.height = m.h; }
+      if (m.audioRate) audioRate = m.audioRate;
+      closeDecoder();
+      gotFrame = false;
+      if (m.mode === 'none') setOverlay('La TV no está compartiendo la pantalla. Inícialo en la TV (paso 2).', false);
+      else if (m.mode === 'starting') setOverlay('Activando la imagen de la TV…');
+      else setOverlay('Esperando imagen…');
+      updateStatus();
+      if (!hasControl) toast('El control está desactivado en la TV (paso 1). Por ahora solo puedes ver y cambiar el volumen.');
+      if (!P2P) showP2PLink();
+    } else if (m.t === 'auth') {
+      authKind = m.auth; accountUser = m.account;
+      updateStatus();
+    } else if (m.t === 'account') {
+      if (!m.ok) { $('profErr').textContent = m.msg; $('profOk').disabled = false; return; }
+      rememberProfile(m.token, m.user);
+      $('profSheet').classList.add('hidden');
+      toast('Perfil guardado. Este iPhone entrará solo, aunque la TV cambie el PIN.', true);
+    } else if (m.t === 'logout') {
+      token = ''; // la TV ya lo invalido: no hace falta avisarle
+      logout({
+        pin: 'La TV cambió el PIN. Escribe el PIN nuevo o entra con tu usuario.',
+        profile: 'Se borró el perfil en la TV. Entra con el PIN.',
+        password: 'La contraseña del perfil cambió. Entra de nuevo con la nueva.',
+      }[m.reason] || 'La TV cerró la sesión.');
+    } else if (m.t === 'error') {
+      toast(m.msg);
+    } else if (m.t === 'audio' && m.ok === false) {
+      setAudio(false);
+      toast(m.msg);
+    }
+  }
+
+  // ---------- Video ----------
+  function onBinary(d) {
+    const type = d[0];
+    const view = new DataView(d.buffer, d.byteOffset, d.byteLength);
+    const pts = Number(view.getBigInt64(1));
+    const data = d.subarray(9);
+    if (type === 3) return drawJpeg(data);
+    if (type === 1 || type === 2) return decodeH264(type === 1, pts, data);
+    if (type === 4) return playAudio(data);
+  }
+
+  // ---------- Sonido ----------
+  // PCM de 16 bits estéreo. Colchón pequeño (60 ms): si el sonido se atrasa más
+  // de 250 ms se saltan trozos en vez de acumular retraso.
+  function updateAudioBtn() {
+    const b = $('audioBtn');
+    b.querySelector('use').setAttribute('href', audioOn ? '#i-sound' : '#i-mute');
+    b.setAttribute('aria-pressed', audioOn ? 'true' : 'false');
+    b.classList.toggle('on', audioOn);
+  }
+  function ensureAudioCtx() {
+    if (!actx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      // Que suene aunque el iPhone esté en silencio (como un video).
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+      actx = new AC({ latencyHint: 'interactive' });
+    }
+    if (actx.state !== 'running') actx.resume().catch(() => {});
+    return true;
+  }
+  function setAudio(on) {
+    audioOn = on;
+    localStorage.setItem('audio', on ? '1' : '0');
+    nextT = 0;
+    updateAudioBtn();
+  }
+  $('audioBtn').addEventListener('click', () => {
+    const on = !audioOn;
+    if (on && !ensureAudioCtx()) { toast('Este navegador no puede reproducir el sonido.'); return; }
+    setAudio(on);
+    send({ t: 'audio', on });
+    if (on) toast('Sonido de la TV activado. Algunas apps de películas no dejan pasar su sonido.');
+  });
+  // iOS solo deja sonar después de un toque: si el sonido quedó activado, arranca con el primer toque.
+  document.addEventListener('pointerdown', () => { if (audioOn) ensureAudioCtx(); }, { passive: true });
+  updateAudioBtn();
+
+  function playAudio(data) {
+    if (!audioOn || !actx || actx.state !== 'running') return;
+    const frames = data.length >> 2;
+    if (!frames) return;
+    const now = actx.currentTime;
+    if (nextT < now + 0.02) nextT = now + 0.06;     // se vació: colchón de 60 ms
+    else if (nextT > now + 0.25) return;            // va atrasado: se salta este trozo
+    const buf = actx.createBuffer(2, frames, audioRate);
+    const L = buf.getChannelData(0), R = buf.getChannelData(1);
+    const v = new DataView(data.buffer, data.byteOffset, data.byteLength);
+    for (let i = 0, o = 0; i < frames; i++, o += 4) {
+      L[i] = v.getInt16(o, true) / 32768;
+      R[i] = v.getInt16(o + 2, true) / 32768;
+    }
+    const src = actx.createBufferSource();
+    src.buffer = buf;
+    src.connect(actx.destination);
+    src.start(nextT);
+    nextT += buf.duration;
+  }
+  function frameShown() { if (!gotFrame) { gotFrame = true; setOverlay(''); } }
+
+  let jpegBusy = false;
+  function drawJpeg(data) {
+    if (jpegBusy) return;
+    jpegBusy = true;
+    const blob = new Blob([data], { type: 'image/jpeg' });
+    const done = () => { jpegBusy = false; };
+    if ('createImageBitmap' in window) {
+      createImageBitmap(blob).then((bmp) => {
+        ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
+        if (bmp.close) bmp.close();
+        frameShown();
+      }).catch(() => {}).finally(done);
+    } else {
+      const img = new Image(), url = URL.createObjectURL(blob);
+      img.onload = () => { ctx.drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); frameShown(); done(); };
+      img.onerror = () => { URL.revokeObjectURL(url); done(); };
+      img.src = url;
+    }
+  }
+
+  function codecFromAnnexB(d) {
+    for (let i = 0; i + 4 < d.length; i++) {
+      if (d[i] === 0 && d[i + 1] === 0) {
+        let s = -1;
+        if (d[i + 2] === 1) s = i + 3;
+        else if (d[i + 2] === 0 && d[i + 3] === 1) s = i + 4;
+        if (s > 0 && s + 3 < d.length && (d[s] & 0x1f) === 7) {
+          return 'avc1.' + [d[s + 1], d[s + 2], d[s + 3]].map((x) => x.toString(16).padStart(2, '0')).join('');
+        }
+      }
+    }
+    return null;
+  }
+  function closeDecoder() {
+    if (decoder && decoder.state !== 'closed') { try { decoder.close(); } catch (e) {} }
+    decoder = null;
+    waitingKey = true;
+  }
+  function decodeH264(isKey, pts, data) {
+    if (!decoder) {
+      if (!isKey) return;
+      const codec = codecFromAnnexB(data);
+      if (!codec) return;
+      decoder = new VideoDecoder({
+        output: (frame) => { ctx.drawImage(frame, 0, 0, cv.width, cv.height); frame.close(); frameShown(); },
+        error: (e) => {
+          console.warn('decoder', e);
+          toast('Este iPhone no pudo mostrar la calidad alta. Cambié a calidad ligera.');
+          mode = 'jpeg'; localStorage.setItem('mode', mode); updateQuality();
+          closeDecoder();
+          if (ws) ws.close();
+        },
+      });
+      decoder.configure({ codec, optimizeForLatency: true });   // Annex B: SPS/PPS dentro de cada cuadro clave
+      waitingKey = true;
+    }
+    if (decoder.state !== 'configured') return;
+    if (!isKey && waitingKey) return;
+    if (!isKey && decoder.decodeQueueSize > 5) { waitingKey = true; send({ t: 'keyframe' }); return; }
+    try {
+      decoder.decode(new EncodedVideoChunk({ type: isKey ? 'key' : 'delta', timestamp: pts, data }));
+      if (isKey) waitingKey = false;
+    } catch (e) {
+      console.warn(e); waitingKey = true; send({ t: 'keyframe' });
+    }
+  }
+
+  // ---------- Toques sobre la imagen ----------
+  let down = null;
+  cv.addEventListener('pointerdown', (e) => {
+    if (!connected) return;
+    down = { x: e.offsetX, y: e.offsetY, t: performance.now() };
+    try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  cv.addEventListener('pointerup', (e) => {
+    if (!down) return;
+    if (!hasControl) { toast('Activa el control en la TV (paso 1) para poder tocar la pantalla.'); down = null; return; }
+    const w = cv.clientWidth, h = cv.clientHeight;
+    const dx = e.offsetX - down.x, dy = e.offsetY - down.y;
+    const c = (v) => Math.min(1, Math.max(0, v));
+    if (Math.hypot(dx, dy) < 12) send({ t: 'tap', x: c(down.x / w), y: c(down.y / h) });
+    else send({ t: 'swipe', x1: c(down.x / w), y1: c(down.y / h), x2: c(e.offsetX / w), y2: c(e.offsetY / h),
+                ms: Math.round(Math.min(1000, Math.max(80, performance.now() - down.t))) });
+    down = null;
+  });
+  cv.addEventListener('pointercancel', () => { down = null; });
+
+  // ---------- Botones (con repetición al mantener presionado) ----------
+  document.querySelectorAll('.key[data-k]').forEach((b) => {
+    let holdTimer = null, repeatTimer = null;
+    const stop = () => {
+      clearTimeout(holdTimer); clearInterval(repeatTimer);
+      holdTimer = repeatTimer = null;
+      b.classList.remove('pressed');
+    };
+    b.addEventListener('pointerdown', (e) => {
+      if (b.disabled) return;
+      e.preventDefault();
+      b.classList.add('pressed');
+      send({ t: 'key', k: b.dataset.k });
+      if (b.hasAttribute('data-repeat')) {
+        holdTimer = setTimeout(() => {
+          repeatTimer = setInterval(() => send({ t: 'key', k: b.dataset.k }), 140);
+        }, 450);
+      }
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => b.addEventListener(t, stop));
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
+  });
+
+  // ---------- Texto ----------
+  const sendText = () => {
+    if (!$('txt').value) { toast('Escribe algo primero.'); return; }
+    send({ t: 'text', s: $('txt').value });
+  };
+  $('sendBtn').addEventListener('click', sendText);
+  $('txt').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendText(); $('txt').blur(); } });
+
+  // ---------- Mensaje a la pantalla ----------
+  const sendMsg = () => {
+    const v = $('msgTxt').value.trim();
+    if (!v) { toast('Escribe un mensaje primero.'); return; }
+    send({ t: 'msg', s: v });
+    $('msgTxt').value = '';
+    toast('Mensaje enviado a la TV.', true);
+  };
+  $('msgBtn').addEventListener('click', sendMsg);
+  $('msgTxt').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendMsg(); } });
+
+  // ---------- Inicio ----------
+  setInterval(() => send({ t: 'ping' }), 5000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && !ws && !loggedOut && (pin || token)) connect();
+  });
+  if (pin || token) connect(); else showLogin();
+})();
+</script>
+</body>
+</html>
