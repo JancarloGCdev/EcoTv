@@ -9,6 +9,10 @@ propios.
 - **Control completo:** flechas, OK, atrás, inicio, apps, volumen,
   reproducción, toques y deslizamientos sobre la imagen, escribir texto y
   mandar mensajes que aparecen en la TV.
+- **Tu voz en la TV:** mensajes de voz (mantén pulsado el micrófono) y
+  **modo karaoke**, que hace sonar tu voz en vivo por los parlantes de la TV,
+  encima de la música de otra app. Solo funcionan en la página de GitHub
+  Pages (https), porque Safari no deja usar el micrófono en páginas http.
 - **Desde cualquier lugar con ID y contraseña**, como RustDesk: la TV
   muestra un ID de 9 cifras; en el iPhone abres la página, escribes el ID y
   la contraseña de tu perfil, y listo. Sin registrarte en ningún servicio.
@@ -149,6 +153,9 @@ Después puedes apagar la depuración: los permisos quedan guardados.
 - **Netflix, Disney+, Prime Video y otras apps con DRM se ven en negro.**
   Android bloquea su captura; ninguna app puede evitarlo.
 - Algunas apps no permiten capturar su audio.
+- En el karaoke la voz llega con un pequeño retraso (unos 0,1 a 0,3 s por
+  Wi-Fi). Si el celular está muy cerca de la TV puede sonar un pitido
+  (acople): aléjate o baja el volumen.
 - En la red de casa la conexión es HTTP sin cifrar (protegida por PIN o
   perfil). No abras el puerto 8080 en el router: para salir de casa usa el
   ID.

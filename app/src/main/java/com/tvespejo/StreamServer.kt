@@ -401,6 +401,20 @@ class StreamServer(
                 "forget" -> token?.let { Auth.revokeToken(ctx, it); token = null }
                 "devices" -> sendText(devicesJson(this))
                 "voice" -> receiveVoice(msg)
+                // Karaoke: la voz del celular suena en vivo en la TV.
+                "kara" -> when {
+                    msg.has("d") -> Karaoke.feed(this, msg.optString("d"))
+                    msg.optBoolean("on") -> {
+                        val taken = JSONObject().put("t", "kara").put("on", false)
+                            .put("msg", "Ahora canta $devName").toString()
+                        for (c in sessions) if (c !== this) c.sendText(taken)
+                        val ok = Karaoke.start(ctx, this, devName, msg.optDouble("vol", 1.0))
+                        sendText(JSONObject().put("t", "kara").put("on", ok)
+                            .apply { if (!ok) put("msg", "La TV no pudo abrir el audio del karaoke.") }.toString())
+                    }
+                    msg.has("vol") -> Karaoke.setVolume(msg.optDouble("vol", 1.0))
+                    else -> Karaoke.stop(this)
+                }
                 // Quitar un equipo: se desconecta y, si entraba con el perfil, se olvida.
                 "removedev" -> {
                     var tid = msg.optString("id")
@@ -430,6 +444,7 @@ class StreamServer(
         private fun finish() {
             if (!open) return
             open = false
+            Karaoke.stop(this)
             sessions.remove(this)
             clientCount = sessions.size
             queue.clear()
