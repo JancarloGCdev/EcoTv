@@ -105,7 +105,25 @@ Las primeras versiones usaban Tailscale para salir de casa. Ya no hace falta
 y se quitó de la pantalla de la TV; el código sigue en `tsnet/` y
 `RemoteAccess.kt` por si alguien quiere retomarlo.
 
-## Instalar
+## Descargar (sin PC)
+
+En la TV, con la app **Downloader** (de AFTVnews, en Google Play):
+
+1. Permite que Downloader instale apps: *Configuración → Apps → Seguridad
+   y restricciones → Fuentes desconocidas → Downloader*.
+2. En Downloader escribe `jancarlogcdev.github.io/TVMirrorToIphone/descargar`
+   (lleva a la última versión publicada en
+   [Releases](https://github.com/JancarloGCdev/TVMirrorToIphone/releases/latest)).
+3. Instala y abre **TV Espejo**: activa el control en Accesibilidad (paso 1),
+   pulsa *Iniciar* y acepta el aviso para compartir la pantalla (paso 2), y
+   escanea el código QR con el iPhone (paso 3).
+
+Instalada así, Android pide aceptar el aviso de compartir pantalla al
+iniciar y tras reiniciar la TV; la captura queda activa mientras tanto. Con
+la instalación por PC (abajo) no hace falta aceptar nada y la TV solo
+captura mientras alguien mira.
+
+## Instalar desde una PC
 
 Necesitas una PC con:
 
