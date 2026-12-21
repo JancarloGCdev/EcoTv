@@ -68,6 +68,8 @@ object Hub {
             // Tailscale ya no se ofrece en la app: si quedo activado de una version anterior, se apaga.
             if (Prefs.remote(c)) RemoteAccess.disable(c)
             P2PAccess.startIfReady(c)
+            // Motor de voz listo de antemano para leer los mensajes sin demora.
+            Speaker.warmUp(c)
         } catch (e: Exception) {
             Log.e(TAG, "No se pudo iniciar el servidor", e)
             stop(c)

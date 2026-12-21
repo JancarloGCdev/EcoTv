@@ -15,6 +15,18 @@ object Speaker {
     private var tts: TextToSpeech? = null
     private var ready = false
     private val pending = ArrayList<String>()
+    private var startedAt = 0L
+
+    /**
+     * Prepara el motor de voz al iniciar la app: arrancarlo y cargar la voz
+     * tarda varios segundos, y si se hace al llegar el mensaje se nota la demora.
+     */
+    @Synchronized
+    fun warmUp(ctx: Context) {
+        if (tts != null) return
+        startedAt = System.currentTimeMillis()
+        tts = TextToSpeech(ctx.applicationContext) { status -> onInit(status) }
+    }
 
     @Synchronized
     fun say(ctx: Context, text: String) {
@@ -25,6 +37,7 @@ object Speaker {
         }
         pending.add(text)
         if (t != null) return // todavia arrancando
+        startedAt = System.currentTimeMillis()
         tts = TextToSpeech(ctx.applicationContext) { status -> onInit(status) }
     }
 
@@ -45,6 +58,21 @@ object Speaker {
         ).filterNotNull()
         for (l in candidates) {
             if (t.isLanguageAvailable(l) >= TextToSpeech.LANG_AVAILABLE) { t.language = l; break }
+        }
+        // Una voz instalada en la TV responde al instante; las de internet tardan en empezar.
+        try {
+            val lang = t.voice?.locale ?: t.language
+            val local = t.voices?.filter {
+                it.locale.language == "es" && !it.isNetworkConnectionRequired &&
+                    !it.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
+            }.orEmpty()
+            val best = local.filter { it.locale == lang }.maxByOrNull { it.quality }
+                ?: local.filter { it.locale.country == lang?.country }.maxByOrNull { it.quality }
+                ?: local.maxByOrNull { it.quality }
+            if (best != null) t.voice = best
+            Log.i(TAG, "Voz lista en ${System.currentTimeMillis() - startedAt} ms: ${t.voice?.name} (${local.size} voces locales en español)")
+        } catch (e: Exception) {
+            Log.w(TAG, "No se pudo elegir una voz local", e)
         }
         t.setAudioAttributes(
             AudioAttributes.Builder()
