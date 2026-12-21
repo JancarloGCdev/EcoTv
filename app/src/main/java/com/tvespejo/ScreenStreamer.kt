@@ -16,6 +16,8 @@ import java.util.concurrent.CopyOnWriteArrayList
 /** Lo que el streamer necesita de cada celular conectado. */
 interface FrameSink {
     val wantsJpeg: Boolean
+    /** Pantalla grande (computador): pide la imagen a 1920 en vez de 1280. */
+    val wantsHd: Boolean
     /** Pidio el sonido (boton de altavoz en el iPhone). */
     val wantsAudio: Boolean
     fun offerFrame(type: Int, packet: ByteArray)
@@ -51,6 +53,9 @@ class ScreenStreamer(ctx: Context, private val onDemand: (Boolean) -> Unit) {
     private var jpeg: JpegGrabber? = null
 
     @Volatile var mode: String? = null
+        private set
+    /** H.264 a resolucion completa (1920) porque alguien mira en una pantalla grande. */
+    @Volatile var hd = false
         private set
     @Volatile var width = 0
         private set
@@ -181,14 +186,17 @@ class ScreenStreamer(ctx: Context, private val onDemand: (Boolean) -> Unit) {
         onDemand(wanted != null)
         if (wanted != null && display == null) starting = true
         val d = display ?: return false
-        if (wanted == mode) return false
+        val wantedHd = wanted == MODE_H264 && clients.any { it.wantsHd }
+        if (wanted == mode && wantedHd == hd) return false
         stopPipeline()
         mode = wanted
+        hd = wantedHd
         try {
             when (wanted) {
                 MODE_H264 -> {
-                    val (w, h) = scaled(1280, 16)
-                    val enc = H264Encoder(w, h, 4_000_000) { key, pts, data ->
+                    // 720p para el celular; 1080p (con el doble de datos) para un computador.
+                    val (w, h) = if (wantedHd) scaled(1920, 8) else scaled(1280, 16)
+                    val enc = H264Encoder(w, h, if (wantedHd) 8_000_000 else 4_000_000) { key, pts, data ->
                         val type = if (key) TYPE_KEY else TYPE_DELTA
                         val p = packet(type, pts, data)
                         for (c in clients) c.offerFrame(type, p)
@@ -235,6 +243,7 @@ class ScreenStreamer(ctx: Context, private val onDemand: (Boolean) -> Unit) {
         .put("t", "hello")
         // "starting": la TV esta activando la captura porque alguien entro.
         .put("mode", mode ?: if (starting || display != null) "starting" else "none")
+        .put("hd", hd)
         .put("w", width)
         .put("h", height)
         .put("control", ControlService.instance != null)

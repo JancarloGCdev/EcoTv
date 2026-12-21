@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit
  * solo se entra con usuario y contrasena.
  *  GET  /check?pin=  o ?token=   200 si es valido, 403 si no, 429 si esta bloqueado
  *  POST /login       {"user","pass"} -> {"token","user"}
- *  WS   /ws?pin=|token=&mode=h264|jpeg   video (binario) y comandos (JSON)
+ *  WS   /ws?pin=|token=&mode=h264|jpeg&res=720|1080   video (binario) y comandos (JSON)
  */
 class StreamServer(
     private val ctx: Context,
@@ -185,6 +185,7 @@ class StreamServer(
     private inner class Client(handshake: IHTTPSession) : WebSocket(handshake), FrameSink {
 
         override val wantsJpeg = handshake.parameters["mode"]?.firstOrNull() == ScreenStreamer.MODE_JPEG
+        override val wantsHd = handshake.parameters["res"]?.firstOrNull() == "1080"
 
         /** AUTH_PIN o AUTH_TOKEN. Cambia a token si crea su perfil desde aqui. */
         @Volatile var authKind: String = authKindOf(handshake) ?: AUTH_PIN
