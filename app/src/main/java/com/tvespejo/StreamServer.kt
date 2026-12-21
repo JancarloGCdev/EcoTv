@@ -220,6 +220,8 @@ class StreamServer(
                             JPEG_MARK -> latestJpeg.getAndSet(null) ?: continue
                             is AudioPacket -> { audioQueued.decrementAndGet(); item.data }
                             is ByteArray -> { videoQueued.updateAndGet { maxOf(0, it - 1) }; item }
+                            is TextPacket -> { send(item.text); continue }
+                            CLOSE_MARK -> { closeQuietly(); break }
                             else -> continue
                         }
                         send(p)
@@ -309,9 +311,14 @@ class StreamServer(
             queue.offer(AudioPacket(packet))
         }
 
+        /**
+         * Todo lo que se manda al iPhone sale por el hilo "ws-send" de esta
+         * conexion: puede llamarse desde cualquier hilo, tambien el principal
+         * (Android cierra la app si se usa la red desde el hilo principal).
+         */
         override fun sendText(text: String) {
             if (!open) return
-            try { send(text) } catch (_: IOException) { closeQuietly() }
+            queue.offer(TextPacket(text))
         }
 
         override fun onMessage(message: WebSocketFrame) {
@@ -348,14 +355,18 @@ class StreamServer(
             streamer.removeClient(this)
         }
 
+        /** Avisa al iPhone y cierra la conexion cuando el aviso ya salio. */
         fun kick(reason: String) {
+            if (!open) return
             sendText(JSONObject().put("t", "logout").put("reason", reason).toString())
-            closeQuietly()
+            queue.offer(CLOSE_MARK)
         }
 
         fun closeQuietly() {
             finish()
-            try { close(WebSocketFrame.CloseCode.GoingAway, "", false) } catch (_: Exception) {}
+            val close = { try { close(WebSocketFrame.CloseCode.GoingAway, "", false) } catch (_: Exception) {} }
+            if (Thread.currentThread() === android.os.Looper.getMainLooper().thread) Thread(close, "ws-close").start()
+            else close()
         }
     }
 
@@ -369,9 +380,11 @@ class StreamServer(
     }
 
     private class AudioPacket(val data: ByteArray)
+    private class TextPacket(val text: String)
 
     companion object {
         private val JPEG_MARK = Any()
+        private val CLOSE_MARK = Any()
         /** ~0,3 s de video a 30 cuadros por segundo. */
         private const val MAX_VIDEO = 10
         /** ~0,2 s de sonido en trozos de 20 ms. */

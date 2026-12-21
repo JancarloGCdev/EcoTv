@@ -223,12 +223,19 @@ func (s *p2pServer) brokerLoop(ctx context.Context, url string) {
 		} else {
 			wait = 2 * time.Second
 			ok := c.Subscribe(s.topic+"/tv") == nil
+			// Algunos servidores publicos no guardan mensajes retenidos: el
+			// celular tambien puede pedir la clave publicando en /q.
+			ok = ok && c.Subscribe(s.topic+"/q") == nil
 			key, _ := json.Marshal(map[string]any{"v": 1, "k": s.pubB64})
 			ok = ok && c.Publish(s.topic+"/key", key, true) == nil
 			if ok {
 				log.Printf("en línea en %s", url)
 				s.setOnline(url, true)
 				for m := range c.Messages() {
+					if m.Topic == s.topic+"/q" {
+						c.Publish(s.topic+"/key", key, false)
+						continue
+					}
 					go s.handleOffer(ctx, c, m.Payload)
 				}
 			}
