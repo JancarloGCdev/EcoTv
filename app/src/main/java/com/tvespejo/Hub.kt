@@ -52,7 +52,8 @@ object Hub {
             server = StreamServer(c, PORT, s).also { it.start(0, false) }
             running = true
             Log.i(TAG, "Listo en el puerto $PORT: ${localIps()}")
-            RemoteAccess.startIfEnabled(c)
+            // Tailscale ya no se ofrece en la app: si quedo activado de una version anterior, se apaga.
+            if (Prefs.remote(c)) RemoteAccess.disable(c)
             P2PAccess.startIfReady(c)
         } catch (e: Exception) {
             Log.e(TAG, "No se pudo iniciar el servidor", e)

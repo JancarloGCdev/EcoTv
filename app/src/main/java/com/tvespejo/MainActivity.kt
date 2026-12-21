@@ -49,8 +49,6 @@ class MainActivity : Activity() {
     private lateinit var btnStop: View
     private lateinit var btnPin: View
     private lateinit var btnProfile: View
-    private lateinit var btnRemote: TextView
-    private lateinit var btnTsLogout: View
     private lateinit var rightTitle: TextView
     private lateinit var autoStart: Switch
 
@@ -199,10 +197,6 @@ class MainActivity : Activity() {
         step4 = Step(4, "Usar fuera de casa",
             "Desde cualquier lugar, sin registros: abre la página de TV Espejo en el iPhone y escribe el ID de la TV y tu contraseña.",
             optional = true, stacked = true)
-        btnRemote = Ui.button(this, "Tailscale (avanzado)") { onRemoteButton() }
-        btnTsLogout = Ui.button(this, "Salir de Tailscale") { confirmTailscaleLogout() }
-        step4.addAction(btnRemote)
-        step4.addAction(btnTsLogout)
 
         val gap = Ui.dp(this, 10f)
         for (s in listOf(step1, step2, step3, step4)) {
@@ -307,7 +301,6 @@ class MainActivity : Activity() {
         val ips = localIps()
         val localIp = ips.firstOrNull { !isTailscaleIp(it) }
         val tsIp = ips.firstOrNull { isTailscaleIp(it) }
-        val remote = RemoteAccess.state
         val pin = Prefs.pin(this)
 
         // Paso que toca ahora: el primero sin cumplir.
@@ -343,17 +336,10 @@ class MainActivity : Activity() {
         val account = Auth.accountUser(this)
         Ui.setUsable(btnProfile, account != null)
 
-        val remoteOn = Prefs.remote(this)
-        val needsScan = remote.state == "login" || remote.state == "enable"
         val p2p = P2PAccess.state
         val p2pId = Prefs.formatId(Prefs.p2pId(this))
-        step4.render(p2p.state == "online" || remote.state == "running", needsScan,
+        step4.render(p2p.state == "online", false,
             when {
-                // Mientras se configura Tailscale, sus pasos van primero.
-                remote.state == "login" -> "Tailscale: escanea el código e inicia sesión"
-                remote.state == "enable" -> "Tailscale: escanea el código para activar HTTPS y Funnel"
-                remote.state == "starting" -> "Conectando con Tailscale…"
-                remote.state == "error" -> "Tailscale: " + (remote.msg ?: "error")
                 !running -> "Primero comparte la pantalla (paso 2)"
                 account == null -> "Crea tu perfil (paso 3): su contraseña protege la entrada desde fuera"
                 Auth.p2pKey(this) == null -> "Vuelve a guardar tu perfil desde el iPhone para activar el ID"
@@ -362,42 +348,23 @@ class MainActivity : Activity() {
                 p2p.state == "error" -> p2p.msg ?: "Error"
                 else -> "Conectando…"
             })
-        btnRemote.text = when {
-            remote.state == "error" -> "Reintentar Tailscale"
-            remoteOn -> "Desactivar Tailscale"
-            else -> "Tailscale (avanzado)"
-        }
-        Ui.setUsable(btnRemote, RemoteAccess.available(this))
-        Ui.setUsable(btnTsLogout, remoteOn && remote.state in setOf("running", "enable"))
 
         // Panel derecho
         pinView.text = pin
         profileView.text = account ?: "Sin perfil: créalo desde el iPhone"
         profileView.setTextColor(if (account != null) Ui.TEXT else Ui.DIM)
         urlLocal.text = localIp?.let { "http://$it:$PORT" } ?: "Sin red"
-        val lines = mutableListOf<String>()
-        if (p2p.state == "online") {
-            lines += "ID $p2pId"
-            lines += Prefs.P2P_PAGE.removePrefix("https://").removeSuffix("/")
+        val page = Prefs.P2P_PAGE.removePrefix("https://").removeSuffix("/")
+        val ready = p2p.state == "online"
+        urlRemote.text = when {
+            ready -> "ID $p2pId\n$page"
+            account == null -> "ID $p2pId · crea tu perfil (paso 3)"
+            else -> "ID $p2pId · conectando…"
         }
-        remote.url?.let { lines += it }
-        if (remote.url == null && tsIp != null) lines += "http://$tsIp:$PORT (app Tailscale)"
-        urlRemote.text = if (lines.isEmpty()) "Pendiente (paso 4)" else lines.joinToString("\n")
-        urlRemote.setTextColor(if (lines.isEmpty()) Ui.DIM else Ui.TEXT)
+        urlRemote.setTextColor(if (ready) Ui.TEXT else Ui.DIM)
 
         val qrIp = localIp ?: tsIp
-        // Mientras Tailscale pide un paso, el codigo de la derecha es para ese paso.
-        val scanUrl = if (remote.state == "login") remote.authUrl
-                      else if (remote.state == "enable") remote.enableUrl else null
-        if (scanUrl != null) {
-            if (scanUrl != qrFor) {
-                qr.setImageBitmap(makeQr(scanUrl))
-                qrFor = scanUrl
-            }
-            qr.alpha = 1f
-            rightTitle.text = if (remote.state == "login") "Inicia sesión en Tailscale" else "Activa HTTPS y Funnel"
-            qrHint.text = "Escanéalo con el iPhone (paso 4)"
-        } else if (running && qrIp != null) {
+        if (running && qrIp != null) {
             rightTitle.text = "Conecta tu iPhone"
             val url = "http://$qrIp:$PORT/?pin=$pin"
             if (url != qrFor) {
@@ -426,7 +393,7 @@ class MainActivity : Activity() {
             target.requestFocus()
             lastFocusTarget = target
         } else if (currentFocus == null || currentFocus?.isEnabled == false) {
-            listOf(btnA11y, btnStart, btnPin, btnRemote, autoStart, btnStop)
+            listOf(btnA11y, btnStart, btnPin, autoStart, btnStop)
                 .firstOrNull { it.isEnabled }?.requestFocus()
         }
     }
@@ -445,27 +412,7 @@ class MainActivity : Activity() {
             .show()
     }
 
-    private fun onRemoteButton() {
-        val st = RemoteAccess.state.state
-        when {
-            st == "error" -> { RemoteAccess.disable(this); RemoteAccess.enable(this) }
-            Prefs.remote(this) -> RemoteAccess.disable(this)
-            else -> RemoteAccess.enable(this)
-        }
-        handler.postDelayed({ refresh() }, 300)
-    }
 
-    private fun confirmTailscaleLogout() {
-        AlertDialog.Builder(this)
-            .setTitle("¿Salir de Tailscale?")
-            .setMessage("La TV dejará de estar disponible fuera de casa. Para volver a usarla así, tendrás que iniciar sesión otra vez (puede ser con otra cuenta).")
-            .setNegativeButton("Cancelar", null)
-            .setPositiveButton("Salir") { _, _ ->
-                RemoteAccess.logout(this)
-                refresh()
-            }
-            .show()
-    }
 
     private fun makeQr(text: String): Bitmap {
         val size = 512

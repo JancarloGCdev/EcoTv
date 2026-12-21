@@ -691,7 +691,7 @@
       loggedOut = false;
       connect();
     } catch (e) {
-      $('loginErr').textContent = 'No se encuentra la TV. Revisa que esté encendida y en la misma red, o que Tailscale esté activo.';
+      $('loginErr').textContent = 'No se encuentra la TV. Revisa que esté encendida y en la misma red de wifi.';
     } finally {
       btn.textContent = 'Conectar'; validateLogin();
     }

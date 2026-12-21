@@ -53,8 +53,7 @@ automáticamente fuera de casa. En casa, Safari solo permite la calidad
   ├─ audio (AudioPlaybackCapture → PCM 24 kHz)
   ├─ control (servicio de accesibilidad)
   └─ libtvespejo_tsnet.so (Go)
-       ├─ p2p: ID + contraseña ── WebRTC directo, cifrado ──►  página en GitHub Pages
-       └─ tailscale (opcional, avanzado)
+       └─ p2p: ID + contraseña ── WebRTC directo, cifrado ──►  página en GitHub Pages
 ```
 
 ### El acceso con ID (P2P)
@@ -82,15 +81,14 @@ Con una contraseña débil, alguien que vea el buzón podría intentar
 adivinarla sin conexión. **Usa una contraseña de 10 caracteres o más.**
 
 Más o menos 1 de cada 10 redes (algunas redes de empresa o datos móviles
-con NAT estricto) no permiten la conexión directa. En ese caso usa
-Tailscale.
+con NAT estricto) no permiten la conexión directa. En ese caso prueba
+con otra red (wifi o datos).
 
-### Tailscale (opcional)
+### Tailscale
 
-En la TV, paso 4 → *Tailscale (avanzado)*. Inicia sesión una vez desde el
-enlace que aparece y la TV queda publicada con HTTPS (Tailscale Funnel) en
-`https://tv-espejo.<tu-red>.ts.net`. Recomendado: en la consola de
-Tailscale, *Disable key expiry* para la TV. También funciona con Headscale.
+Las primeras versiones usaban Tailscale para salir de casa. Ya no hace falta
+y se quitó de la pantalla de la TV; el código sigue en `tsnet/` y
+`RemoteAccess.kt` por si alguien quiere retomarlo.
 
 ## Instalar
 
@@ -120,7 +118,7 @@ Después puedes apagar la depuración: los permisos quedan guardados.
 - Algunas apps no permiten capturar su audio.
 - En la red de casa la conexión es HTTP sin cifrar (protegida por PIN o
   perfil). No abras el puerto 8080 en el router: para salir de casa usa el
-  ID o Tailscale.
+  ID.
 
 ## Archivos
 
@@ -133,7 +131,7 @@ Después puedes apagar la depuración: los permisos quedan guardados.
 | `StreamServer.kt` | HTTP/WebSocket en el puerto 8080, PIN, perfiles y tokens |
 | `Auth.kt` | Perfil, tokens de dispositivo y clave del acceso con ID |
 | `P2PAccess.kt` | Arranca y vigila el acceso con ID |
-| `RemoteAccess.kt` | Tailscale (opcional) |
+| `RemoteAccess.kt` | Tailscale (ya no se muestra en la app) |
 | `ControlService.kt` / `Controller.kt` | Accesibilidad: teclas, toques, texto |
 | `MessageOverlay.kt` | Mensajes en la pantalla de la TV |
 | `MainActivity.kt` | Pantalla de la app en la TV (pasos 1 a 4) |
