@@ -272,7 +272,7 @@
     <div class="form">
       <input id="profUser" class="field" placeholder="Usuario" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="32">
       <input id="profOld" class="field hidden" type="password" placeholder="Contraseña actual" autocomplete="current-password">
-      <input id="profPass" class="field" type="password" placeholder="Contraseña nueva (mínimo 6)" autocomplete="new-password">
+      <input id="profPass" class="field" type="password" placeholder="Contraseña nueva (mínimo 8)" autocomplete="new-password">
       <input id="profPass2" class="field" type="password" placeholder="Repite la contraseña nueva" autocomplete="new-password">
     </div>
     <div id="profErr" class="err"></div>
@@ -798,20 +798,35 @@
   }
 
   // ---------- Perfil (usuario y contraseña) ----------
-  $('profileBtn').addEventListener('click', () => {
-    if (!connected) { toast('Espera a que conecte con la TV.'); return; }
+  // Quien entro con el PIN esta frente a la TV: puede cambiar el perfil sin la contrasena actual.
+  const needsOld = () => !!accountUser && authKind !== 'pin';
+  function openProfile(welcome) {
     const exists = !!accountUser;
-    $('profTitle').textContent = exists ? 'Cambiar perfil' : 'Crear perfil';
-    $('profDesc').textContent = exists
-      ? 'Perfil actual: ' + accountUser + '. Para cambiar el usuario o la contraseña, escribe la contraseña actual. Los demás iPhone tendrán que entrar de nuevo.'
-      : 'Con un perfil entras con usuario y contraseña, aunque la TV cambie el PIN. Este iPhone quedará recordado.';
+    $('profTitle').textContent = exists ? 'Cambiar perfil' : welcome ? 'Crea tu perfil' : 'Crear perfil';
+    $('profDesc').textContent = !exists
+      ? (welcome ? 'Ya estás conectado. ' : '') + 'Elige un usuario y una contraseña: este iPhone entrará solo la próxima vez, aunque la TV cambie el PIN, y podrás usar la TV desde fuera de casa con el ID.'
+      : needsOld()
+        ? 'Perfil actual: ' + accountUser + '. Para cambiarlo escribe la contraseña actual. ¿La olvidaste? Entra con el código QR de la TV y podrás poner una nueva sin la actual.'
+        : 'Perfil actual: ' + accountUser + '. Entraste con el PIN de la TV, así que puedes poner una contraseña nueva sin la actual. Los demás iPhone tendrán que entrar de nuevo.';
+    $('profCancel').textContent = welcome ? 'Ahora no' : 'Cancelar';
     $('profUser').value = accountUser || savedUser || '';
-    $('profOld').classList.toggle('hidden', !exists);
+    $('profOld').classList.toggle('hidden', !needsOld());
     ['profOld', 'profPass', 'profPass2'].forEach((id) => { $(id).value = ''; });
     $('profErr').textContent = '';
     validateProfile();
     $('profSheet').classList.remove('hidden');
+  }
+  $('profileBtn').addEventListener('click', () => {
+    if (!connected) { toast('Espera a que conecte con la TV.'); return; }
+    openProfile(false);
   });
+  // Al entrar con el PIN (código QR) y sin perfil, se ofrece crearlo en seguida (una vez).
+  let welcomed = sessionStorage.getItem('welcomed') === '1';
+  function maybeWelcome() {
+    if (welcomed || authKind !== 'pin' || accountUser || !connected) return;
+    welcomed = true; sessionStorage.setItem('welcomed', '1');
+    setTimeout(() => { if (!accountUser && $('profSheet').classList.contains('hidden')) openProfile(true); }, 700);
+  }
   function validateProfile() {
     const u = $('profUser').value.trim(), p = $('profPass').value, p2 = $('profPass2').value;
     let err = '';
@@ -820,7 +835,7 @@
     else if (p && /^\d+$/.test(p)) err = 'La contraseña no puede ser solo números.';
     else if (p2 && p !== p2) err = 'Las contraseñas no coinciden.';
     $('profErr').textContent = err;
-    $('profOk').disabled = !!err || !u || !p || p !== p2 || (!!accountUser && !$('profOld').value);
+    $('profOk').disabled = !!err || !u || !p || p !== p2 || (needsOld() && !$('profOld').value);
   }
   ['profUser', 'profOld', 'profPass', 'profPass2'].forEach((id) => $(id).addEventListener('input', validateProfile));
   $('profCancel').addEventListener('click', () => $('profSheet').classList.add('hidden'));
@@ -906,9 +921,11 @@
       updateStatus();
       if (!hasControl) toast('El control está desactivado en la TV (paso 1). Por ahora solo puedes ver y cambiar el volumen.');
       if (!P2P) showP2PLink();
+      maybeWelcome();
     } else if (m.t === 'auth') {
       authKind = m.auth; accountUser = m.account;
       updateStatus();
+      maybeWelcome();
     } else if (m.t === 'account') {
       if (!m.ok) { $('profErr').textContent = m.msg; $('profOk').disabled = false; return; }
       rememberProfile(m.token, m.user);

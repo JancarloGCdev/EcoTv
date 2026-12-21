@@ -241,7 +241,12 @@ class StreamServer(
                 .toString())
         }
 
-        /** Crear el perfil, o cambiarlo (para cambiarlo hace falta la contrasena actual). */
+        /**
+         * Crear el perfil, o cambiarlo. Para cambiarlo hace falta la contrasena actual,
+         * salvo si entro con el PIN: el PIN solo se ve en la pantalla de la TV y solo
+         * vale en casa, asi que quien lo tiene esta frente a la TV (y puede haber
+         * olvidado la contrasena).
+         */
         private fun saveAccount(msg: JSONObject) {
             val user = msg.optString("user").trim()
             val pass = msg.optString("pass")
@@ -250,7 +255,7 @@ class StreamServer(
 
             Auth.validate(user, pass)?.let { return fail(it) }
             val existing = Auth.accountUser(ctx)
-            if (existing != null) {
+            if (existing != null && authKind != AUTH_PIN) {
                 val locked = Auth.lockedSeconds(ip)
                 if (locked > 0) return fail("Demasiados intentos. Espera $locked segundos.")
                 if (!Auth.checkPassword(ctx, existing, msg.optString("old"))) {
