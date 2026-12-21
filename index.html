@@ -65,6 +65,9 @@
   .iconbtn { width:42px; height:42px; border-radius:12px; border:0; background:var(--card); display:flex; align-items:center; justify-content:center; }
   .iconbtn:active { background:var(--card2); }
   .iconbtn.on, .key.on { color:var(--acc); }
+  #micBtn { touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  #micBtn.rec { background:var(--bad); color:#fff; animation:recpulse 1s ease-in-out infinite; }
+  @keyframes recpulse { 50% { box-shadow:0 0 0 8px #ef444433; } }
   .chip { height:42px; padding:0 12px; border-radius:12px; border:0; background:var(--card); display:flex; align-items:center; gap:6px; font-size:13px; font-weight:600; }
   .chip svg.i { width:18px; height:18px; }
 
@@ -157,6 +160,7 @@
 <svg width="0" height="0" style="position:absolute">
   <defs>
     <symbol id="i-devices" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="13" height="10" rx="1.5"/><path d="M6 18.5h6"/><rect x="17" y="8.5" width="5" height="11" rx="1.2"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></symbol>
     <symbol id="i-pip" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><rect x="12" y="11.5" width="7" height="5.5" rx="1"/></symbol>
     <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
@@ -291,6 +295,7 @@
     <div class="typing">
       <input id="msgTxt" maxlength="300" placeholder="Aparece como aviso en la TV" autocomplete="off" enterkeyhint="send">
       <button id="speakBtn" class="key" aria-label="Leer el mensaje en voz alta en la TV" aria-pressed="true" title="Leer en voz alta en la TV"><svg class="i"><use href="#i-sound"/></svg></button>
+      <button id="micBtn" class="key" aria-label="Mantén presionado para grabar un mensaje de voz" title="Mantén presionado para hablar"><svg class="i"><use href="#i-mic"/></svg></button>
       <button id="msgBtn" class="key send" aria-label="Mostrar mensaje en la TV"><svg class="i"><use href="#i-message"/></svg></button>
     </div>
 
@@ -870,6 +875,70 @@
   }
 
   // ---------- Perfil (usuario y contraseña) ----------
+  // ---------- Mensaje de voz (con el micrófono del celular, sin servicios externos) ----------
+  // Se mantiene presionado el botón para grabar; al soltar se manda a la TV.
+  const VOICE_MAX = 30;
+  const canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  let rec = null, recStream = null, recChunks = [], recT0 = 0, recTick = null, recWanted = false;
+  function stopTracks() { if (recStream) { recStream.getTracks().forEach((t) => t.stop()); recStream = null; } }
+  async function startVoice() {
+    if (!connected) { toast('Espera a que conecte con la TV.'); return; }
+    if (!canRecord) {
+      toast(isSecureContext ? 'Este navegador no permite grabar audio.'
+        : 'Para mensajes de voz abre jancarlogcdev.github.io/TVMirrorToIphone (también funciona en casa): Safari solo deja usar el micrófono en páginas seguras.');
+      return;
+    }
+    recWanted = true;
+    try {
+      recStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    } catch (e) {
+      recWanted = false;
+      toast('No hay permiso para el micrófono. Actívalo para esta página en los ajustes de Safari.');
+      return;
+    }
+    // Si se soltó mientras se pedía el permiso, no se graba.
+    if (!recWanted) { stopTracks(); toast('Micrófono listo: mantén presionado para hablar.', true); return; }
+    const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus'].find((m) => MediaRecorder.isTypeSupported(m)) || '';
+    try { rec = new MediaRecorder(recStream, mime ? { mimeType: mime, audioBitsPerSecond: 48000 } : undefined); }
+    catch (_) { rec = new MediaRecorder(recStream); }
+    recChunks = [];
+    rec.ondataavailable = (e) => { if (e.data && e.data.size) recChunks.push(e.data); };
+    rec.onstop = () => finishVoice();
+    rec.start(250);
+    recT0 = performance.now();
+    $('micBtn').classList.add('rec');
+    const show = () => {
+      const s = Math.floor((performance.now() - recT0) / 1000);
+      toast('Grabando… ' + s + ' s · suelta para enviar');
+      if (s >= VOICE_MAX) stopVoice();
+    };
+    show(); recTick = setInterval(show, 500);
+  }
+  function stopVoice(cancel) {
+    recWanted = false;
+    if (!rec || rec.state === 'inactive') return;
+    rec.cancelled = !!cancel;
+    rec.stop();
+  }
+  async function finishVoice() {
+    clearInterval(recTick); $('micBtn').classList.remove('rec');
+    const r = rec; rec = null; stopTracks();
+    const secs = Math.round((performance.now() - recT0) / 1000);
+    if (r.cancelled) { toast('Mensaje de voz cancelado.'); return; }
+    if (performance.now() - recT0 < 700) { toast('Mantén presionado el micrófono mientras hablas.'); return; }
+    const blob = new Blob(recChunks, { type: r.mimeType || 'audio/mp4' });
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    const b64 = btoa(bin), PART = 12000, n = Math.ceil(b64.length / PART), id = Math.random().toString(36).slice(2, 10);
+    for (let i = 0; i < n; i++) send({ t: 'voice', id, i, n, mime: blob.type, secs, d: b64.slice(i * PART, (i + 1) * PART) });
+    toast('Enviando mensaje de voz…', true);
+  }
+  $('micBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); try { $('micBtn').setPointerCapture(e.pointerId); } catch (_) {} startVoice(); });
+  $('micBtn').addEventListener('pointerup', () => stopVoice(false));
+  $('micBtn').addEventListener('pointercancel', () => stopVoice(true));
+  $('micBtn').addEventListener('contextmenu', (e) => e.preventDefault());
+
   // ---------- Dispositivos conectados y recordados ----------
   const ago = (t) => {
     const s = Math.max(0, (Date.now() - t) / 1000);
@@ -1173,6 +1242,8 @@
       rememberProfile(m.token, m.user);
       $('profSheet').classList.add('hidden');
       toast('Perfil guardado. Este iPhone entrará solo, aunque la TV cambie el PIN.', true);
+    } else if (m.t === 'voice') {
+      toast(m.ok ? 'Mensaje de voz enviado: ya suena en la TV.' : m.msg, !!m.ok);
     } else if (m.t === 'devices') {
       renderDevices(m);
     } else if (m.t === 'logout') {
