@@ -76,7 +76,7 @@ class CaptureService : Service() {
         else @Suppress("DEPRECATION") Notification.Builder(this)
         val notif = builder
             .setContentTitle("TV Espejo")
-            .setContentText("Alguien está mirando la pantalla desde el celular")
+            .setContentText("TV Espejo está compartiendo la pantalla con el celular")
             .setSmallIcon(android.R.drawable.presence_video_online)
             .setContentIntent(open)
             .setOngoing(true)

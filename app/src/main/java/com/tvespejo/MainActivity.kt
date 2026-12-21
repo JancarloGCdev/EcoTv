@@ -318,8 +318,10 @@ class MainActivity : Activity() {
 
         step2.render(running, current == 2,
             when {
-                CaptureService.capturing -> "Alguien está mirando ahora"
-                running -> "Lista: se captura solo cuando miras desde el celular"
+                CaptureService.capturing && Hub.watching() -> "Alguien está mirando ahora"
+                CaptureService.capturing -> "Lista: la captura queda activa para no pedir permiso cada vez"
+                running && Hub.captureAutoAllowed(this) -> "Lista: se captura solo cuando miras desde el celular"
+                running -> "Acepta en la TV el aviso para compartir la pantalla"
                 else -> "Detenida"
             })
         Ui.setUsable(btnStart, !running)

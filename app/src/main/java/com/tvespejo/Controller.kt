@@ -33,9 +33,12 @@ object Controller {
             }
             "msg" -> {
                 val text = msg.optString("s").trim().take(300)
+                if (text.isEmpty()) return "Escribe un mensaje primero."
+                val speak = msg.optBoolean("speak", false)
+                if (speak) Speaker.say(ctx, text)
                 when {
-                    text.isEmpty() -> "Escribe un mensaje primero."
                     MessageOverlay.show(ctx.applicationContext, text) -> null
+                    speak -> null // no se pudo mostrar, pero se lee en voz alta
                     else -> "La TV no permite mostrar mensajes: activa el control (paso 1)."
                 }
             }

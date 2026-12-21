@@ -1,9 +1,12 @@
 package com.tvespejo
 
+import android.app.AppOpsManager
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import android.util.Log
 
 /**
@@ -14,6 +17,12 @@ import android.util.Log
  * la pantalla) solo se activa mientras un celular esta mirando el video, y se
  * apaga sola poco despues de que se va el ultimo. Asi el icono no estorba al
  * ver series o peliculas.
+ *
+ * Eso solo sirve si la app tiene el permiso PROJECT_MEDIA (lo da
+ * INSTALAR-EN-TV.bat con adb): entonces Android concede la captura sin
+ * preguntar. Si se instalo sin adb (por ejemplo con Downloader), cada captura
+ * nueva muestra un aviso en la TV que alguien tiene que aceptar; en ese caso
+ * se pide al iniciar (paso 2) y la captura queda activa.
  */
 object Hub {
 
@@ -35,7 +44,9 @@ object Hub {
         private set
 
     private val stopCapture = Runnable {
-        if (streamer?.hasClients() != true) {
+        val c = app
+        // Sin el permiso automatico no se suelta: volver a capturar pediria aceptar en la TV.
+        if (streamer?.hasClients() != true && c != null && captureAutoAllowed(c)) {
             Log.i(TAG, "Nadie mirando: se suelta la captura")
             app?.let { it.stopService(Intent(it, CaptureService::class.java)) }
         }
@@ -51,7 +62,9 @@ object Hub {
             streamer = s
             server = StreamServer(c, PORT, s).also { it.start(0, false) }
             running = true
-            Log.i(TAG, "Listo en el puerto $PORT: ${localIps()}")
+            Log.i(TAG, "Listo en el puerto $PORT: ${localIps()} (captura sin preguntar: ${captureAutoAllowed(c)})")
+            // Instalada sin adb: se pide la captura ahora, que hay alguien frente a la TV.
+            if (!captureAutoAllowed(c)) handler.post { onDemand(true) }
             // Tailscale ya no se ofrece en la app: si quedo activado de una version anterior, se apaga.
             if (Prefs.remote(c)) RemoteAccess.disable(c)
             P2PAccess.startIfReady(c)
@@ -73,6 +86,20 @@ object Hub {
         server = null
         streamer = null
         c.stopService(Intent(c, CaptureService::class.java))
+    }
+
+    /** Hay un celular mirando la imagen. */
+    fun watching(): Boolean = streamer?.hasClients() == true
+
+    /** Android da la captura sin mostrar el aviso (PROJECT_MEDIA concedido con adb). */
+    fun captureAutoAllowed(c: Context): Boolean = try {
+        val ops = c.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+        val mode = if (Build.VERSION.SDK_INT >= 29)
+            ops.unsafeCheckOpNoThrow("android:project_media", Process.myUid(), c.packageName)
+        else @Suppress("DEPRECATION") ops.checkOpNoThrow("android:project_media", Process.myUid(), c.packageName)
+        mode == AppOpsManager.MODE_ALLOWED
+    } catch (_: Exception) {
+        false
     }
 
     /** Lo llama CaptureService cuando ya tiene permiso de captura. */
