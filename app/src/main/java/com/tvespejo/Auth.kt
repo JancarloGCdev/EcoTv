@@ -16,7 +16,11 @@ import javax.crypto.spec.PBEKeySpec
  * - Al entrar con la contrasena, el iPhone recibe un "token" de dispositivo para
  *   reconectarse solo, aunque la TV cambie el PIN. En la TV solo se guarda el
  *   hash SHA-256 de cada token.
- * - Tras 5 intentos fallidos desde una misma direccion se bloquea 60 segundos.
+ * - Tras 5 intentos fallidos desde una misma direccion se bloquea 1 minuto; si
+ *   sigue fallando, cada bloqueo dura el doble (hasta 1 hora). La TV avisa en
+ *   pantalla cada vez que bloquea.
+ * - Las contrasenas nuevas deben tener 8 caracteres o mas y no ser de las
+ *   faciles de adivinar.
  */
 object Auth {
     private const val FILE = "tvespejo_auth"
@@ -59,9 +63,48 @@ object Auth {
     fun validate(user: String, pass: String): String? = when {
         user.length < 2 || user.length > 32 -> "El usuario debe tener entre 2 y 32 caracteres."
         !user.all { it.isLetterOrDigit() || it in "._-" } -> "El usuario solo puede tener letras, números, punto, guion y guion bajo."
-        pass.length < 6 -> "La contraseña debe tener al menos 6 caracteres."
+        pass.length < 8 -> "La contraseña debe tener al menos 8 caracteres."
         pass.length > 128 -> "La contraseña es demasiado larga."
+        pass.all { it.isDigit() } -> "La contraseña no puede ser solo números. Mezcla letras y números."
+        isWeak(user, pass) -> "Esa contraseña es muy fácil de adivinar. Prueba con dos o tres palabras y un número."
         else -> null
+    }
+
+    // Las mas usadas (sin numeros ni simbolos): "Password123" o "p@ssw0rd" tambien cuentan.
+    private val COMMON = setOf(
+        "password", "passwd", "contrasena", "contraseña", "clave", "secreto", "secret",
+        "qwerty", "qwertyuiop", "asdfgh", "asdfghjkl", "zxcvbnm", "qazwsx", "abc", "abcd", "abcde",
+        "iloveyou", "teamo", "teamomucho", "amor", "amorcito", "miamor", "admin", "administrador",
+        "administrator", "root", "user", "usuario", "welcome", "bienvenido", "letmein", "hola",
+        "holamundo", "holahola", "test", "monkey", "dragon", "football", "futbol", "soccer",
+        "baseball", "master", "superman", "batman", "sunshine", "princess", "princesa", "shadow",
+        "michael", "jordan", "familia", "jesus", "dios", "diosesamor", "colombia", "mexico",
+        "argentina", "america", "nacional", "millonarios", "barcelona", "realmadrid", "google",
+        "googletv", "android", "samsung", "kalley", "netflix", "tvespejo", "television", "pass",
+    )
+
+    private fun lettersOf(s: String) = s.filter { it.isLetter() }
+
+    private fun leet(s: String) = s.map {
+        when (it) { '0' -> 'o'; '1', '!' -> 'i'; '3' -> 'e'; '4', '@' -> 'a'; '5', '$' -> 's'; '7' -> 't'; else -> it }
+    }.joinToString("")
+
+    private fun isWeak(user: String, pass: String): Boolean {
+        val p = pass.lowercase()
+        if (p.toSet().size <= 3) return true // aaaaaaaa, abababab, 11112222
+        if (lettersOf(p) in COMMON) return true
+        // Una palabra comun con poco mas alrededor: "Password123!", "P@ssw0rd", "@dm1n2024"
+        // (tambien cambiando 0->o, @->a, 1->i, etc.).
+        for (c in listOf(p, leet(p))) {
+            if (COMMON.any { c.contains(it) && c.replace(it, "").length < 6 }) return true
+        }
+        // Secuencias: 12345678, abcdefgh, 87654321
+        val steps = p.zipWithNext { a, b -> b - a }.toSet()
+        if (steps == setOf(1) || steps == setOf(-1)) return true
+        // El usuario con poco mas: "juan2024" para el usuario "juan"
+        val u = user.lowercase()
+        if (u.length >= 2 && p.contains(u) && p.replace(u, "").length < 6) return true
+        return false
     }
 
     /** Crea o reemplaza el perfil. Invalida todos los tokens anteriores. */
@@ -163,7 +206,10 @@ object Auth {
 
     // ---------------- Limite de intentos ----------------
 
-    private class Tries(var count: Int = 0, var first: Long = 0, var lockedUntil: Long = 0)
+    private class Tries(
+        var count: Int = 0, var first: Long = 0, var lockedUntil: Long = 0,
+        var rounds: Int = 0, var last: Long = 0,
+    )
     private val tries = HashMap<String, Tries>()
 
     /** Las visitas desde internet llegan con este prefijo (ver StreamServer). */
@@ -174,6 +220,9 @@ object Auth {
     private const val MAX_FAILS_INTERNET = 20
     private const val LOCK_MS_INTERNET = 5 * 60_000L
     private const val WINDOW_MS = 10 * 60_000L
+    private const val MAX_LOCK_MS = 60 * 60_000L
+    // Tras 1 hora sin fallos se olvida la escalada y el siguiente bloqueo vuelve a ser corto.
+    private const val FORGET_MS = 60 * 60_000L
 
     private fun left(key: String): Int {
         val t = tries[key] ?: return 0
@@ -186,22 +235,41 @@ object Auth {
     fun lockedSeconds(ip: String): Int =
         maxOf(left(ip), if (ip.startsWith(INTERNET)) left(ALL_INTERNET) else 0)
 
-    private fun bump(key: String, max: Int, lockMs: Long) {
+    /** Cuenta un fallo; devuelve cuanto dura el bloqueo si este fallo lo provoca (0 si no). */
+    private fun bump(key: String, max: Int, lockMs: Long): Long {
         val now = System.currentTimeMillis()
+        if (tries.size > 500) tries.entries.removeAll { now - it.value.last > FORGET_MS && it.value.lockedUntil < now }
         val t = tries.getOrPut(key) { Tries() }
+        if (now - t.last > FORGET_MS) t.rounds = 0
+        t.last = now
         if (now - t.first > WINDOW_MS) { t.count = 0; t.first = now }
         t.count++
-        if (t.count >= max) {
-            t.count = 0
-            t.first = now
-            t.lockedUntil = now + lockMs
-        }
+        if (t.count < max) return 0
+        // Cada bloqueo seguido dura el doble: 1, 2, 4, 8… minutos, hasta 1 hora.
+        val ms = minOf(lockMs shl minOf(t.rounds, 12), MAX_LOCK_MS)
+        t.rounds++
+        t.count = 0
+        t.first = now
+        t.lockedUntil = now + ms
+        return ms
     }
 
     @Synchronized
-    fun failed(ip: String) {
-        bump(ip, MAX_FAILS, LOCK_MS)
-        if (ip.startsWith(INTERNET)) bump(ALL_INTERNET, MAX_FAILS_INTERNET, LOCK_MS_INTERNET)
+    fun failed(ctx: Context, ip: String) {
+        var ms = bump(ip, MAX_FAILS, LOCK_MS)
+        if (ip.startsWith(INTERNET)) ms = maxOf(ms, bump(ALL_INTERNET, MAX_FAILS_INTERNET, LOCK_MS_INTERNET))
+        if (ms > 0) alertTv(ctx, ms)
+    }
+
+    /** Aviso en la pantalla de la TV: alguien fallo muchas veces y se bloqueo el acceso. */
+    fun alertTv(ctx: Context, ms: Long) {
+        val min = (ms + 59_999) / 60_000
+        MessageOverlay.show(
+            ctx.applicationContext,
+            "Varios intentos con contraseña o PIN equivocados. Acceso bloqueado $min min.",
+            title = "Aviso de seguridad",
+            showMs = 15_000L,
+        )
     }
 
     @Synchronized

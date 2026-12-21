@@ -24,7 +24,12 @@ object MessageOverlay {
     private val hide = Runnable { remove(animated = true) }
 
     /** Devuelve false si la TV no permite mostrarlo. */
-    fun show(appCtx: Context, text: String): Boolean {
+    fun show(
+        appCtx: Context,
+        text: String,
+        title: String = "Mensaje desde el iPhone",
+        showMs: Long? = null,
+    ): Boolean {
         val svc = ControlService.instance
         val ctx: Context
         val type: Int
@@ -39,11 +44,11 @@ object MessageOverlay {
             }
             else -> return false
         }
-        main.post { display(ctx, type, text) }
+        main.post { display(ctx, type, text, title, showMs) }
         return true
     }
 
-    private fun display(ctx: Context, type: Int, text: String) {
+    private fun display(ctx: Context, type: Int, text: String, title: String, showMs: Long?) {
         remove(animated = false)
         val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
 
@@ -65,7 +70,7 @@ object MessageOverlay {
             marginEnd = Ui.dp(ctx, 16f)
         })
         val texts = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-        texts.addView(Ui.text(ctx, 14f, Ui.DIM).apply { this.text = "Mensaje desde el iPhone" })
+        texts.addView(Ui.text(ctx, 14f, Ui.DIM).apply { this.text = title })
         texts.addView(Ui.text(ctx, 22f, Ui.TEXT, bold = true).apply {
             this.text = text
             maxWidth = (ctx.resources.displayMetrics.widthPixels * 0.38).toInt()
@@ -98,7 +103,7 @@ object MessageOverlay {
         card.animate().alpha(1f).translationX(0f).setDuration(250).start()
 
         // Mas tiempo para mensajes largos: entre 5 y 12 segundos.
-        val ms = (4_000L + text.length * 80L).coerceIn(5_000L, 12_000L)
+        val ms = showMs ?: (4_000L + text.length * 80L).coerceIn(5_000L, 12_000L)
         main.removeCallbacks(hide)
         main.postDelayed(hide, ms)
     }

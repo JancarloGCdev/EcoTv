@@ -148,6 +148,10 @@ object P2PAccess {
 
     private fun parse(line: String) {
         val o = try { JSONObject(line) } catch (_: Exception) { return }
+        if (o.optString("event") == "locked") {
+            app?.let { Auth.alertTv(it, o.optLong("secs") * 1000) }
+            return
+        }
         state = State(
             state = o.optString("state", "starting"),
             key = o.optString("key").takeIf { it.isNotEmpty() },

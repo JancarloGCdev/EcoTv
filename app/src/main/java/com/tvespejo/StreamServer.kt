@@ -82,7 +82,7 @@ class StreamServer(
         return if (authKindOf(session) != null) {
             Auth.succeeded(ip); null
         } else {
-            Auth.failed(ip)
+            Auth.failed(ctx, ip)
             if (isRemote(session) && param(session, "token") == null)
                 text(Response.Status.FORBIDDEN, "Desde fuera de casa se entra con usuario y contraseña.")
             else text(Response.Status.FORBIDDEN, "Acceso no válido")
@@ -150,7 +150,7 @@ class StreamServer(
             return text(Response.Status.FORBIDDEN, "Todavía no hay un perfil. Entra con el PIN y créalo.")
         }
         if (!Auth.checkPassword(ctx, user, pass)) {
-            Auth.failed(ip)
+            Auth.failed(ctx, ip)
             return text(Response.Status.FORBIDDEN, "Usuario o contraseña incorrectos.")
         }
         Auth.succeeded(ip)
@@ -254,7 +254,7 @@ class StreamServer(
                 val locked = Auth.lockedSeconds(ip)
                 if (locked > 0) return fail("Demasiados intentos. Espera $locked segundos.")
                 if (!Auth.checkPassword(ctx, existing, msg.optString("old"))) {
-                    Auth.failed(ip)
+                    Auth.failed(ctx, ip)
                     return fail("La contraseña actual no es correcta.")
                 }
                 Auth.succeeded(ip)

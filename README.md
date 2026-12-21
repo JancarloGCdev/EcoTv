@@ -73,12 +73,27 @@ Lo que se deja en el buzón va cifrado y autenticado:
   contraseña puede generar una oferta que la TV acepte, y solo la TV puede
   leerla y contestar.
 - Contra repeticiones: hora con margen de 2 minutos y sesiones de un solo
-  uso. Contra adivinar: 10 fallos por minuto bloquean el acceso 2 minutos.
+  uso.
 - Ya conectado, la página pide un token de dispositivo igual que en casa,
   así que cerrar sesión o cambiar la contraseña desconecta a todos.
 
-Con una contraseña débil, alguien que vea el buzón podría intentar
-adivinarla sin conexión. **Usa una contraseña de 10 caracteres o más.**
+Quien solo mire el buzón no puede probar contraseñas por su cuenta: le
+falta la clave privada de la TV, así que cada intento tiene que pasar por
+la TV, que los limita.
+
+### Contra quien intenta adivinar
+
+| Entrada | Límite |
+|---|---|
+| PIN o perfil en casa | 5 fallos desde un mismo equipo bloquean 1 minuto |
+| ID y contraseña | 10 fallos en un minuto bloquean 2 minutos |
+
+Si siguen fallando, cada bloqueo dura el doble (hasta 1 hora) y la TV
+muestra un aviso en pantalla. Tras una hora sin fallos se vuelve a empezar.
+Las contraseñas nuevas deben tener 8 caracteres o más, no pueden ser solo
+números ni de las más usadas (`password123`, `P@ssw0rd`, `12345678`,
+`qwerty`…). No hay base de datos ni inteligencia artificial, así que no
+hay inyección SQL ni de prompt posible.
 
 Más o menos 1 de cada 10 redes (algunas redes de empresa o datos móviles
 con NAT estricto) no permiten la conexión directa. En ese caso prueba

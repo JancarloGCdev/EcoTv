@@ -432,7 +432,7 @@
   }
   const P2P_ERR = {
     auth: ['ID o contraseña incorrectos.', 'auth'],
-    locked: ['Demasiados intentos fallidos. Espera 2 minutos e inténtalo de nuevo.', 'locked'],
+    locked: ['Demasiados intentos fallidos. La TV bloqueó el acceso por unos minutos; cada nuevo bloqueo dura más.', 'locked'],
     busy: ['La TV ya tiene el máximo de conexiones. Cierra otra y vuelve a intentar.', 'busy'],
     clock: ['La hora de este iPhone no coincide con la de la TV. Revisa la fecha y hora.', 'clock'],
     webrtc: ['La TV no pudo preparar la conexión. Inténtalo de nuevo.', 'net'],
@@ -816,7 +816,8 @@
     const u = $('profUser').value.trim(), p = $('profPass').value, p2 = $('profPass2').value;
     let err = '';
     if (u && (u.length < 2 || !/^[\p{L}\p{N}._-]+$/u.test(u))) err = 'Usuario: letras, números, punto o guion (mínimo 2).';
-    else if (p && p.length < 6) err = 'La contraseña debe tener al menos 6 caracteres.';
+    else if (p && p.length < 8) err = 'La contraseña debe tener al menos 8 caracteres.';
+    else if (p && /^\d+$/.test(p)) err = 'La contraseña no puede ser solo números.';
     else if (p2 && p !== p2) err = 'Las contraseñas no coinciden.';
     $('profErr').textContent = err;
     $('profOk').disabled = !!err || !u || !p || p !== p2 || (!!accountUser && !$('profOld').value);

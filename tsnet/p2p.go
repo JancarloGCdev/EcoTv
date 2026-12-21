@@ -68,6 +68,9 @@ const (
 	maxFails   = 10
 	failWindow = time.Minute
 	lockTime   = 2 * time.Minute
+	maxLock    = time.Hour
+	// Tras 1 hora sin fallos se olvida la escalada.
+	forgetFails = time.Hour
 )
 
 var b64 = base64.RawURLEncoding
@@ -97,6 +100,8 @@ type p2pServer struct {
 	seen      map[string]time.Time
 	fails     []time.Time
 	lockUntil time.Time
+	rounds    int
+	lastFail  time.Time
 }
 
 func runP2P(args []string) {
@@ -400,6 +405,10 @@ func (s *p2pServer) fallo() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	now := time.Now()
+	if now.Sub(s.lastFail) > forgetFails {
+		s.rounds = 0
+	}
+	s.lastFail = now
 	kept := s.fails[:0]
 	for _, t := range s.fails {
 		if now.Sub(t) < failWindow {
@@ -408,10 +417,22 @@ func (s *p2pServer) fallo() {
 	}
 	s.fails = append(kept, now)
 	if len(s.fails) >= maxFails {
-		s.lockUntil = now.Add(lockTime)
+		// Cada bloqueo seguido dura el doble: 2, 4, 8… minutos, hasta 1 hora.
+		d := min(lockTime<<min(s.rounds, 10), maxLock)
+		s.rounds++
+		s.lockUntil = now.Add(d)
 		s.fails = nil
-		log.Printf("demasiados intentos fallidos: bloqueado %v", lockTime)
+		log.Printf("demasiados intentos fallidos: bloqueado %v", d)
+		go avisarBloqueo(d)
 	}
+}
+
+// avisarBloqueo le dice a la app que muestre un aviso en la pantalla de la TV.
+func avisarBloqueo(d time.Duration) {
+	b, _ := json.Marshal(map[string]any{"event": "locked", "secs": int(d.Seconds())})
+	outMu.Lock()
+	defer outMu.Unlock()
+	fmt.Fprintln(os.Stdout, string(b))
 }
 
 func (s *p2pServer) addPeer(d int) {
