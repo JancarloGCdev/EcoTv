@@ -1,0 +1,111 @@
+package com.tvespejo
+
+import android.content.Context
+import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+
+/**
+ * Mantiene encendidos el servidor web y el control remoto ("compartir" del
+ * paso 2) sin capturar la pantalla.
+ *
+ * La captura (y con ella el icono de Android que avisa que se esta grabando
+ * la pantalla) solo se activa mientras un celular esta mirando el video, y se
+ * apaga sola poco despues de que se va el ultimo. Asi el icono no estorba al
+ * ver series o peliculas.
+ */
+object Hub {
+
+    private const val TAG = "TVEspejo"
+    /** Tiempo sin nadie mirando antes de soltar la captura. */
+    private const val IDLE_MS = 15_000L
+    /** Si el permiso no llega en este tiempo, se puede volver a pedir. */
+    private const val REQUEST_TIMEOUT_MS = 15_000L
+
+    private val handler = Handler(Looper.getMainLooper())
+    private var app: Context? = null
+    private var server: StreamServer? = null
+    private var streamer: ScreenStreamer? = null
+    private var requestedAt = 0L
+
+    /** El servidor esta encendido (paso 2 activo). */
+    @Volatile
+    var running = false
+        private set
+
+    private val stopCapture = Runnable {
+        if (streamer?.hasClients() != true) {
+            Log.i(TAG, "Nadie mirando: se suelta la captura")
+            app?.let { it.stopService(Intent(it, CaptureService::class.java)) }
+        }
+    }
+
+    @Synchronized
+    fun start(ctx: Context) {
+        if (running) return
+        val c = ctx.applicationContext
+        app = c
+        try {
+            val s = ScreenStreamer(c) { needed -> handler.post { onDemand(needed) } }
+            streamer = s
+            server = StreamServer(c, PORT, s).also { it.start(0, false) }
+            running = true
+            Log.i(TAG, "Listo en el puerto $PORT: ${localIps()}")
+            RemoteAccess.startIfEnabled(c)
+            P2PAccess.startIfReady(c)
+        } catch (e: Exception) {
+            Log.e(TAG, "No se pudo iniciar el servidor", e)
+            stop(c)
+        }
+    }
+
+    @Synchronized
+    fun stop(ctx: Context) {
+        val c = ctx.applicationContext
+        running = false
+        handler.removeCallbacks(stopCapture)
+        RemoteAccess.stop()
+        P2PAccess.stop()
+        try { server?.stop() } catch (_: Exception) {}
+        try { streamer?.release() } catch (_: Exception) {}
+        server = null
+        streamer = null
+        c.stopService(Intent(c, CaptureService::class.java))
+    }
+
+    /** Lo llama CaptureService cuando ya tiene permiso de captura. */
+    fun attach(projection: android.media.projection.MediaProjection): Boolean {
+        requestedAt = 0
+        val s = streamer ?: return false
+        s.attach(projection)
+        // Si el celular se fue mientras llegaba el permiso, se suelta pronto.
+        onDemand(s.hasClients())
+        return true
+    }
+
+    /** Lo llama CaptureService al terminar la captura. */
+    fun detach() {
+        streamer?.detach()
+    }
+
+    private fun onDemand(needed: Boolean) {
+        handler.removeCallbacks(stopCapture)
+        if (!needed) {
+            handler.postDelayed(stopCapture, IDLE_MS)
+            return
+        }
+        if (CaptureService.capturing) return
+        val now = System.currentTimeMillis()
+        if (now - requestedAt < REQUEST_TIMEOUT_MS) return
+        val c = app ?: return
+        requestedAt = now
+        Log.i(TAG, "Alguien quiere mirar: se pide la captura")
+        streamer?.setStarting(true)
+        ProjectionRequestActivity.launch(c)
+        // Si el permiso no llega (rechazado), se avisa al celular.
+        handler.postDelayed({
+            if (!CaptureService.capturing) streamer?.setStarting(false)
+        }, REQUEST_TIMEOUT_MS)
+    }
+}

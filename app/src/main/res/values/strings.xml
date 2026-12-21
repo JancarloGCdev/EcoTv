@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TV Espejo</string>
+    <string name="a11y_label">TV Espejo (control remoto)</string>
+    <string name="a11y_desc">Permite controlar esta TV desde el celular: flechas, OK, atrás, inicio, toques y texto.</string>
+</resources>

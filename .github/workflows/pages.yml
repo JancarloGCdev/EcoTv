@@ -1,0 +1,28 @@
+# Publica la página del iPhone (app/src/main/assets/web) en la rama gh-pages,
+# que GitHub Pages sirve en https://<usuario>.github.io/<repo>/ para el acceso con ID.
+name: Página (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/src/main/assets/web/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Publicar en gh-pages
+        run: |
+          git subtree split --prefix app/src/main/assets/web -b gh-pages-new
+          git push -f origin gh-pages-new:gh-pages

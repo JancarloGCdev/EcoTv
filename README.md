@@ -1,0 +1,145 @@
+# TV Espejo
+
+Mira y controla tu Google TV / Android TV desde el iPhone (o cualquier
+navegador), en casa o desde cualquier lugar. Es como RustDesk, pero hecho
+para la TV: sin cuentas, sin instalar nada en el celular y sin servidores
+propios.
+
+- **Pantalla en vivo** en Safari, con **sonido** (Android 10 o superior).
+- **Control completo:** flechas, OK, atrás, inicio, apps, volumen,
+  reproducción, toques y deslizamientos sobre la imagen, escribir texto y
+  mandar mensajes que aparecen en la TV.
+- **Desde cualquier lugar con ID y contraseña**, como RustDesk: la TV
+  muestra un ID de 9 cifras; en el iPhone abres la página, escribes el ID y
+  la contraseña de tu perfil, y listo. Sin registrarte en ningún servicio.
+- **Arranca sola** al encender la TV.
+- **No estorba:** la TV solo captura la pantalla mientras alguien mira
+  desde el celular, así que el aviso de "compartiendo pantalla" desaparece
+  cuando nadie está conectado.
+
+> Probado en una Kalley 50G400M (Google TV, Android 14). Debería funcionar
+> en cualquier TV con Android TV 7 o superior.
+
+## Cómo se usa
+
+### En casa
+
+1. En el iPhone, abre Safari en `http://IP-DE-LA-TV:8080` (la TV la muestra
+   en pantalla, con un código QR).
+2. Escribe el PIN de 6 números que aparece en la TV.
+3. Toca el botón de persona (arriba a la derecha) y **crea tu perfil**
+   (usuario y contraseña). Con eso el iPhone queda recordado y ya puedes
+   entrar desde fuera.
+4. *Compartir → Agregar a pantalla de inicio* para tenerla como una app.
+
+### Desde cualquier lugar
+
+1. Abre **https://jancarlogcdev.github.io/TVMirrorToIphone/** (o toca, en
+   casa, el enlace "Fuera de casa" que aparece en el control).
+2. Escribe el **ID de la TV** (paso 4 de la app en la TV) y la **contraseña
+   de tu perfil**.
+3. *Agregar a pantalla de inicio*: la próxima vez entra directo.
+
+La calidad **Alta** (H.264) necesita iOS 16.4 o superior y se usa
+automáticamente fuera de casa. En casa, Safari solo permite la calidad
+**Ligera** (JPEG), porque la página de la TV no es HTTPS.
+
+## Cómo funciona
+
+```
+ TV (app TV Espejo)                                        iPhone (Safari)
+  ├─ servidor web :8080 (página + WebSocket)  ◄── en casa ──►  control
+  ├─ captura bajo demanda (MediaProjection → H.264/JPEG)
+  ├─ audio (AudioPlaybackCapture → PCM 24 kHz)
+  ├─ control (servicio de accesibilidad)
+  └─ libtvespejo_tsnet.so (Go)
+       ├─ p2p: ID + contraseña ── WebRTC directo, cifrado ──►  página en GitHub Pages
+       └─ tailscale (opcional, avanzado)
+```
+
+### El acceso con ID (P2P)
+
+Para encontrarse, la TV y el iPhone usan un **servidor MQTT público**
+(`broker.emqx.io`, con `broker.hivemq.com` de respaldo) solo como buzón para
+intercambiar los datos de conexión. Después hablan **directo por WebRTC**
+(DTLS), sin pasar la imagen por ningún servidor.
+
+Lo que se deja en el buzón va cifrado y autenticado:
+
+- La TV tiene una clave propia (ECDH P-256) y publica su parte pública.
+- Al guardar el perfil, la TV calcula `K = PBKDF2-SHA256(contraseña, ID,
+  100 000 vueltas)`; la contraseña no sale nunca de los equipos.
+- El iPhone cifra su oferta con AES-GCM usando una clave que mezcla ECDH
+  (clave temporal del iPhone + clave de la TV) y `K`. Solo quien sabe la
+  contraseña puede generar una oferta que la TV acepte, y solo la TV puede
+  leerla y contestar.
+- Contra repeticiones: hora con margen de 2 minutos y sesiones de un solo
+  uso. Contra adivinar: 10 fallos por minuto bloquean el acceso 2 minutos.
+- Ya conectado, la página pide un token de dispositivo igual que en casa,
+  así que cerrar sesión o cambiar la contraseña desconecta a todos.
+
+Con una contraseña débil, alguien que vea el buzón podría intentar
+adivinarla sin conexión. **Usa una contraseña de 10 caracteres o más.**
+
+Más o menos 1 de cada 10 redes (algunas redes de empresa o datos móviles
+con NAT estricto) no permiten la conexión directa. En ese caso usa
+Tailscale.
+
+### Tailscale (opcional)
+
+En la TV, paso 4 → *Tailscale (avanzado)*. Inicia sesión una vez desde el
+enlace que aparece y la TV queda publicada con HTTPS (Tailscale Funnel) en
+`https://tv-espejo.<tu-red>.ts.net`. Recomendado: en la consola de
+Tailscale, *Disable key expiry* para la TV. También funciona con Headscale.
+
+## Instalar
+
+Necesitas una PC con:
+
+- JDK 17
+- Android SDK (platform 34, build-tools)
+- Go 1.24 o superior (para el ayudante de red)
+- `adb`
+
+1. Clona el repositorio y crea `local.properties` con
+   `sdk.dir=C:\\ruta\\al\\android-sdk`.
+2. Ejecuta **`GENERAR-APK.bat`** (Windows). Compila el ayudante en Go para
+   `arm` y `arm64` y luego la APK. Queda en `APK\TV-Espejo.apk`.
+3. En la TV: *Configuración → Sistema → Opciones de desarrollador →
+   Depuración por USB / inalámbrica*. Anota la IP.
+4. Ejecuta **`INSTALAR-EN-TV.bat IP-DE-LA-TV`**. Instala la APK y concede
+   los permisos (captura sin preguntar, audio, accesibilidad, inicio al
+   encender). Acepta en la TV el aviso de depuración.
+
+Después puedes apagar la depuración: los permisos quedan guardados.
+
+## Limitaciones
+
+- **Netflix, Disney+, Prime Video y otras apps con DRM se ven en negro.**
+  Android bloquea su captura; ninguna app puede evitarlo.
+- Algunas apps no permiten capturar su audio.
+- En la red de casa la conexión es HTTP sin cifrar (protegida por PIN o
+  perfil). No abras el puerto 8080 en el router: para salir de casa usa el
+  ID o Tailscale.
+
+## Archivos
+
+| Archivo | Qué hace |
+|---|---|
+| `Hub.kt` | Mantiene el servidor y pide la captura solo cuando alguien mira |
+| `CaptureService.kt` | Servicio en primer plano que sostiene la captura |
+| `ScreenStreamer.kt` | Pantalla virtual y reparto de imagen y audio |
+| `H264Encoder.kt` / `JpegGrabber.kt` / `AudioCapture.kt` | Codificadores |
+| `StreamServer.kt` | HTTP/WebSocket en el puerto 8080, PIN, perfiles y tokens |
+| `Auth.kt` | Perfil, tokens de dispositivo y clave del acceso con ID |
+| `P2PAccess.kt` | Arranca y vigila el acceso con ID |
+| `RemoteAccess.kt` | Tailscale (opcional) |
+| `ControlService.kt` / `Controller.kt` | Accesibilidad: teclas, toques, texto |
+| `MessageOverlay.kt` | Mensajes en la pantalla de la TV |
+| `MainActivity.kt` | Pantalla de la app en la TV (pasos 1 a 4) |
+| `tsnet/` | Ayudante en Go: `p2p` (MQTT + WebRTC con Pion) y `tailscale` (tsnet) |
+| `app/src/main/assets/web/` | La página del iPhone (también se publica en GitHub Pages) |
+
+## Licencia
+
+GPL-3.0. Ver [LICENSE](LICENSE).

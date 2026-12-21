@@ -1,0 +1,389 @@
+package com.tvespejo
+
+import android.content.Context
+import android.util.Log
+import fi.iki.elonen.NanoHTTPD
+import fi.iki.elonen.NanoWSD
+import org.json.JSONObject
+import java.io.ByteArrayInputStream
+import java.io.IOException
+import java.io.InputStream
+import java.net.Socket
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+
+/**
+ * Servidor web en la TV:
+ *  GET  /            pagina del control (assets/web/index.html)
+ *  GET  /info        {"account":true|false, "remote":true|false}
+ *
+ * Desde internet (Tailscale Funnel) las visitas llegan por el ayudante en
+ * 127.0.0.1 con la cabecera X-Tvespejo-Remote. Desde alli el PIN no sirve:
+ * solo se entra con usuario y contrasena.
+ *  GET  /check?pin=  o ?token=   200 si es valido, 403 si no, 429 si esta bloqueado
+ *  POST /login       {"user","pass"} -> {"token","user"}
+ *  WS   /ws?pin=|token=&mode=h264|jpeg   video (binario) y comandos (JSON)
+ */
+class StreamServer(
+    private val ctx: Context,
+    port: Int,
+    private val streamer: ScreenStreamer,
+) : NanoWSD(port) {
+
+    private val sessions = java.util.concurrent.CopyOnWriteArrayList<Client>()
+
+    /** Saca a quienes entraron con el PIN (al poner un PIN nuevo). Los perfiles siguen. */
+    fun closePinSessions() {
+        for (c in sessions) if (c.authKind == AUTH_PIN) c.kick("pin")
+    }
+
+    /** Saca a quienes entraron con el perfil (al borrarlo o cambiar la contrasena). */
+    fun closeTokenSessions(reason: String, except: Any? = null) {
+        for (c in sessions) if (c.authKind == AUTH_TOKEN && c !== except) c.kick(reason)
+    }
+
+    override fun start(timeout: Int, daemon: Boolean) {
+        super.start(timeout, daemon)
+        current = this
+    }
+
+    private fun param(session: IHTTPSession, name: String): String? =
+        session.parameters[name]?.firstOrNull()?.takeIf { it.isNotEmpty() }
+
+    /** La visita llega desde internet a traves del ayudante de Tailscale. */
+    private fun isRemote(session: IHTTPSession): Boolean {
+        val from = session.remoteIpAddress ?: return false
+        val loopback = from == "127.0.0.1" || from == "::1" || from == "0:0:0:0:0:0:0:1"
+        // Solo se cree la cabecera si viene del propio equipo (el ayudante).
+        return loopback && session.headers["x-tvespejo-remote"] == "1"
+    }
+
+    private fun ipOf(session: IHTTPSession): String =
+        if (isRemote(session)) Auth.INTERNET + (session.headers["x-tvespejo-client"] ?: "?")
+        else session.remoteIpAddress ?: "?"
+
+    /** Como entra esta peticion: con token de perfil, con PIN, o null si no vale. Sin efectos. */
+    private fun authKindOf(session: IHTTPSession): String? {
+        val token = param(session, "token")
+        if (token != null && Auth.tokenOk(ctx, token)) return AUTH_TOKEN
+        val pin = param(session, "pin")
+        // El PIN es para casa: desde internet solo vale el perfil.
+        if (pin != null && !isRemote(session) && pin == Prefs.pin(ctx)) return AUTH_PIN
+        return null
+    }
+
+    /** Igual que authKindOf, pero cuenta los fallos para bloquear a quien prueba claves. */
+    private fun authenticate(session: IHTTPSession): Response? {
+        val ip = ipOf(session)
+        val locked = Auth.lockedSeconds(ip)
+        if (locked > 0) return tooMany(locked)
+        return if (authKindOf(session) != null) {
+            Auth.succeeded(ip); null
+        } else {
+            Auth.failed(ip)
+            if (isRemote(session) && param(session, "token") == null)
+                text(Response.Status.FORBIDDEN, "Desde fuera de casa se entra con usuario y contraseña.")
+            else text(Response.Status.FORBIDDEN, "Acceso no válido")
+        }
+    }
+
+    private fun tooMany(seconds: Int) =
+        text(Response.Status.TOO_MANY_REQUESTS, "Demasiados intentos. Espera $seconds segundos.")
+
+    override fun serve(session: IHTTPSession): Response {
+        if (isWebsocketRequested(session)) {
+            authenticate(session)?.let { return it }
+            return super.serve(session)
+        }
+        return when (session.uri) {
+            "/", "/index.html" -> asset("web/index.html", "text/html; charset=utf-8")
+            "/manifest.webmanifest" -> asset("web/manifest.webmanifest", "application/manifest+json")
+            "/info" -> json(Response.Status.OK, JSONObject()
+                .put("account", Auth.hasAccount(ctx))
+                .put("remote", isRemote(session))
+                .put("p2p", if (Auth.p2pKey(ctx) != null && P2PAccess.state.key != null)
+                    JSONObject().put("id", Prefs.p2pId(ctx)).put("link", P2PAccess.link(ctx))
+                    else JSONObject.NULL))
+            "/p2p-token" -> p2pToken(session)
+            "/check" -> authenticate(session) ?: text(Response.Status.OK, "ok")
+            "/login" -> login(session)
+            else -> text(Response.Status.NOT_FOUND, "No encontrado")
+        }
+    }
+
+    /**
+     * Entrada con ID y contrasena: el ayudante p2p ya comprobo la contrasena
+     * (sin ella no se puede descifrar la oferta), asi que aqui solo se
+     * verifica que la peticion venga de el y se entrega un token de dispositivo.
+     */
+    private fun p2pToken(session: IHTTPSession): Response {
+        val from = session.remoteIpAddress ?: ""
+        val loopback = from == "127.0.0.1" || from == "::1" || from == "0:0:0:0:0:0:0:1"
+        if (!loopback || !P2PAccess.secretOk(session.headers["x-tvespejo-bridge"])) {
+            return text(Response.Status.FORBIDDEN, "Acceso no válido")
+        }
+        if (Auth.p2pKey(ctx) == null) {
+            return text(Response.Status.FORBIDDEN, "La TV no tiene perfil. Créalo en casa (paso 3).")
+        }
+        return json(Response.Status.OK, JSONObject()
+            .put("token", Auth.newToken(ctx))
+            .put("user", Auth.accountUser(ctx)))
+    }
+
+    private fun login(session: IHTTPSession): Response {
+        if (session.method != Method.POST) return text(Response.Status.METHOD_NOT_ALLOWED, "Usa POST")
+        val ip = ipOf(session)
+        val locked = Auth.lockedSeconds(ip)
+        if (locked > 0) return tooMany(locked)
+        val body = try {
+            val files = HashMap<String, String>()
+            session.parseBody(files)
+            JSONObject(files["postData"] ?: "{}")
+        } catch (_: Exception) {
+            return text(Response.Status.BAD_REQUEST, "Datos no válidos")
+        }
+        val user = body.optString("user").trim()
+        val pass = body.optString("pass")
+        if (!Auth.hasAccount(ctx)) {
+            return text(Response.Status.FORBIDDEN, "Todavía no hay un perfil. Entra con el PIN y créalo.")
+        }
+        if (!Auth.checkPassword(ctx, user, pass)) {
+            Auth.failed(ip)
+            return text(Response.Status.FORBIDDEN, "Usuario o contraseña incorrectos.")
+        }
+        Auth.succeeded(ip)
+        return json(Response.Status.OK, JSONObject()
+            .put("token", Auth.newToken(ctx))
+            .put("user", Auth.accountUser(ctx)))
+    }
+
+    private fun json(status: Response.Status, o: JSONObject): Response =
+        NanoHTTPD.newFixedLengthResponse(status, "application/json; charset=utf-8", o.toString())
+            .apply { addHeader("Cache-Control", "no-store") }
+
+    private fun text(status: Response.Status, msg: String): Response =
+        NanoHTTPD.newFixedLengthResponse(status, NanoHTTPD.MIME_PLAINTEXT, msg)
+
+    private fun asset(path: String, mime: String): Response = try {
+        val bytes = ctx.assets.open(path).use { it.readBytes() }
+        NanoHTTPD.newFixedLengthResponse(Response.Status.OK, mime, ByteArrayInputStream(bytes), bytes.size.toLong())
+            .apply { addHeader("Cache-Control", "no-cache") }
+    } catch (e: IOException) {
+        text(Response.Status.NOT_FOUND, "No encontrado")
+    }
+
+    /** Sin el algoritmo de Nagle: cada cuadro y cada trozo de sonido sale apenas esta listo. */
+    override fun createClientHandler(finalAccept: Socket, inputStream: InputStream): ClientHandler {
+        try { finalAccept.tcpNoDelay = true } catch (_: Exception) {}
+        return super.createClientHandler(finalAccept, inputStream)
+    }
+
+    override fun openWebSocket(handshake: IHTTPSession): WebSocket = Client(handshake)
+
+    private inner class Client(handshake: IHTTPSession) : WebSocket(handshake), FrameSink {
+
+        override val wantsJpeg = handshake.parameters["mode"]?.firstOrNull() == ScreenStreamer.MODE_JPEG
+
+        /** AUTH_PIN o AUTH_TOKEN. Cambia a token si crea su perfil desde aqui. */
+        @Volatile var authKind: String = authKindOf(handshake) ?: AUTH_PIN
+        @Volatile private var token: String? =
+            if (authKind == AUTH_TOKEN) param(handshake, "token") else null
+        private val ip = ipOf(handshake)
+
+        @Volatile override var wantsAudio = handshake.parameters["audio"]?.firstOrNull() == "1"
+
+        /*
+         * Cola de salida pensada para poco retraso: si la red se atrasa, se
+         * descarta en vez de acumular. JPEG: solo la imagen mas reciente.
+         * H.264: como mucho MAX_VIDEO cuadros (~0,3 s); si no, se salta al
+         * proximo cuadro clave. Sonido: como mucho MAX_AUDIO trozos (~0,2 s).
+         */
+        private val queue = LinkedBlockingQueue<Any>()
+        private val latestJpeg = AtomicReference<ByteArray?>(null)
+        private val videoQueued = AtomicInteger(0)
+        private val audioQueued = AtomicInteger(0)
+        @Volatile private var open = false
+        @Volatile private var needKey = true
+        private var sender: Thread? = null
+
+        override fun onOpen() {
+            open = true
+            sessions.add(this)
+            clientCount = sessions.size
+            sender = Thread({
+                try {
+                    while (open) {
+                        val item = queue.poll(1, TimeUnit.SECONDS) ?: continue
+                        val p: ByteArray = when (item) {
+                            JPEG_MARK -> latestJpeg.getAndSet(null) ?: continue
+                            is AudioPacket -> { audioQueued.decrementAndGet(); item.data }
+                            is ByteArray -> { videoQueued.updateAndGet { maxOf(0, it - 1) }; item }
+                            else -> continue
+                        }
+                        send(p)
+                    }
+                } catch (_: Exception) {
+                    closeQuietly()
+                }
+            }, "ws-send").apply { start() }
+            streamer.addClient(this)
+            sendAuth()
+        }
+
+        private fun sendAuth() {
+            sendText(JSONObject().put("t", "auth")
+                .put("auth", authKind)
+                .put("account", Auth.accountUser(ctx) ?: JSONObject.NULL)
+                .toString())
+        }
+
+        /** Crear el perfil, o cambiarlo (para cambiarlo hace falta la contrasena actual). */
+        private fun saveAccount(msg: JSONObject) {
+            val user = msg.optString("user").trim()
+            val pass = msg.optString("pass")
+            val reply = JSONObject().put("t", "account")
+            fun fail(m: String) = sendText(reply.put("ok", false).put("msg", m).toString())
+
+            Auth.validate(user, pass)?.let { return fail(it) }
+            val existing = Auth.accountUser(ctx)
+            if (existing != null) {
+                val locked = Auth.lockedSeconds(ip)
+                if (locked > 0) return fail("Demasiados intentos. Espera $locked segundos.")
+                if (!Auth.checkPassword(ctx, existing, msg.optString("old"))) {
+                    Auth.failed(ip)
+                    return fail("La contraseña actual no es correcta.")
+                }
+                Auth.succeeded(ip)
+            }
+            Auth.setAccount(ctx, user, pass)          // invalida los tokens anteriores
+            val newToken = Auth.newToken(ctx)
+            token = newToken
+            authKind = AUTH_TOKEN
+            // Los demas iPhone que entraban con la contrasena anterior deben entrar de nuevo.
+            closeTokenSessions("password", except = this)
+            sendText(reply.put("ok", true).put("user", user).put("token", newToken).toString())
+            sendAuth()
+        }
+
+        override fun resetForNewStream() {
+            synchronized(queue) {
+                queue.removeIf { it is ByteArray || it === JPEG_MARK }
+                videoQueued.set(0)
+                latestJpeg.set(null)
+            }
+            needKey = true
+        }
+
+        override fun offerFrame(type: Int, packet: ByteArray) {
+            if (!open) return
+            if (type == ScreenStreamer.TYPE_JPEG) {
+                // Solo interesa la imagen mas reciente: reemplaza la que no alcanzo a salir.
+                if (latestJpeg.getAndSet(packet) == null) queue.offer(JPEG_MARK)
+                return
+            }
+            if (needKey) {
+                if (type != ScreenStreamer.TYPE_KEY) return
+                needKey = false
+            }
+            if (videoQueued.get() >= MAX_VIDEO) {
+                // La red no da abasto: se descarta lo acumulado y se espera un cuadro clave.
+                synchronized(queue) {
+                    queue.removeIf { it is ByteArray }
+                    videoQueued.set(0)
+                }
+                needKey = true
+                streamer.requestKeyFrame()
+                return
+            }
+            videoQueued.incrementAndGet()
+            queue.offer(packet)
+        }
+
+        override fun offerAudio(packet: ByteArray) {
+            if (!open) return
+            // Mejor un corte breve que un sonido cada vez mas atrasado.
+            if (audioQueued.get() >= MAX_AUDIO) return
+            audioQueued.incrementAndGet()
+            queue.offer(AudioPacket(packet))
+        }
+
+        override fun sendText(text: String) {
+            if (!open) return
+            try { send(text) } catch (_: IOException) { closeQuietly() }
+        }
+
+        override fun onMessage(message: WebSocketFrame) {
+            val msg = try { JSONObject(message.textPayload) } catch (_: Exception) { return }
+            when (msg.optString("t")) {
+                "ping" -> {}
+                "keyframe" -> streamer.requestKeyFrame()
+                "audio" -> {
+                    wantsAudio = msg.optBoolean("on")
+                    streamer.audioChanged()
+                }
+                "account" -> saveAccount(msg)
+                // Cerrar sesion en el iPhone: este dispositivo deja de quedar recordado.
+                "forget" -> token?.let { Auth.revokeToken(ctx, it); token = null }
+                else -> Controller.handle(ctx, msg)?.let { err ->
+                    sendText(JSONObject().put("t", "error").put("msg", err).toString())
+                }
+            }
+        }
+
+        override fun onClose(code: WebSocketFrame.CloseCode?, reason: String?, initiatedByRemote: Boolean) = finish()
+
+        override fun onException(exception: IOException?) = finish()
+
+        override fun onPong(pong: WebSocketFrame?) {}
+
+        private fun finish() {
+            if (!open) return
+            open = false
+            sessions.remove(this)
+            clientCount = sessions.size
+            queue.clear()
+            latestJpeg.set(null)
+            streamer.removeClient(this)
+        }
+
+        fun kick(reason: String) {
+            sendText(JSONObject().put("t", "logout").put("reason", reason).toString())
+            closeQuietly()
+        }
+
+        fun closeQuietly() {
+            finish()
+            try { close(WebSocketFrame.CloseCode.GoingAway, "", false) } catch (_: Exception) {}
+        }
+    }
+
+    override fun stop() {
+        // Al detener la transmision no se cierra la sesion del iPhone: solo se corta,
+        // y el iPhone vuelve a conectarse cuando la TV transmita otra vez.
+        for (c in sessions) c.closeQuietly()
+        if (current === this) current = null
+        clientCount = 0
+        try { super.stop() } catch (e: Exception) { Log.w("TVEspejo", "stop", e) }
+    }
+
+    private class AudioPacket(val data: ByteArray)
+
+    companion object {
+        private val JPEG_MARK = Any()
+        /** ~0,3 s de video a 30 cuadros por segundo. */
+        private const val MAX_VIDEO = 10
+        /** ~0,2 s de sonido en trozos de 20 ms. */
+        private const val MAX_AUDIO = 10
+        const val AUTH_PIN = "pin"
+        const val AUTH_TOKEN = "token"
+
+        @Volatile var current: StreamServer? = null
+            private set
+
+        /** Celulares conectados ahora mismo. */
+        @Volatile var clientCount = 0
+            private set
+    }
+}
