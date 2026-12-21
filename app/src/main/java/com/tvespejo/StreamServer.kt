@@ -227,6 +227,33 @@ class StreamServer(
         val since: Long = System.currentTimeMillis()
         fun tokenId(): String? = token?.let { Auth.tokenId(it) }
 
+        // Mensaje de voz: llega en trozos de texto (base64) para pasar igual por
+        // la red de casa y por el canal P2P; aqui se vuelve a armar.
+        private var voiceId = ""
+        private var voiceN = 0
+        private val voiceParts = ArrayList<String>()
+
+        private fun receiveVoice(msg: JSONObject) {
+            val id = msg.optString("id")
+            val i = msg.optInt("i", -1)
+            val n = msg.optInt("n")
+            if (id.isEmpty() || n !in 1..400) return
+            if (i == 0) { voiceId = id; voiceN = n; voiceParts.clear() }
+            if (id != voiceId || i != voiceParts.size) { voiceId = ""; voiceParts.clear(); return }
+            voiceParts.add(msg.optString("d"))
+            if (voiceParts.size < voiceN) return
+            val b64 = voiceParts.joinToString("")
+            voiceParts.clear(); voiceId = ""
+            val data = try { android.util.Base64.decode(b64, android.util.Base64.DEFAULT) } catch (_: Exception) { null }
+            val reply = JSONObject().put("t", "voice")
+            if (data == null || data.isEmpty() || data.size > 3_000_000) {
+                sendText(reply.put("ok", false).put("msg", "El mensaje de voz no llegó completo. Inténtalo de nuevo.").toString())
+                return
+            }
+            VoicePlayer.play(ctx, data, msg.optString("mime"), msg.optInt("secs"), devName)
+            sendText(reply.put("ok", true).toString())
+        }
+
         /*
          * Cola de salida pensada para poco retraso: si la red se atrasa, se
          * descarta en vez de acumular. JPEG: solo la imagen mas reciente.
@@ -373,6 +400,7 @@ class StreamServer(
                 // Cerrar sesion en el iPhone: este dispositivo deja de quedar recordado.
                 "forget" -> token?.let { Auth.revokeToken(ctx, it); token = null }
                 "devices" -> sendText(devicesJson(this))
+                "voice" -> receiveVoice(msg)
                 // Quitar un equipo: se desconecta y, si entraba con el perfil, se olvida.
                 "removedev" -> {
                     var tid = msg.optString("id")
