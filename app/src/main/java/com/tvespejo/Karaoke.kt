@@ -37,6 +37,9 @@ object Karaoke {
 
     val active: Boolean get() = synchronized(lock) { owner != null }
 
+    /** Quién canta ahora (null si nadie). */
+    val current: Any? get() = synchronized(lock) { owner }
+
     fun start(ctx: Context, who: Any, from: String, volume: Double): Boolean {
         synchronized(lock) {
             setVolume(volume)

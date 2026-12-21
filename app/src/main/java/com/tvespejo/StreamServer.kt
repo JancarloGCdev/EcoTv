@@ -405,9 +405,12 @@ class StreamServer(
                 "kara" -> when {
                     msg.has("d") -> Karaoke.feed(this, msg.optString("d"))
                     msg.optBoolean("on") -> {
-                        val taken = JSONObject().put("t", "kara").put("on", false)
-                            .put("msg", "Ahora canta $devName").toString()
-                        for (c in sessions) if (c !== this) c.sendText(taken)
+                        // Solo se avisa a quien estaba cantando, y no si es el mismo equipo
+                        // (una conexion vieja del mismo celular que aun no se cerro).
+                        val prev = Karaoke.current as? Client
+                        if (prev != null && prev !== this && prev.devName != devName)
+                            prev.sendText(JSONObject().put("t", "kara").put("on", false)
+                                .put("msg", "Ahora canta $devName").toString())
                         val ok = Karaoke.start(ctx, this, devName, msg.optDouble("vol", 1.0))
                         sendText(JSONObject().put("t", "kara").put("on", ok)
                             .apply { if (!ok) put("msg", "La TV no pudo abrir el audio del karaoke.") }.toString())

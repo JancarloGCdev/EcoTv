@@ -1230,9 +1230,12 @@
       return;
     }
     const sock = openSocket(`${cred()}&mode=${mode}&res=${bigScreen ? 1080 : 720}&dev=${encodeURIComponent(devName)}${P2P ? '&via=id' : ''}&audio=${audioOn ? 1 : 0}`);
+    const oldSock = ws;
     ws = sock;
+    if (oldSock) { try { oldSock.close(); } catch (e) {} } // no dejar conexiones viejas abiertas en la TV
     sock.binaryType = 'arraybuffer';
     sock.onmessage = (e) => {
+      if (ws !== sock) return; // una conexion vieja que aun no se cerro: se ignora
       if (typeof e.data === 'string') onText(JSON.parse(e.data));
       else onBinary(new Uint8Array(e.data));
     };
@@ -1359,6 +1362,7 @@
   function onText(m) {
     if (m.t === 'hello') {
       connected = true;
+      if (kara) send({ t: 'kara', on: true, vol: karaVol() }); // reconectó cantando: la TV vuelve a escuchar
       hasControl = !!m.control;
       updateRemote();
       if (m.w && m.h && (cv.width !== m.w || cv.height !== m.h)) { cv.width = m.w; cv.height = m.h; }
