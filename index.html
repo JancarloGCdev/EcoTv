@@ -894,6 +894,20 @@
   // ---------- Mensaje de voz (con el micrófono del celular, sin servicios externos) ----------
   // Se mantiene presionado el botón para grabar; al soltar se manda a la TV.
   const VOICE_MAX = 30;
+  // En el iPhone, con la sesión de audio en 'playback' Safari bloquea el micrófono
+  // (aunque la página tenga permiso): antes de grabar se cambia a 'play-and-record'.
+  function audioSessionFor(mic) {
+    try { if (navigator.audioSession) navigator.audioSession.type = mic ? 'play-and-record' : (audioOn ? 'playback' : 'auto'); } catch (e) {}
+  }
+  function micError(e) {
+    const n = e && e.name;
+    if (n === 'NotAllowedError' || n === 'SecurityError')
+      return 'Safari no dejó usar el micrófono. Toca «aA» en la barra de direcciones → Ajustes del sitio web → Micrófono → Permitir, y vuelve a intentarlo.';
+    if (n === 'NotReadableError' || n === 'AbortError' || n === 'InvalidStateError')
+      return 'El micrófono está ocupado (¿una llamada u otra app lo usa?). Ciérrala y vuelve a intentarlo.';
+    if (n === 'NotFoundError') return 'Este equipo no tiene micrófono.';
+    return 'No se pudo abrir el micrófono' + (n ? ' (' + n + ')' : '') + '. Recarga la página e inténtalo de nuevo.';
+  }
   const canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
   let rec = null, recStream = null, recChunks = [], recT0 = 0, recTick = null, recWanted = false;
   function stopTracks() { if (recStream) { recStream.getTracks().forEach((t) => t.stop()); recStream = null; } }
@@ -905,15 +919,17 @@
       return;
     }
     recWanted = true;
+    audioSessionFor(true);
     try {
       recStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     } catch (e) {
       recWanted = false;
-      toast('No hay permiso para el micrófono. Actívalo para esta página en los ajustes de Safari.');
+      audioSessionFor(false);
+      toast(micError(e));
       return;
     }
     // Si se soltó mientras se pedía el permiso, no se graba.
-    if (!recWanted) { stopTracks(); toast('Micrófono listo: mantén presionado para hablar.', true); return; }
+    if (!recWanted) { stopTracks(); audioSessionFor(false); toast('Micrófono listo: mantén presionado para hablar.', true); return; }
     const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus'].find((m) => MediaRecorder.isTypeSupported(m)) || '';
     try { rec = new MediaRecorder(recStream, mime ? { mimeType: mime, audioBitsPerSecond: 48000 } : undefined); }
     catch (_) { rec = new MediaRecorder(recStream); }
@@ -938,7 +954,7 @@
   }
   async function finishVoice() {
     clearInterval(recTick); $('micBtn').classList.remove('rec');
-    const r = rec; rec = null; stopTracks();
+    const r = rec; rec = null; stopTracks(); audioSessionFor(false);
     const secs = Math.round((performance.now() - recT0) / 1000);
     if (r.cancelled) { toast('Mensaje de voz cancelado.'); return; }
     if (performance.now() - recT0 < 700) { toast('Mantén presionado el micrófono mientras hablas.'); return; }
@@ -1004,16 +1020,16 @@
     }
     const k = kara = { stream: null, ctx: null };
     karaUi(true);
+    audioSessionFor(true);
     try {
       k.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
     } catch (e) {
-      if (kara === k) { kara = null; karaUi(false); }
-      toast('No hay permiso para el micrófono. Actívalo para esta página en los ajustes de Safari.');
+      if (kara === k) { kara = null; karaUi(false); audioSessionFor(false); }
+      toast(micError(e));
       return;
     }
     if (kara !== k) { k.stream.getTracks().forEach((t) => t.stop()); return; }
     try {
-      try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) {}
       k.ctx = new AC({ latencyHint: 'interactive' });
       const url = URL.createObjectURL(new Blob([KARA_WORKLET], { type: 'application/javascript' }));
       await k.ctx.audioWorklet.addModule(url);
@@ -1057,7 +1073,7 @@
     karaUi(false);
     karaClose(k);
     if (!quiet) send({ t: 'kara', on: false });
-    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    audioSessionFor(false);
     if (karaAudioWas && ws) { karaAudioWas = false; if (ensureAudioCtx()) { setAudio(true); send({ t: 'audio', on: true }); } }
   }
   $('karaBtn').addEventListener('click', () => { if (kara) karaStop(); else karaStart(); });
@@ -1418,7 +1434,7 @@
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return false;
       // Que suene aunque el iPhone esté en silencio (como un video).
-      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+      if (!kara && !recStream) { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} }
       actx = new AC({ latencyHint: 'interactive' });
     }
     if (actx.state !== 'running') actx.resume().catch(() => {});
