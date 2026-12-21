@@ -64,7 +64,7 @@
   .dot.bad { background:var(--bad); }
   .iconbtn { width:42px; height:42px; border-radius:12px; border:0; background:var(--card); display:flex; align-items:center; justify-content:center; }
   .iconbtn:active { background:var(--card2); }
-  .iconbtn.on { color:var(--acc); }
+  .iconbtn.on, .key.on { color:var(--acc); }
   .chip { height:42px; padding:0 12px; border-radius:12px; border:0; background:var(--card); display:flex; align-items:center; gap:6px; font-size:13px; font-weight:600; }
   .chip svg.i { width:18px; height:18px; }
 
@@ -277,6 +277,7 @@
     <div class="group-label">Mensaje a la pantalla</div>
     <div class="typing">
       <input id="msgTxt" maxlength="300" placeholder="Aparece como aviso en la TV" autocomplete="off" enterkeyhint="send">
+      <button id="speakBtn" class="key" aria-label="Leer el mensaje en voz alta en la TV" aria-pressed="true" title="Leer en voz alta en la TV"><svg class="i"><use href="#i-sound"/></svg></button>
       <button id="msgBtn" class="key send" aria-label="Mostrar mensaje en la TV"><svg class="i"><use href="#i-message"/></svg></button>
     </div>
 
@@ -1290,10 +1291,22 @@
   const sendMsg = () => {
     const v = $('msgTxt').value.trim();
     if (!v) { toast('Escribe un mensaje primero.'); return; }
-    send({ t: 'msg', s: v });
+    send({ t: 'msg', s: v, speak });
     $('msgTxt').value = '';
-    toast('Mensaje enviado a la TV.', true);
+    toast(speak ? 'Mensaje enviado: la TV lo mostrará y lo dirá en voz alta.' : 'Mensaje enviado a la TV.', true);
   };
+  // Leer en voz alta (con la voz de la TV): se recuerda la eleccion.
+  let speak = localStorage.getItem('speak') !== '0';
+  function updateSpeak() {
+    $('speakBtn').setAttribute('aria-pressed', String(speak));
+    $('speakBtn').classList.toggle('on', speak);
+    $('speakBtn').querySelector('use').setAttribute('href', speak ? '#i-sound' : '#i-mute');
+  }
+  updateSpeak();
+  $('speakBtn').addEventListener('click', () => {
+    speak = !speak; localStorage.setItem('speak', speak ? '1' : '0'); updateSpeak();
+    toast(speak ? 'La TV dirá los mensajes en voz alta.' : 'La TV solo mostrará los mensajes, sin voz.');
+  });
   $('msgBtn').addEventListener('click', sendMsg);
   $('msgTxt').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendMsg(); } });
 
