@@ -68,6 +68,14 @@
   #micBtn { touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
   #micBtn.rec { background:var(--bad); color:#fff; animation:recpulse 1s ease-in-out infinite; }
   @keyframes recpulse { 50% { box-shadow:0 0 0 8px #ef444433; } }
+  .kara { display:flex; gap:10px; align-items:center; margin-top:8px; }
+  #karaBtn { flex:none; width:auto; padding:0 16px; flex-direction:row; gap:8px; font-size:14px; font-weight:600; color:var(--txt); }
+  #karaBtn.live { background:var(--bad); color:#fff; animation:recpulse 1s ease-in-out infinite; }
+  #karaBtn.live svg.i { color:#fff; }
+  .kara label { flex:1; display:flex; align-items:center; gap:8px; font-size:12px; color:var(--dim); }
+  #karaVol { flex:1; accent-color:var(--acc); }
+  #karaMeter { height:4px; border-radius:2px; background:var(--card2); margin-top:8px; overflow:hidden; }
+  #karaMeter i { display:block; height:100%; width:0; background:var(--ok); transition:width .08s linear; }
   .chip { height:42px; padding:0 12px; border-radius:12px; border:0; background:var(--card); display:flex; align-items:center; gap:6px; font-size:13px; font-weight:600; }
   .chip svg.i { width:18px; height:18px; }
 
@@ -298,6 +306,13 @@
       <button id="micBtn" class="key" aria-label="Mantén presionado para grabar un mensaje de voz" title="Mantén presionado para hablar"><svg class="i"><use href="#i-mic"/></svg></button>
       <button id="msgBtn" class="key send" aria-label="Mostrar mensaje en la TV"><svg class="i"><use href="#i-message"/></svg></button>
     </div>
+
+    <div class="group-label">Karaoke · tu voz en vivo en la TV</div>
+    <div class="kara">
+      <button id="karaBtn" class="key" aria-pressed="false" aria-label="Activar el karaoke: tu voz suena en vivo en la TV"><svg class="i"><use href="#i-mic"/></svg><span>Karaoke</span></button>
+      <label>Voz <input id="karaVol" type="range" min="0.5" max="4" step="0.1" value="1.5" aria-label="Volumen de la voz en la TV"></label>
+    </div>
+    <div id="karaMeter" class="hidden"><i></i></div>
 
     <a id="p2pLink" class="outside hidden" target="_blank" rel="noopener"><svg class="i"><use href="#i-globe"/></svg>
       <span>Fuera de casa: abre este enlace y agrégalo a tu pantalla de inicio. ID de la TV: <b id="p2pIdTxt"></b></span></a>
@@ -629,6 +644,7 @@
     dc.binaryType = 'arraybuffer';
     c.sockets.add(w);
     w.send = (x) => { if (dc.readyState === 'open') dc.send(x); };
+    Object.defineProperty(w, 'bufferedAmount', { get: () => dc.bufferedAmount });
     w.close = () => { try { dc.close(); } catch (e) {} w._fin(); };
     const deliver = (u8) => { if (w.onmessage) w.onmessage({ data: u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength) }); };
     dc.onopen = () => { w.readyState = 1; };
@@ -939,6 +955,118 @@
   $('micBtn').addEventListener('pointercancel', () => stopVoice(true));
   $('micBtn').addEventListener('contextmenu', (e) => e.preventDefault());
 
+  // ---------- Karaoke: el micrófono suena en vivo por los parlantes de la TV ----------
+  // Se manda PCM de 16 bits, mono, 24 kHz en trozos de 20 ms. Sin cancelación de
+  // eco ni supresión de ruido, para que la voz cantada suene natural.
+  const KARA_RATE = 24000, KARA_CHUNK = 480;
+  const KARA_WORKLET = `class K extends AudioWorkletProcessor {
+    constructor() { super(); this.r = sampleRate / ${KARA_RATE}; this.pos = 0; this.last = 0; this.buf = new Int16Array(${KARA_CHUNK}); this.n = 0; this.peak = 0; }
+    process(inputs) {
+      const x = inputs[0] && inputs[0][0];
+      if (!x || !x.length) return true;
+      let pos = this.pos;
+      const len = x.length, r = this.r;
+      while (pos < len - 1) {
+        const i = Math.floor(pos), f = pos - i;
+        const a = i < 0 ? this.last : x[i];
+        let v = a + (x[i + 1] - a) * f;
+        v = v > 1 ? 1 : v < -1 ? -1 : v;
+        const m = v < 0 ? -v : v; if (m > this.peak) this.peak = m;
+        this.buf[this.n++] = v * 32767;
+        if (this.n === ${KARA_CHUNK}) {
+          this.port.postMessage({ pcm: this.buf.buffer, peak: this.peak }, [this.buf.buffer]);
+          this.buf = new Int16Array(${KARA_CHUNK}); this.n = 0; this.peak = 0;
+        }
+        pos += r;
+      }
+      this.pos = pos - len; this.last = x[len - 1];
+      return true;
+    }
+  }
+  registerProcessor('kara', K);`;
+  let kara = null, karaAudioWas = false;
+  const karaVol = () => parseFloat($('karaVol').value) || 1;
+  $('karaVol').value = localStorage.getItem('karaVol') || '1.5';
+  function karaUi(on) {
+    $('karaBtn').classList.toggle('live', on);
+    $('karaBtn').setAttribute('aria-pressed', String(on));
+    $('karaBtn').querySelector('span').textContent = on ? 'Detener' : 'Karaoke';
+    $('karaMeter').classList.toggle('hidden', !on);
+    if (!on) $('karaMeter').firstElementChild.style.width = '0';
+  }
+  async function karaStart() {
+    if (!connected) { toast('Espera a que conecte con la TV.'); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !AC || !window.AudioWorkletNode) {
+      toast(isSecureContext ? 'Este navegador no permite el karaoke.'
+        : 'Para el karaoke abre jancarlogcdev.github.io/TVMirrorToIphone (también funciona en casa): Safari solo deja usar el micrófono en páginas seguras.');
+      return;
+    }
+    const k = kara = { stream: null, ctx: null };
+    karaUi(true);
+    try {
+      k.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+    } catch (e) {
+      if (kara === k) { kara = null; karaUi(false); }
+      toast('No hay permiso para el micrófono. Actívalo para esta página en los ajustes de Safari.');
+      return;
+    }
+    if (kara !== k) { k.stream.getTracks().forEach((t) => t.stop()); return; }
+    try {
+      try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) {}
+      k.ctx = new AC({ latencyHint: 'interactive' });
+      const url = URL.createObjectURL(new Blob([KARA_WORKLET], { type: 'application/javascript' }));
+      await k.ctx.audioWorklet.addModule(url);
+      URL.revokeObjectURL(url);
+      if (kara !== k) { karaClose(k); return; }
+      const src = k.ctx.createMediaStreamSource(k.stream);
+      const node = new AudioWorkletNode(k.ctx, 'kara', { numberOfInputs: 1, numberOfOutputs: 0 });
+      let lastMeter = 0;
+      node.port.onmessage = (e) => {
+        if (kara !== k || !ws) return;
+        // Si la red se atrasa, mejor saltar un trozo que acumular retraso.
+        if ((ws.bufferedAmount || 0) > 8000) return;
+        const b = new Uint8Array(e.data.pcm);
+        send({ t: 'kara', d: btoa(String.fromCharCode.apply(null, b)) });
+        const now = performance.now();
+        if (now - lastMeter > 80) { lastMeter = now; $('karaMeter').firstElementChild.style.width = Math.min(100, Math.round(e.data.peak * 140)) + '%'; }
+      };
+      src.connect(node);
+      k.node = node; k.src = src;
+      if (k.ctx.state !== 'running') await k.ctx.resume();
+    } catch (e) {
+      karaStop();
+      toast('No se pudo iniciar el karaoke en este navegador.');
+      return;
+    }
+    // El sonido de la TV en el celular se apaga mientras cantas, para que no haga eco.
+    karaAudioWas = audioOn;
+    if (audioOn) { setAudio(false); send({ t: 'audio', on: false }); }
+    send({ t: 'kara', on: true, vol: karaVol() });
+    toast('Karaoke activo: canta y se oye en la TV. Si hay un pitido, aléjate de la TV o baja el volumen.', true);
+  }
+  function karaClose(k) {
+    try { if (k.src) k.src.disconnect(); } catch (e) {}
+    if (k.stream) k.stream.getTracks().forEach((t) => t.stop());
+    if (k.ctx) k.ctx.close().catch(() => {});
+  }
+  function karaStop(quiet) {
+    const k = kara;
+    if (!k) return;
+    kara = null;
+    karaUi(false);
+    karaClose(k);
+    if (!quiet) send({ t: 'kara', on: false });
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    if (karaAudioWas && ws) { karaAudioWas = false; if (ensureAudioCtx()) { setAudio(true); send({ t: 'audio', on: true }); } }
+  }
+  $('karaBtn').addEventListener('click', () => { if (kara) karaStop(); else karaStart(); });
+  $('karaVol').addEventListener('input', () => {
+    localStorage.setItem('karaVol', $('karaVol').value);
+    if (kara) send({ t: 'kara', vol: karaVol() });
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && kara) karaStop(); });
+
   // ---------- Dispositivos conectados y recordados ----------
   const ago = (t) => {
     const s = Math.max(0, (Date.now() - t) / 1000);
@@ -1095,6 +1223,7 @@
     sock.onclose = () => {
       if (ws !== sock) return;
       ws = null;
+      if (kara) { karaStop(true); toast('Se cortó la conexión: el karaoke se detuvo.'); }
       connected = false; updateRemote();
       closeDecoder();
       if (loggedOut) return;
@@ -1242,6 +1371,8 @@
       rememberProfile(m.token, m.user);
       $('profSheet').classList.add('hidden');
       toast('Perfil guardado. Este iPhone entrará solo, aunque la TV cambie el PIN.', true);
+    } else if (m.t === 'kara') {
+      if (!m.on && kara) { karaStop(true); if (m.msg) toast(m.msg); }
     } else if (m.t === 'voice') {
       toast(m.ok ? 'Mensaje de voz enviado: ya suena en la TV.' : m.msg, !!m.ok);
     } else if (m.t === 'devices') {
