@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import fi.iki.elonen.NanoHTTPD
 import fi.iki.elonen.NanoWSD
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.IOException
@@ -146,6 +147,7 @@ class StreamServer(
         }
         val user = body.optString("user").trim()
         val pass = body.optString("pass")
+        val dev = cleanName(body.optString("dev"))
         if (!Auth.hasAccount(ctx)) {
             return text(Response.Status.FORBIDDEN, "Todavía no hay un perfil. Entra con el PIN y créalo.")
         }
@@ -155,8 +157,31 @@ class StreamServer(
         }
         Auth.succeeded(ip)
         return json(Response.Status.OK, JSONObject()
-            .put("token", Auth.newToken(ctx))
+            .put("token", Auth.newToken(ctx, dev))
             .put("user", Auth.accountUser(ctx)))
+    }
+
+    /** Nombre del equipo que manda la pagina ("iPhone · Safari"): solo para mostrarlo. */
+    private fun cleanName(s: String?): String =
+        (s ?: "").filter { it.isLetterOrDigit() || it in " ·.-_()" }.trim().take(40)
+
+    /** Lista para la pagina: quienes estan conectados ahora y que equipos quedaron recordados. */
+    private fun devicesJson(me: Client): String {
+        val online = JSONArray()
+        for (c in sessions) online.put(JSONObject()
+            .put("sid", c.sid)
+            .put("n", c.devName)
+            .put("via", c.via)
+            .put("kind", c.authKind)
+            .put("since", c.since)
+            .put("tid", c.tokenId() ?: JSONObject.NULL))
+        val saved = JSONArray()
+        for (d in Auth.devices(ctx)) {
+            d.put("online", sessions.any { it.tokenId() == d.optString("id") })
+            saved.put(d)
+        }
+        return JSONObject().put("t", "devices").put("me", me.sid)
+            .put("online", online).put("saved", saved).toString()
     }
 
     private fun json(status: Response.Status, o: JSONObject): Response =
@@ -195,6 +220,13 @@ class StreamServer(
 
         @Volatile override var wantsAudio = handshake.parameters["audio"]?.firstOrNull() == "1"
 
+        /** Para la lista de dispositivos. */
+        val sid: String = java.util.UUID.randomUUID().toString().take(8)
+        val devName: String = cleanName(param(handshake, "dev")).ifEmpty { "Equipo sin nombre" }
+        val via: String = if (isRemote(handshake) || param(handshake, "via") == "id") "internet" else "casa"
+        val since: Long = System.currentTimeMillis()
+        fun tokenId(): String? = token?.let { Auth.tokenId(it) }
+
         /*
          * Cola de salida pensada para poco retraso: si la red se atrasa, se
          * descarta en vez de acumular. JPEG: solo la imagen mas reciente.
@@ -211,6 +243,7 @@ class StreamServer(
 
         override fun onOpen() {
             open = true
+            token?.let { Auth.touchToken(ctx, it, devName) }
             sessions.add(this)
             clientCount = sessions.size
             sender = Thread({
@@ -339,6 +372,21 @@ class StreamServer(
                 "account" -> saveAccount(msg)
                 // Cerrar sesion en el iPhone: este dispositivo deja de quedar recordado.
                 "forget" -> token?.let { Auth.revokeToken(ctx, it); token = null }
+                "devices" -> sendText(devicesJson(this))
+                // Quitar un equipo: se desconecta y, si entraba con el perfil, se olvida.
+                "removedev" -> {
+                    var tid = msg.optString("id")
+                    val target = sessions.firstOrNull { it.sid == msg.optString("sid") }
+                    if (target != null && target !== this) {
+                        target.tokenId()?.let { tid = it }
+                        target.kick("removed")
+                    }
+                    if (tid.isNotEmpty() && tid != tokenId()) {
+                        Auth.revokeById(ctx, tid)
+                        for (c in sessions) if (c !== this && c.tokenId() == tid) c.kick("removed")
+                    }
+                    sendText(devicesJson(this))
+                }
                 else -> Controller.handle(ctx, msg)?.let { err ->
                     sendText(JSONObject().put("t", "error").put("msg", err).toString())
                 }

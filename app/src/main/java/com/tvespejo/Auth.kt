@@ -168,11 +168,12 @@ object Auth {
         try { JSONArray(sp(ctx).getString("tokens", "[]")) } catch (_: Exception) { JSONArray() }
 
     @Synchronized
-    fun newToken(ctx: Context): String {
+    fun newToken(ctx: Context, name: String = ""): String {
         val raw = ByteArray(32).also { rnd.nextBytes(it) }
         val token = b64(raw)
         val list = tokens(ctx)
-        list.put(JSONObject().put("h", b64(sha256(token))).put("t", System.currentTimeMillis()))
+        val now = System.currentTimeMillis()
+        list.put(JSONObject().put("h", b64(sha256(token))).put("t", now).put("l", now).put("n", name))
         // Se conservan solo los mas recientes.
         val trimmed = JSONArray()
         for (i in maxOf(0, list.length() - MAX_TOKENS) until list.length()) trimmed.put(list.get(i))
@@ -190,6 +191,57 @@ object Auth {
             if (MessageDigest.isEqual(h, unb64(stored))) return true
         }
         return false
+    }
+
+    // ---------------- Dispositivos recordados ----------------
+
+    /** Identificador corto y publico de un token (parte de su hash): sirve para listarlo y quitarlo. */
+    fun tokenId(token: String): String = b64(sha256(token)).take(10)
+
+    /** Al conectarse con un token: guarda el nombre del equipo y la ultima vez que entro. */
+    @Synchronized
+    fun touchToken(ctx: Context, token: String, name: String) {
+        val h = b64(sha256(token))
+        val list = tokens(ctx)
+        for (i in 0 until list.length()) {
+            val o = list.optJSONObject(i) ?: continue
+            if (o.optString("h") != h) continue
+            o.put("l", System.currentTimeMillis())
+            if (name.isNotEmpty()) o.put("n", name)
+            sp(ctx).edit().putString("tokens", list.toString()).commit()
+            return
+        }
+    }
+
+    /** Equipos que entran solos con el perfil: id, nombre, desde cuando y ultima vez. */
+    @Synchronized
+    fun devices(ctx: Context): List<JSONObject> {
+        val list = tokens(ctx)
+        val out = ArrayList<JSONObject>()
+        for (i in 0 until list.length()) {
+            val o = list.optJSONObject(i) ?: continue
+            out.add(JSONObject()
+                .put("id", o.optString("h").take(10))
+                .put("n", o.optString("n"))
+                .put("t", o.optLong("t"))
+                .put("l", o.optLong("l", o.optLong("t"))))
+        }
+        return out
+    }
+
+    /** Olvida un equipo recordado: tendra que volver a entrar con la contrasena. */
+    @Synchronized
+    fun revokeById(ctx: Context, id: String): Boolean {
+        if (id.length < 6) return false
+        val list = tokens(ctx)
+        val kept = JSONArray()
+        var removed = false
+        for (i in 0 until list.length()) {
+            val o = list.optJSONObject(i) ?: continue
+            if (o.optString("h").startsWith(id)) removed = true else kept.put(o)
+        }
+        if (removed) sp(ctx).edit().putString("tokens", kept.toString()).commit()
+        return removed
     }
 
     @Synchronized
