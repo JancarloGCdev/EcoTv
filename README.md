@@ -16,6 +16,13 @@ propios.
 - **Desde cualquier lugar con ID y contraseña**, como RustDesk: la TV
   muestra un ID de 9 cifras; en el iPhone abres la página, escribes el ID y
   la contraseña de tu perfil, y listo. Sin registrarte en ningún servicio.
+- **Mensajes programados** (una vez o ciertos días) que salen en la TV
+  aunque el celular esté apagado, y mensajes que **piden respuesta**: en la
+  TV se contesta con el control y la respuesta llega al celular, también
+  como **notificación** (en el iPhone, con la página agregada a la pantalla
+  de inicio). La TV cifra cada aviso ella misma (Web Push), sin servidor.
+- **Varias TVs** en la misma página, como la libreta de AnyDesk: se ve cuáles
+  están encendidas y se cambia de una a otra con un toque en el nombre.
 - **Arranca sola** al encender la TV.
 - **No estorba:** la TV solo captura la pantalla mientras alguien mira
   desde el celular, así que el aviso de "compartiendo pantalla" desaparece

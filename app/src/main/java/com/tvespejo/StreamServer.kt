@@ -35,6 +35,19 @@ class StreamServer(
 
     private val sessions = java.util.concurrent.CopyOnWriteArrayList<Client>()
 
+    init {
+        // Respuestas y cambios en los programados: a todos los celulares conectados.
+        Messages.broadcast = { text -> for (c in sessions) c.sendText(text) }
+        Schedules.changed = { val t = schedJson(); for (c in sessions) c.sendText(t) }
+    }
+
+    /** Nombre de la TV (el que tiene en Ajustes), para la lista de TVs del celular. */
+    private fun tvName(): String =
+        (android.provider.Settings.Global.getString(ctx.contentResolver, "device_name")
+            ?: android.os.Build.MODEL ?: "TV").take(40)
+
+    private fun schedJson(): String = JSONObject().put("t", "sched").put("items", Schedules.list(ctx)).toString()
+
     /** Saca a quienes entraron con el PIN (al poner un PIN nuevo). Los perfiles siguen. */
     fun closePinSessions() {
         for (c in sessions) if (c.authKind == AUTH_PIN) c.kick("pin")
@@ -102,6 +115,7 @@ class StreamServer(
             "/", "/index.html" -> asset("web/index.html", "text/html; charset=utf-8")
             "/manifest.webmanifest" -> asset("web/manifest.webmanifest", "application/manifest+json")
             "/info" -> json(Response.Status.OK, JSONObject()
+                .put("name", tvName())
                 .put("account", Auth.hasAccount(ctx))
                 .put("remote", isRemote(session))
                 .put("p2p", if (Auth.p2pKey(ctx) != null && P2PAccess.state.key != null)
@@ -406,6 +420,41 @@ class StreamServer(
                 "forget" -> token?.let { Auth.revokeToken(ctx, it); token = null }
                 "devices" -> sendText(devicesJson(this))
                 "voice" -> receiveVoice(msg)
+                "msg" -> {
+                    val text = msg.optString("s").trim().take(300)
+                    val err = if (text.isEmpty()) "Escribe un mensaje primero."
+                        else Messages.deliver(ctx, text, devName, msg.optBoolean("speak"), msg.optBoolean("ask"))
+                    if (err != null) sendText(JSONObject().put("t", "error").put("msg", err).toString())
+                    else if (msg.optBoolean("ask")) sendText(JSONObject().put("t", "asked").toString())
+                }
+                // Mensajes programados.
+                "sched" -> when (msg.optString("op")) {
+                    "add" -> {
+                        val err = Schedules.add(ctx, msg.optJSONObject("item") ?: JSONObject(), devName)
+                        sendText(JSONObject().put("t", "schedok").put("ok", err == null).apply { if (err != null) put("msg", err) }.toString())
+                        if (err == null) sendText(schedJson())
+                    }
+                    "del" -> { Schedules.remove(ctx, msg.optString("id")); sendText(schedJson()) }
+                    else -> sendText(schedJson())
+                }
+                // Respuestas que llegaron desde la TV.
+                "replies" -> {
+                    if (msg.optString("op") == "clear") Messages.clearReplies(ctx)
+                    sendText(JSONObject().put("t", "replies").put("items", Messages.replies(ctx)).toString())
+                }
+                // Avisos en el celular aunque la pagina este cerrada (Web Push).
+                "push" -> {
+                    val r = JSONObject().put("t", "push")
+                    when (msg.optString("op")) {
+                        "sub" -> {
+                            val err = Messages.subscribe(ctx, msg.optJSONObject("sub") ?: JSONObject(), devName)
+                            r.put("ok", err == null).put("on", err == null); if (err != null) r.put("msg", err)
+                        }
+                        "unsub" -> { Messages.unsubscribe(ctx, msg.optString("endpoint")); r.put("ok", true).put("on", false) }
+                        else -> r.put("key", Messages.vapidPublic(ctx)).put("on", Messages.isSubscribed(ctx, msg.optString("endpoint")))
+                    }
+                    sendText(r.toString())
+                }
                 // Karaoke: la voz del celular suena en vivo en la TV.
                 "kara" -> when {
                     msg.has("d") -> Karaoke.feed(this, msg.optString("d"), msg.optLong("s", -1))

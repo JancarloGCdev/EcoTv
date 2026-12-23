@@ -11,8 +11,8 @@ android {
         applicationId = "com.tvespejo"
         minSdk = 24
         targetSdk = 34
-        versionCode = 19
-        versionName = "0.8.2"
+        versionCode = 20
+        versionName = "0.9.0"
     }
 
     buildTypes {
@@ -44,4 +44,5 @@ android {
 dependencies {
     implementation("org.nanohttpd:nanohttpd-websocket:2.3.1")
     implementation("com.google.zxing:core:3.5.3")
+    testImplementation("junit:junit:4.13.2")
 }

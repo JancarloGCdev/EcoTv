@@ -70,6 +70,8 @@ object Hub {
             P2PAccess.startIfReady(c)
             // Motor de voz listo de antemano para leer los mensajes sin demora.
             Speaker.warmUp(c)
+            // Mensajes programados: se revisan cada pocos segundos mientras la TV esta encendida.
+            Schedules.start(c)
         } catch (e: Exception) {
             Log.e(TAG, "No se pudo iniciar el servidor", e)
             stop(c)

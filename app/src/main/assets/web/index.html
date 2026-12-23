@@ -10,6 +10,7 @@
 <meta name="theme-color" content="#0b1220">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>TV Espejo</title>
 <style>
   :root {
@@ -57,6 +58,19 @@
   header { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
   header .title { flex:1; min-width:0; }
   header .title b { display:block; font-size:17px; }
+  header .title.pick { cursor:pointer; }
+  header .title.pick b::after { content:' ▾'; color:var(--dim); font-size:13px; }
+  .tvs { display:flex; flex-direction:column; gap:8px; margin:0 0 14px; }
+  .tvrow { text-align:left; display:flex; align-items:center; gap:12px; background:var(--bg); border-radius:14px; padding:12px; border:1px solid transparent; }
+  .tvrow.cur { border-color:var(--acc); }
+  .tvrow .info { flex:1; min-width:0; }
+  .tvrow .info b { display:block; font-size:15.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tvrow .info span { font-size:12.5px; color:var(--dim); display:flex; align-items:center; gap:6px; }
+  .tvrow .go { flex:none; height:38px; padding:0 14px; border-radius:10px; border:0; background:var(--acc); color:#fff; font-weight:600; }
+  .tvrow .go.alt { background:var(--card2); color:var(--txt); }
+  .tvrow .x { flex:none; width:34px; height:34px; border-radius:10px; border:0; background:transparent; color:var(--dim); font-size:18px; }
+  #loginTvs { width:100%; max-width:340px; }
+  #loginTvs h4, #tvSheet h4 { margin:4px 0 8px; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); font-weight:600; }
   .status { display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .dot { width:8px; height:8px; border-radius:50%; background:var(--dim); flex:none; }
   .dot.ok { background:var(--ok); box-shadow:0 0 8px var(--ok); }
@@ -69,6 +83,23 @@
   #micBtn.rec { background:var(--bad); color:#fff; animation:recpulse 1s ease-in-out infinite; }
   @keyframes recpulse { 50% { box-shadow:0 0 0 8px #ef444433; } }
   .kara { display:flex; gap:10px; align-items:center; margin-top:8px; }
+  .msgopts { display:flex; gap:8px; margin-top:8px; }
+  .mchip { flex:1; min-width:0; height:40px; border-radius:12px; border:0; background:var(--card); color:var(--txt); display:flex; align-items:center; justify-content:center; gap:6px; font-size:12.5px; font-weight:600; position:relative; white-space:nowrap; padding:0 6px; }
+  .mchip svg.i { width:17px; height:17px; flex:none; }
+  .mchip span { overflow:hidden; text-overflow:ellipsis; }
+  #askBtn { flex:1.35; }
+  .mchip.on { background:var(--acc); color:#fff; }
+  .badge { position:absolute; top:-5px; right:-3px; min-width:18px; height:18px; border-radius:9px; background:var(--bad); color:#fff; font-size:11px; line-height:18px; padding:0 5px; }
+  .days { display:flex; gap:6px; }
+  .days button { flex:1; height:40px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--txt); font-weight:600; }
+  .days button.on { background:var(--acc); border-color:var(--acc); color:#fff; }
+  .row2 { display:flex; gap:10px; }
+  .row2 .field { flex:1; min-width:0; }
+  select.field { -webkit-appearance:none; appearance:none; color:var(--txt); }
+  .chk { display:flex; align-items:center; gap:10px; font-size:14.5px; }
+  .chk input { width:20px; height:20px; accent-color:var(--acc); }
+  .subh { margin:18px 0 8px; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); font-weight:600; }
+  .pushhelp { font-size:13.5px; color:var(--dim); background:var(--bg); border-radius:12px; padding:10px 12px; margin:0 0 12px; }
   #karaBtn { flex:none; width:auto; padding:0 16px; flex-direction:row; gap:8px; font-size:14px; font-weight:600; color:var(--txt); }
   #karaBtn.live { background:var(--bad); color:#fff; animation:recpulse 1s ease-in-out infinite; }
   #karaBtn.live svg.i { color:#fff; }
@@ -168,6 +199,10 @@
 <svg width="0" height="0" style="position:absolute">
   <defs>
     <symbol id="i-devices" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="13" height="10" rx="1.5"/><path d="M6 18.5h6"/><rect x="17" y="8.5" width="5" height="11" rx="1.2"/></symbol>
+    <symbol id="i-reply" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v4"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13l3-8h12l3 8v6a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19z"/><path d="M3 13h5l1.5 2.5h5L16 13h5"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9.5a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15.5 6 9.5"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
     <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></symbol>
     <symbol id="i-pip" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><rect x="12" y="11.5" width="7" height="5.5" rx="1"/></symbol>
     <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
@@ -210,6 +245,7 @@
 <section id="login" class="hidden">
   <div class="logo"><svg class="i"><use href="#i-tv"/></svg></div>
   <h1>TV Espejo</h1>
+  <div id="loginTvs" class="hidden"><h4>Mis TVs</h4><div id="loginTvList" class="tvs"></div><h4>Agregar otra TV</h4></div>
   <div class="seg" role="tablist">
     <button id="tabPinBtn" class="on" role="tab"><svg class="i"><use href="#i-hash"/></svg>PIN</button>
     <button id="tabUserBtn" role="tab"><svg class="i"><use href="#i-user"/></svg>Usuario</button>
@@ -236,8 +272,8 @@
 <!-- ================= Control ================= -->
 <section id="app" class="hidden">
   <header>
-    <div class="title">
-      <b>TV Espejo</b>
+    <div class="title" id="titleBox">
+      <b id="titleName">TV Espejo</b>
       <div class="status"><span id="dot" class="dot"></span><span id="statusText">Conectando…</span></div>
     </div>
     <button id="qualityBtn" class="chip" aria-label="Calidad de imagen"><svg class="i"><use href="#i-hd"/></svg><span>Alta</span></button>
@@ -306,6 +342,11 @@
       <button id="micBtn" class="key" aria-label="Mantén presionado para grabar un mensaje de voz" title="Mantén presionado para hablar"><svg class="i"><use href="#i-mic"/></svg></button>
       <button id="msgBtn" class="key send" aria-label="Mostrar mensaje en la TV"><svg class="i"><use href="#i-message"/></svg></button>
     </div>
+    <div class="msgopts">
+      <button id="askBtn" class="mchip" aria-pressed="false" title="En la TV podrán contestar con el control"><svg class="i"><use href="#i-reply"/></svg><span>Pedir respuesta</span></button>
+      <button id="schedOpen" class="mchip"><svg class="i"><use href="#i-clock"/></svg><span>Programar</span></button>
+      <button id="replyOpen" class="mchip"><svg class="i"><use href="#i-inbox"/></svg><span>Respuestas</span><b id="replyBadge" class="badge hidden"></b></button>
+    </div>
 
     <div class="group-label">Karaoke · tu voz en vivo en la TV</div>
     <div class="kara">
@@ -326,6 +367,62 @@
     <div class="actions">
       <button id="sheetCancel">Cancelar</button>
       <button id="sheetOk" class="danger">Cerrar sesión</button>
+    </div>
+  </div>
+</div>
+
+<div id="schedSheet" class="sheet hidden">
+  <form class="panel" onsubmit="return false">
+    <h3>Mensajes programados</h3>
+    <p>Salen en la TV a la hora elegida, aunque tengas el celular apagado. Se usa la hora de la TV.</p>
+    <div class="form">
+      <input id="schedText" class="field" maxlength="300" placeholder="Mensaje (por ejemplo: ¡A cenar!)" autocomplete="off">
+      <select id="schedRepeat" class="field" aria-label="Repetir">
+        <option value="once">Una sola vez</option>
+        <option value="daily">Todos los días</option>
+        <option value="week">De lunes a viernes</option>
+        <option value="days">Ciertos días…</option>
+      </select>
+      <div id="schedDays" class="days hidden"></div>
+      <div class="row2">
+        <input id="schedDate" class="field" type="date" aria-label="Día">
+        <input id="schedTime" class="field" type="time" aria-label="Hora">
+      </div>
+      <label class="chk"><input type="checkbox" id="schedSpeak"> Decirlo en voz alta</label>
+      <label class="chk"><input type="checkbox" id="schedAsk"> Pedir respuesta</label>
+    </div>
+    <div id="schedErr" class="err"></div>
+    <div class="actions">
+      <button type="button" id="schedClose">Cerrar</button>
+      <button type="button" id="schedSave" class="primary">Programar</button>
+    </div>
+    <h4 class="subh">Programados en la TV</h4>
+    <div id="schedList" class="devlist"><div class="empty">Cargando…</div></div>
+  </form>
+</div>
+
+<div id="replySheet" class="sheet hidden">
+  <div class="panel">
+    <h3>Respuestas desde la TV</h3>
+    <p>Si mandas un mensaje con «Pedir respuesta», en la TV pueden contestar con el control y te llega aquí.</p>
+    <button type="button" id="pushBtn" class="devopen"><svg class="i"><use href="#i-bell"/></svg><span>Recibir avisos en este equipo</span></button>
+    <div id="pushHelp" class="pushhelp hidden"></div>
+    <div id="replyList" class="devlist"><div class="empty">Todavía no hay respuestas.</div></div>
+    <div class="actions">
+      <button type="button" id="replyClear">Borrar todas</button>
+      <button type="button" id="replyClose" class="primary">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<div id="tvSheet" class="sheet hidden">
+  <div class="panel">
+    <h3>Mis TVs</h3>
+    <p>Las TVs a las que entraste desde este equipo. Se ve cuáles están encendidas y con TV Espejo activo.</p>
+    <div id="tvList" class="tvs"></div>
+    <div class="actions">
+      <button type="button" id="tvAdd">Agregar otra TV</button>
+      <button type="button" id="tvClose" class="primary">Cerrar</button>
     </div>
   </div>
 </div>
@@ -433,7 +530,17 @@
   let p2pId = ((P2P && hp.get('id')) || localStorage.getItem('p2pId') || '').replace(/\D/g, '');
   let p2pStore = {};
   function loadStore() { try { p2pStore = JSON.parse(localStorage.getItem('p2p:' + p2pId) || '{}'); } catch (e) { p2pStore = {}; } }
-  function saveStore() { if (p2pId) { localStorage.setItem('p2p:' + p2pId, JSON.stringify(p2pStore)); localStorage.setItem('p2pId', p2pId); } }
+  function saveStore() { if (p2pId) { localStorage.setItem('p2p:' + p2pId, JSON.stringify(p2pStore)); localStorage.setItem('p2pId', p2pId); rememberTv(p2pId); } }
+  // Lista de TVs de este equipo (como la libreta de direcciones de AnyDesk/RustDesk).
+  function tvList() { try { return JSON.parse(localStorage.getItem('p2pList') || '[]').filter((t) => /^\d{9}$/.test(t.id)); } catch (e) { return []; } }
+  function saveTvList(l) { localStorage.setItem('p2pList', JSON.stringify(l)); }
+  function rememberTv(id, patch) {
+    const l = tvList(); let t = l.find((x) => x.id === id);
+    if (!t) { t = { id, name: '', added: Date.now() }; l.push(t); }
+    Object.assign(t, patch || {});
+    saveTvList(l);
+  }
+  function tvStore(id) { try { return JSON.parse(localStorage.getItem('p2p:' + id) || '{}'); } catch (e) { return {}; } }
   if (P2P) {
     loadStore();
     if (hp.get('k')) { p2pStore.k = hp.get('k'); saveStore(); }   // clave de la TV desde su propio QR/enlace
@@ -487,7 +594,7 @@
             let rest = body.slice(2 + tl);
             if ((t >> 1) & 3) rest = rest.slice(2);
             const fn = handlers.get(topic);
-            if (fn) fn(td.decode(rest));
+            if (fn) fn(td.decode(rest), !!(t & 1));
           }
         }
       };
@@ -722,6 +829,7 @@
       $('idInput').value = fmtId(p2pId);
       setTab('p2p');
       $('loginErr').textContent = msg || '';
+      setTimeout(() => { renderTvs(); checkTvs(); }, 0);
       return;
     }
     fetch('/info', { cache: 'no-store' }).then((r) => r.json()).then((i) => {
@@ -732,6 +840,7 @@
   }
   function showApp() {
     $('login').classList.add('hidden');
+    $('loginTvs').classList.add('hidden');
     $('app').classList.remove('hidden');
     layoutScreen();
   }
@@ -1414,6 +1523,9 @@
   function onText(m) {
     if (m.t === 'hello') {
       connected = true;
+      send({ t: 'replies' });
+      pushAsk();
+      if (P2P) apiFetch('/info').then((r) => r.json()).then((i) => { if (i.name) { rememberTv(p2pId, { name: i.name, last: Date.now() }); showTvName(); } }).catch(() => {});
       if (kara && kara.live) karaSend({ t: 'kara', on: true, vol: karaVol() }); // reconectó cantando: la TV vuelve a escuchar
       hasControl = !!m.control;
       updateRemote();
@@ -1445,6 +1557,21 @@
       toast('Perfil guardado. Este iPhone entrará solo, aunque la TV cambie el PIN.', true);
     } else if (m.t === 'kara') {
       if (!m.on && kara) { karaStop(true); if (m.msg) toast(m.msg); }
+    } else if (m.t === 'sched') {
+      renderSched(m.items || []);
+    } else if (m.t === 'schedok') {
+      $('schedSave').disabled = false;
+      if (!m.ok) { $('schedErr').textContent = m.msg || 'No se pudo programar.'; return; }
+      $('schedText').value = ''; $('schedErr').textContent = '';
+      toast('Mensaje programado en la TV.', true);
+    } else if (m.t === 'replies') {
+      replies = m.items || []; renderReplies();
+    } else if (m.t === 'reply') {
+      if (m.item) { replies.push(m.item); renderReplies(); toast('Respondieron en la TV: «' + m.item.text + '»', true); }
+    } else if (m.t === 'asked') {
+      // la TV abrió la ventana para responder
+    } else if (m.t === 'push') {
+      onPush(m);
     } else if (m.t === 'voice') {
       toast(m.ok ? 'Mensaje de voz enviado: ya suena en la TV.' : m.msg, !!m.ok);
     } else if (m.t === 'devices') {
@@ -1657,10 +1784,18 @@
   const sendMsg = () => {
     const v = $('msgTxt').value.trim();
     if (!v) { toast('Escribe un mensaje primero.'); return; }
-    send({ t: 'msg', s: v, speak });
+    send({ t: 'msg', s: v, speak, ask });
     $('msgTxt').value = '';
-    toast(speak ? 'Mensaje enviado: la TV lo mostrará y lo dirá en voz alta.' : 'Mensaje enviado a la TV.', true);
+    toast(ask ? 'Mensaje enviado. En la TV pueden contestarlo con el control.'
+      : speak ? 'Mensaje enviado: la TV lo mostrará y lo dirá en voz alta.' : 'Mensaje enviado a la TV.', true);
   };
+  let ask = localStorage.getItem('ask') === '1';
+  function updateAsk() { $('askBtn').classList.toggle('on', ask); $('askBtn').setAttribute('aria-pressed', String(ask)); }
+  updateAsk();
+  $('askBtn').addEventListener('click', () => {
+    ask = !ask; localStorage.setItem('ask', ask ? '1' : '0'); updateAsk();
+    toast(ask ? 'Los próximos mensajes pedirán respuesta: en la TV podrán contestar con el control.' : 'Los mensajes ya no piden respuesta.');
+  });
   // Leer en voz alta (con la voz de la TV): se recuerda la eleccion.
   let speak = localStorage.getItem('speak') !== '0';
   function updateSpeak() {
@@ -1675,6 +1810,290 @@
   });
   $('msgBtn').addEventListener('click', sendMsg);
   $('msgTxt').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendMsg(); } });
+
+  // ---------- Mis TVs (varias TVs desde la misma página) ----------
+  // En línea = la TV contesta ahora mismo en el servidor de encuentro (no basta
+  // con la clave guardada ahí: esa queda aunque la TV esté apagada).
+  const tvOnline = new Map(); // id -> true | false
+  let tvCheckAt = 0;
+  async function checkTvs() {
+    const ids = tvList().map((t) => t.id);
+    if (!P2P || !ids.length || Date.now() - tvCheckAt < 8000) return;
+    tvCheckAt = Date.now();
+    const found = new Set();
+    await Promise.allSettled(BROKERS.map(async (url) => {
+      let mq;
+      try { mq = await mqttOpen(url); } catch (e) { return; }
+      try {
+        for (const id of ids) {
+          const topic = await topicFor(id);
+          mq.on(topic + '/key', (_, retained) => { if (!retained && !found.has(id)) { found.add(id); tvOnline.set(id, true); renderTvs(); } });
+          mq.subscribe(topic + '/key');
+          mq.publish(topic + '/q', '1');
+        }
+        await new Promise((r) => setTimeout(r, 5000));
+      } finally { mq.close(); }
+    }));
+    for (const id of ids) if (!found.has(id)) tvOnline.set(id, false);
+    renderTvs();
+  }
+  function tvLabel(t) { return t.name || ('TV ' + fmtId(t.id)); }
+  function tvRow(t, inSheet) {
+    const row = document.createElement('div');
+    const cur = P2P && t.id === p2pId && connected;
+    row.className = 'tvrow' + (cur ? ' cur' : '');
+    const info = document.createElement('div'); info.className = 'info';
+    const b = document.createElement('b'); b.textContent = tvLabel(t);
+    const sp = document.createElement('span');
+    const dot = document.createElement('i'); dot.className = 'dot';
+    const st = tvOnline.get(t.id);
+    const s = tvStore(t.id);
+    const can = !!(s.K || s.token);
+    dot.classList.add(cur || st === true ? 'ok' : st === false ? 'bad' : 'warn');
+    sp.append(dot, document.createTextNode((cur ? 'Conectada ahora' : st === true ? 'En línea' : st === false ? 'Apagada o sin internet' : 'Comprobando…')
+      + ' · ID ' + fmtId(t.id) + (can ? '' : ' · falta la contraseña')));
+    info.append(b, sp);
+    row.append(info);
+    if (!cur) {
+      const go = document.createElement('button'); go.type = 'button'; go.className = 'go' + (can ? '' : ' alt');
+      go.textContent = can ? 'Conectar' : 'Entrar';
+      go.addEventListener('click', () => { $('tvSheet').classList.add('hidden'); switchTv(t.id); });
+      row.append(go);
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '✕';
+      x.setAttribute('aria-label', 'Quitar ' + tvLabel(t) + ' de la lista');
+      x.addEventListener('click', () => {
+        if (!confirm('¿Quitar «' + tvLabel(t) + '» de la lista? Para volver a entrar tendrás que escribir su ID y contraseña.')) return;
+        saveTvList(tvList().filter((y) => y.id !== t.id));
+        localStorage.removeItem('p2p:' + t.id);
+        renderTvs();
+      });
+      row.append(x);
+    }
+    return row;
+  }
+  function renderTvs() {
+    const l = tvList().sort((a, b) => (b.last || b.added || 0) - (a.last || a.added || 0));
+    const box = $('tvList'); box.textContent = '';
+    l.forEach((t) => box.append(tvRow(t, true)));
+    if (!l.length) { const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'Todavía no hay TVs guardadas.'; box.append(e); }
+    const lb = $('loginTvList'); lb.textContent = '';
+    l.forEach((t) => lb.append(tvRow(t, false)));
+    $('loginTvs').classList.toggle('hidden', !P2P || !l.length || $('login').classList.contains('hidden'));
+  }
+  function showTvName() {
+    if (!P2P) return;
+    const t = tvList().find((x) => x.id === p2pId);
+    $('titleName').textContent = t ? tvLabel(t) : 'TV Espejo';
+    $('titleBox').classList.add('pick');
+  }
+  // Cambiar a otra TV: se cierra la conexión actual y se entra a la otra
+  // (directo si su contraseña quedó guardada; si no, se pide).
+  function switchTv(id) {
+    if (P2P && id === p2pId && connected) return;
+    if (kara) karaStop(true);
+    clearTimeout(retryTimer);
+    const old = ws; ws = null;
+    if (old) { try { old.close(); } catch (e) {} }
+    closeDecoder();
+    p2pClose();
+    connected = false;
+    p2pId = id; localStorage.setItem('p2pId', id);
+    loadStore();
+    token = p2pStore.token || ''; savedUser = p2pStore.user || ''; pin = '';
+    replies = []; renderReplies(); pushOn = false; pushKey = '';
+    rememberTv(id, { last: Date.now() });
+    showTvName();
+    const askPass = (msg) => { loggedOut = true; showLogin(msg || ('Escribe la contraseña de «' + tvLabel(tvList().find((t) => t.id === id) || { id }) + '».')); setTimeout(() => $('p2pPassInput').focus(), 50); };
+    if (!token && !p2pStore.K) { askPass(); return; }
+    loggedOut = false;
+    if (token) { connect(); return; }
+    // Hay contraseña guardada pero no sesión: se entra con ella.
+    showApp(); setStatus('Conectando…', 'warn'); setOverlay('Buscando la TV…');
+    p2pOpen().then(p2pGetToken).then(() => { if (p2pId === id) connect(); }).catch((e) => {
+      if (p2pId !== id) return;
+      if (e.code === 'auth' || e.code === 'noid') { delete p2pStore.K; saveStore(); }
+      askPass(e instanceof P2PError ? e.message : 'No se pudo conectar con esa TV.');
+    });
+  }
+  function openTvs() {
+    if (!P2P) return;
+    renderTvs();
+    $('tvSheet').classList.remove('hidden');
+    tvCheckAt = 0; checkTvs();
+  }
+  $('titleBox').addEventListener('click', openTvs);
+  $('tvClose').addEventListener('click', () => $('tvSheet').classList.add('hidden'));
+  $('tvSheet').addEventListener('click', (e) => { if (e.target.id === 'tvSheet') $('tvSheet').classList.add('hidden'); });
+  $('tvAdd').addEventListener('click', () => {
+    $('tvSheet').classList.add('hidden');
+    // Se deja la conexión actual y se muestra el formulario para otra TV.
+    if (kara) karaStop(true);
+    clearTimeout(retryTimer);
+    const old = ws; ws = null; if (old) { try { old.close(); } catch (e) {} }
+    closeDecoder(); p2pClose(); connected = false; loggedOut = true;
+    showLogin('');
+    $('idInput').value = ''; $('p2pPassInput').value = '';
+    validateLogin();
+    setTimeout(() => $('idInput').focus(), 50);
+  });
+  if (P2P) {
+    if (p2pId) rememberTv(p2pId);
+    showTvName();
+    setInterval(() => { if (!document.hidden && (!$('tvSheet').classList.contains('hidden') || !$('login').classList.contains('hidden'))) checkTvs(); }, 30000);
+  }
+
+  // ---------- Mensajes programados ----------
+  const DAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+  let schedDays = 0;
+  DAYS.forEach((d, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = d;
+    b.setAttribute('aria-label', ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'][i]);
+    b.addEventListener('click', () => { schedDays ^= 1 << i; b.classList.toggle('on', !!(schedDays & (1 << i))); });
+    $('schedDays').append(b);
+  });
+  const pad = (n) => String(n).padStart(2, '0');
+  function updateRepeat() {
+    const r = $('schedRepeat').value;
+    $('schedDays').classList.toggle('hidden', r !== 'days');
+    $('schedDate').classList.toggle('hidden', r !== 'once');
+  }
+  $('schedRepeat').addEventListener('change', updateRepeat);
+  function openSched() {
+    if (!connected) { toast('Espera a que conecte con la TV.'); return; }
+    const d = new Date(Date.now() + 10 * 60000);
+    $('schedDate').value = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    $('schedTime').value = pad(d.getHours()) + ':' + pad(d.getMinutes());
+    if (!$('schedText').value) $('schedText').value = $('msgTxt').value.trim();
+    $('schedSpeak').checked = speak; $('schedAsk').checked = ask;
+    $('schedErr').textContent = '';
+    updateRepeat();
+    $('schedSheet').classList.remove('hidden');
+    send({ t: 'sched' });
+  }
+  function schedDesc(o) {
+    if (!o.days) return 'Una vez';
+    if (o.days === 127) return 'Todos los días';
+    if (o.days === 31) return 'De lunes a viernes';
+    if (o.days === 96) return 'Fines de semana';
+    return DAYS.filter((_, i) => o.days & (1 << i)).join(' ');
+  }
+  function renderSched(items) {
+    const box = $('schedList'); box.textContent = '';
+    if (!items.length) { const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'No hay mensajes programados.'; box.append(e); return; }
+    items.slice().sort((a, b) => a.next - b.next).forEach((o) => {
+      const when = new Date(o.next).toLocaleString('es', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      const extra = (o.speak ? ' · con voz' : '') + (o.ask ? ' · pide respuesta' : '');
+      box.append(devRow(o.text, schedDesc(o) + ' a las ' + pad(o.hh) + ':' + pad(o.mm) + ' · próxima: ' + when + extra, false, () => send({ t: 'sched', op: 'del', id: o.id })));
+    });
+    box.querySelectorAll('.dev button').forEach((b) => { b.textContent = 'Borrar'; });
+  }
+  $('schedSave').addEventListener('click', () => {
+    const text = $('schedText').value.trim();
+    const [hh, mm] = ($('schedTime').value || '').split(':').map(Number);
+    const r = $('schedRepeat').value;
+    const days = r === 'once' ? 0 : r === 'daily' ? 127 : r === 'week' ? 31 : schedDays;
+    if (!text) { $('schedErr').textContent = 'Escribe el mensaje.'; return; }
+    if (!(hh >= 0 && mm >= 0)) { $('schedErr').textContent = 'Elige la hora.'; return; }
+    if (r === 'days' && !days) { $('schedErr').textContent = 'Elige al menos un día.'; return; }
+    if (r === 'once' && !$('schedDate').value) { $('schedErr').textContent = 'Elige el día.'; return; }
+    $('schedSave').disabled = true;
+    send({ t: 'sched', op: 'add', item: { text, hh, mm, days, date: $('schedDate').value, speak: $('schedSpeak').checked, ask: $('schedAsk').checked } });
+    setTimeout(() => { $('schedSave').disabled = false; }, 4000);
+  });
+  $('schedOpen').addEventListener('click', openSched);
+  $('schedClose').addEventListener('click', () => $('schedSheet').classList.add('hidden'));
+  $('schedSheet').addEventListener('click', (e) => { if (e.target.id === 'schedSheet') $('schedSheet').classList.add('hidden'); });
+
+  // ---------- Respuestas desde la TV ----------
+  let replies = [];
+  const seenKey = 'repliesSeen:' + (P2P ? p2pId : location.host);
+  function renderReplies() {
+    const seen = +localStorage.getItem(seenKey) || 0;
+    const open = !$('replySheet').classList.contains('hidden');
+    const fresh = replies.filter((r) => r.at > seen).length;
+    $('replyBadge').textContent = fresh > 9 ? '9+' : String(fresh);
+    $('replyBadge').classList.toggle('hidden', !fresh || open);
+    if (open && replies.length) localStorage.setItem(seenKey, String(Math.max(...replies.map((r) => r.at))));
+    const box = $('replyList'); box.textContent = '';
+    if (!replies.length) { const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'Todavía no hay respuestas.'; box.append(e); return; }
+    replies.slice().reverse().forEach((r) => {
+      box.append(devRow('«' + r.text + '»', ago(r.at) + (r.msg ? ' · a «' + r.msg + '»' : '') + (r.to ? ' · de ' + r.to : ''), false, null));
+    });
+  }
+  function openReplies() {
+    $('replySheet').classList.remove('hidden');
+    renderReplies();
+    updatePushUi();
+    if (connected) send({ t: 'replies' });
+  }
+  $('replyOpen').addEventListener('click', openReplies);
+  $('replyClose').addEventListener('click', () => { $('replySheet').classList.add('hidden'); renderReplies(); });
+  $('replySheet').addEventListener('click', (e) => { if (e.target.id === 'replySheet') { $('replySheet').classList.add('hidden'); renderReplies(); } });
+  $('replyClear').addEventListener('click', () => { if (connected) send({ t: 'replies', op: 'clear' }); });
+
+  // ---------- Avisos aunque la página esté cerrada (Web Push) ----------
+  // La TV cifra cada aviso para este equipo y lo manda por el servicio de avisos
+  // del celular (Apple, Google…). En el iPhone solo funciona con la página
+  // agregada a la pantalla de inicio (iOS 16.4 o superior).
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  let swReg = null, pushKey = '', pushOn = false;
+  const canPush = () => !!(swReg && window.PushManager && window.Notification);
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').then((r) => { swReg = r; pushAsk(); }).catch((e) => console.warn('sw', e));
+    navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.t === 'openReplies') openReplies(); });
+  }
+  async function currentSub() { try { return swReg ? await swReg.pushManager.getSubscription() : null; } catch (e) { return null; } }
+  async function pushAsk() {
+    if (!connected) return;
+    const s = await currentSub();
+    send({ t: 'push', endpoint: s ? s.endpoint : '' });
+  }
+  function onPush(m) {
+    if (m.key) pushKey = m.key;
+    if (typeof m.on === 'boolean') pushOn = m.on;
+    if (m.ok === false && m.msg) toast(m.msg);
+    else if (m.ok && m.on) toast('Listo: te llegará un aviso cuando respondan en la TV.', true);
+    else if (m.ok && !m.on) toast('Avisos apagados en este equipo.');
+    updatePushUi();
+  }
+  function updatePushUi() {
+    $('pushBtn').querySelector('span').textContent = pushOn ? 'Avisos activados aquí (toca para apagarlos)' : 'Recibir avisos en este equipo';
+    $('pushBtn').classList.toggle('on', pushOn);
+  }
+  function pushHelp(text) { $('pushHelp').textContent = text; $('pushHelp').classList.toggle('hidden', !text); }
+  const sameKey = (buf, b64) => { if (!buf) return false; const a = new Uint8Array(buf), b = unb64u(b64); return a.length === b.length && a.every((x, i) => x === b[i]); };
+  $('pushBtn').addEventListener('click', async () => {
+    pushHelp('');
+    if (!connected) { toast('Espera a que conecte con la TV.'); return; }
+    if (!canPush()) {
+      if (location.protocol !== 'https:') pushHelp('Los avisos solo funcionan en la página jancarlogcdev.github.io/TVMirrorToIphone (con https).');
+      else if (isIOS && !standalone) pushHelp('En el iPhone: toca Compartir → «Agregar a inicio», abre TV Espejo desde ese ícono, entra y toca aquí otra vez. Apple solo da avisos a las páginas agregadas a la pantalla de inicio (iOS 16.4 o superior).');
+      else pushHelp('Este navegador no permite avisos.');
+      return;
+    }
+    if (pushOn) {
+      const s = await currentSub();
+      if (s) { send({ t: 'push', op: 'unsub', endpoint: s.endpoint }); try { await s.unsubscribe(); } catch (e) {} }
+      else { pushOn = false; updatePushUi(); }
+      return;
+    }
+    // El permiso se pide primero (Safari lo exige dentro del toque).
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { pushHelp('No diste permiso para avisos. Puedes activarlo en Ajustes → Notificaciones → TV Espejo.'); return; }
+    if (!pushKey) { toast('La TV todavía no respondió. Inténtalo de nuevo.'); pushAsk(); return; }
+    try {
+      let s = await currentSub();
+      // Una suscripción sirve para una sola TV: si era de otra, se cambia a esta.
+      if (s && !sameKey(s.options && s.options.applicationServerKey, pushKey)) { await s.unsubscribe(); s = null; }
+      if (!s) s = await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb64u(pushKey) });
+      send({ t: 'push', op: 'sub', sub: s.toJSON() });
+    } catch (e) {
+      console.warn(e);
+      pushHelp('No se pudieron activar los avisos (' + (e.name || 'error') + ').');
+    }
+  });
+  if (location.hash === '#replies') { history.replaceState(null, '', location.pathname + location.search); setTimeout(openReplies, 1500); }
 
   // ---------- Inicio ----------
   setInterval(() => send({ t: 'ping' }), 5000);
