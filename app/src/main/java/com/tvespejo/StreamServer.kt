@@ -225,6 +225,8 @@ class StreamServer(
         val devName: String = cleanName(param(handshake, "dev")).ifEmpty { "Equipo sin nombre" }
         val via: String = if (isRemote(handshake) || param(handshake, "via") == "id") "internet" else "casa"
         val since: Long = System.currentTimeMillis()
+        /** Conexion solo para el microfono del karaoke: no recibe imagen ni aparece en la lista. */
+        val micOnly: Boolean = param(handshake, "role") == "mic"
         fun tokenId(): String? = token?.let { Auth.tokenId(it) }
 
         // Mensaje de voz: llega en trozos de texto (base64) para pasar igual por
@@ -270,9 +272,11 @@ class StreamServer(
 
         override fun onOpen() {
             open = true
-            token?.let { Auth.touchToken(ctx, it, devName) }
-            sessions.add(this)
-            clientCount = sessions.size
+            if (!micOnly) {
+                token?.let { Auth.touchToken(ctx, it, devName) }
+                sessions.add(this)
+                clientCount = sessions.size
+            }
             sender = Thread({
                 try {
                     while (open) {
@@ -291,6 +295,7 @@ class StreamServer(
                     closeQuietly()
                 }
             }, "ws-send").apply { start() }
+            if (micOnly) return
             streamer.addClient(this)
             sendAuth()
         }
@@ -403,7 +408,7 @@ class StreamServer(
                 "voice" -> receiveVoice(msg)
                 // Karaoke: la voz del celular suena en vivo en la TV.
                 "kara" -> when {
-                    msg.has("d") -> Karaoke.feed(this, msg.optString("d"))
+                    msg.has("d") -> Karaoke.feed(this, msg.optString("d"), msg.optLong("s", -1))
                     msg.optBoolean("on") -> {
                         // Solo se avisa a quien estaba cantando, y no si es el mismo equipo
                         // (una conexion vieja del mismo celular que aun no se cerro).

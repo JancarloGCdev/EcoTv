@@ -16,24 +16,32 @@ import java.util.concurrent.TimeUnit
  * parlantes de la TV, mezclada con lo que esté sonando (por ejemplo la música
  * de otra app). Llega en trozos PCM de 16 bits, mono, a 24 kHz.
  *
- * Para que el retraso no crezca, la cola se recorta: si se acumula más de
- * ~120 ms de audio (Wi-Fi lento a ratos), se descarta lo más viejo.
+ * Todo está pensado para el menor retraso posible:
+ * - Se reproduce a 48 kHz (la frecuencia de la salida de la TV) con el búfer
+ *   mínimo, para que Android use su camino rápido de audio.
+ * - El colchón contra los saltos del Wi-Fi es de solo ~20 ms, y si se junta
+ *   más de ~60 ms se descarta lo más viejo: mejor perder un pedacito que
+ *   cantar cada vez más atrasado.
+ * - Los trozos traen número: si por internet uno llega después del
+ *   siguiente, se descarta.
  *
  * Canta una sola persona a la vez: el último que activa el karaoke.
  */
 object Karaoke {
     private const val TAG = "TVEspejo"
-    const val RATE = 24_000
-    private const val MAX_QUEUED_MS = 120
+    const val RATE_IN = 24_000
+    private const val RATE_OUT = 48_000
+    private const val START_MS = 20
+    private const val MAX_QUEUED_MS = 60
     private const val CHUNK_BYTES_MAX = 4_800 // 100 ms
 
     private val lock = Any()
     private var owner: Any? = null
-    private var track: AudioTrack? = null
     private var thread: Thread? = null
     private val queue = LinkedBlockingQueue<ShortArray>()
     @Volatile private var queuedSamples = 0
     @Volatile private var gain = 1f
+    @Volatile private var lastSeq = -1L
 
     val active: Boolean get() = synchronized(lock) { owner != null }
 
@@ -46,6 +54,7 @@ object Karaoke {
             if (owner === who) return true
             val first = owner == null
             owner = who
+            lastSeq = -1
             if (!first) return true
             if (!open()) { owner = null; return false }
         }
@@ -70,8 +79,12 @@ object Karaoke {
         Log.i(TAG, "Karaoke apagado")
     }
 
-    fun feed(who: Any, b64: String) {
+    fun feed(who: Any, b64: String, seq: Long = -1) {
         if (owner !== who) return
+        if (seq >= 0) {
+            if (seq <= lastSeq && lastSeq - seq < 1000) return // llegó tarde: ya pasó su turno
+            lastSeq = seq
+        }
         val bytes = try { Base64.decode(b64, Base64.DEFAULT) } catch (_: Exception) { return }
         if (bytes.isEmpty() || bytes.size > CHUNK_BYTES_MAX) return
         val n = bytes.size / 2
@@ -83,31 +96,30 @@ object Karaoke {
         }
         queue.offer(s)
         queuedSamples += n
-        // Recortar: mejor perder un pedacito que cantar cada vez más atrasado.
-        while (queuedSamples > RATE * MAX_QUEUED_MS / 1000) {
+        while (queuedSamples > RATE_IN * MAX_QUEUED_MS / 1000) {
             val old = queue.poll() ?: break
             queuedSamples -= old.size
         }
     }
 
     private fun open(): Boolean {
-        val min = AudioTrack.getMinBufferSize(RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val attrs = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
         // Que la captura de audio de la TV no devuelva la voz al celular (eco).
         if (Build.VERSION.SDK_INT >= 29) attrs.setAllowedCapturePolicy(AudioAttributes.ALLOW_CAPTURE_BY_NONE)
+        val min = AudioTrack.getMinBufferSize(RATE_OUT, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT)
         val t = try {
             AudioTrack.Builder()
                 .setAudioAttributes(attrs.build())
                 .setAudioFormat(
                     AudioFormat.Builder()
-                        .setSampleRate(RATE)
-                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .setSampleRate(RATE_OUT)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
                         .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                         .build()
                 )
-                .setBufferSizeInBytes(maxOf(min, RATE / 25 * 2)) // ~40 ms
+                .setBufferSizeInBytes(min)
                 .setTransferMode(AudioTrack.MODE_STREAM)
                 .apply { if (Build.VERSION.SDK_INT >= 26) setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY) }
                 .build()
@@ -115,29 +127,40 @@ object Karaoke {
             Log.e(TAG, "No se pudo abrir el audio del karaoke", e)
             return false
         }
+        val fast = Build.VERSION.SDK_INT >= 26 && t.performanceMode == AudioTrack.PERFORMANCE_MODE_LOW_LATENCY
+        Log.i(TAG, "Karaoke: búfer ${t.bufferSizeInFrames} cuadros a $RATE_OUT Hz, camino rápido: $fast")
         queue.clear()
         queuedSamples = 0
-        track = t
         thread = Thread({ loop(t) }, "karaoke").also { it.start() }
         return true
     }
 
     private fun loop(t: AudioTrack) {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
+        var prev = 0
+        var out = ShortArray(0)
         try {
-            // Un colchón inicial pequeño (~40 ms) absorbe los saltos del Wi-Fi.
-            while (!Thread.currentThread().isInterrupted && queuedSamples < RATE / 25) Thread.sleep(5)
+            while (!Thread.currentThread().isInterrupted && queuedSamples < RATE_IN * START_MS / 1000) Thread.sleep(2)
             t.play()
             while (!Thread.currentThread().isInterrupted) {
                 val s = queue.poll(500, TimeUnit.MILLISECONDS) ?: continue
                 queuedSamples -= s.size
-                t.write(s, 0, s.size)
+                // 24 kHz mono -> 48 kHz estéreo: un punto intermedio entre cada muestra.
+                if (out.size != s.size * 4) out = ShortArray(s.size * 4)
+                var o = 0
+                for (x in s) {
+                    val v = x.toInt()
+                    val mid = ((prev + v) / 2).toShort()
+                    out[o++] = mid; out[o++] = mid
+                    out[o++] = x; out[o++] = x
+                    prev = v
+                }
+                t.write(out, 0, o)
             }
         } catch (_: InterruptedException) {
         } finally {
             try { t.stop() } catch (_: Exception) {}
             t.release()
-            synchronized(lock) { if (track === t) track = null }
         }
     }
 }

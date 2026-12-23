@@ -630,7 +630,7 @@
 
   // WebSocket de la página: en P2P es un canal "ws?<consulta>"; los mensajes
   // grandes llegan en trozos ([0] entero, [1] sigue, [2] último).
-  function openSocket(query) {
+  function openSocket(query, dcOpts) {
     if (!P2P) {
       const proto = location.protocol === 'https:' ? 'wss' : 'ws';
       return new WebSocket(`${proto}://${location.host}/ws?${query}`);
@@ -640,7 +640,7 @@
     let closed = false, parts = [];
     w._fin = () => { if (closed) return; closed = true; w.readyState = 3; if (c) c.sockets.delete(w); if (w.onclose) w.onclose(); };
     if (!c) { setTimeout(w._fin, 0); w.send = () => {}; w.close = () => {}; return w; }
-    const dc = c.pc.createDataChannel('ws?' + query);
+    const dc = c.pc.createDataChannel('ws?' + query, dcOpts || {});
     dc.binaryType = 'arraybuffer';
     c.sockets.add(w);
     w.send = (x) => { if (dc.readyState === 'open') dc.send(x); };
@@ -993,7 +993,7 @@
   // ---------- Karaoke: el micrófono suena en vivo por los parlantes de la TV ----------
   // Se manda PCM de 16 bits, mono, 24 kHz en trozos de 20 ms. Sin cancelación de
   // eco ni supresión de ruido, para que la voz cantada suene natural.
-  const KARA_RATE = 24000, KARA_CHUNK = 480;
+  const KARA_RATE = 24000, KARA_CHUNK = 240; // trozos de 10 ms
   const KARA_WORKLET = `class K extends AudioWorkletProcessor {
     constructor() { super(); this.r = sampleRate / ${KARA_RATE}; this.pos = 0; this.last = 0; this.buf = new Int16Array(${KARA_CHUNK}); this.n = 0; this.peak = 0; }
     process(inputs) {
@@ -1020,6 +1020,31 @@
   }
   registerProcessor('kara', K);`;
   let kara = null, karaAudioWas = false;
+  // El micrófono va por una conexión propia: por internet, sin orden ni reenvíos
+  // (un trozo perdido no frena a los siguientes; la TV descarta los atrasados).
+  function karaSend(obj, k = kara) {
+    const o = k && k.out && k.out.readyState === 1 ? k.out : ws;
+    if (o && o.readyState === 1) o.send(JSON.stringify(obj));
+  }
+  function karaMicSocket(k) {
+    return new Promise((res) => {
+      let s;
+      try { s = openSocket(`${cred()}&role=mic&dev=${encodeURIComponent(devName)}${P2P ? '&via=id' : ''}`, { ordered: false, maxRetransmits: 0 }); }
+      catch (e) { res(null); return; }
+      let done = false;
+      const end = (v) => { if (done) return; done = true; clearInterval(chk); clearTimeout(t); res(v); };
+      const t = setTimeout(() => { try { s.close(); } catch (e) {} end(null); }, 2500);
+      const chk = setInterval(() => { if (s.readyState === 1) end(s); else if (s.readyState === 3) end(null); }, 25);
+      s.onmessage = (e) => {
+        if (typeof e.data !== 'string') return;
+        try { const m = JSON.parse(e.data); if (m.t === 'kara') onText(m); } catch (_) {}
+      };
+      s.onclose = () => {
+        // Se cortó solo el micrófono: se sigue por la conexión principal.
+        if (kara === k && k.out === s) { k.out = null; karaSend({ t: 'kara', on: true, vol: karaVol() }); }
+      };
+    });
+  }
   const karaVol = () => parseFloat($('karaVol').value) || 1;
   $('karaVol').value = localStorage.getItem('karaVol') || '1.5';
   function karaUi(on) {
@@ -1042,7 +1067,7 @@
     karaUi(true);
     audioSessionFor(true);
     try {
-      k.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+      k.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1, latency: 0 } });
     } catch (e) {
       if (kara === k) { kara = null; karaUi(false); audioSessionFor(false); }
       toast(micError(e));
@@ -1050,7 +1075,7 @@
     }
     if (kara !== k) { k.stream.getTracks().forEach((t) => t.stop()); return; }
     try {
-      k.ctx = new AC({ latencyHint: 'interactive' });
+      try { k.ctx = new AC({ latencyHint: 0.01 }); } catch (_) { k.ctx = new AC({ latencyHint: 'interactive' }); }
       const url = URL.createObjectURL(new Blob([KARA_WORKLET], { type: 'application/javascript' }));
       await k.ctx.audioWorklet.addModule(url);
       URL.revokeObjectURL(url);
@@ -1059,11 +1084,13 @@
       const node = new AudioWorkletNode(k.ctx, 'kara', { numberOfInputs: 1, numberOfOutputs: 0 });
       let lastMeter = 0;
       node.port.onmessage = (e) => {
-        if (kara !== k || !ws) return;
+        if (kara !== k || !k.live) return;
+        const o = k.out && k.out.readyState === 1 ? k.out : ws;
+        if (!o || o.readyState !== 1) return;
         // Si la red se atrasa, mejor saltar un trozo que acumular retraso.
-        if ((ws.bufferedAmount || 0) > 8000) return;
+        if ((o.bufferedAmount || 0) > 4000) return;
         const b = new Uint8Array(e.data.pcm);
-        send({ t: 'kara', d: btoa(String.fromCharCode.apply(null, b)) });
+        o.send(JSON.stringify({ t: 'kara', s: k.seq++, d: btoa(String.fromCharCode.apply(null, b)) }));
         const now = performance.now();
         if (now - lastMeter > 80) { lastMeter = now; $('karaMeter').firstElementChild.style.width = Math.min(100, Math.round(e.data.peak * 140)) + '%'; }
       };
@@ -1078,7 +1105,11 @@
     // El sonido de la TV en el celular se apaga mientras cantas, para que no haga eco.
     karaAudioWas = audioOn;
     if (audioOn) { setAudio(false); send({ t: 'audio', on: false }); }
-    send({ t: 'kara', on: true, vol: karaVol() });
+    k.seq = 0;
+    k.out = await karaMicSocket(k);
+    if (kara !== k) { if (k.out) try { k.out.close(); } catch (_) {} return; }
+    karaSend({ t: 'kara', on: true, vol: karaVol() });
+    k.live = true;
     toast('Karaoke activo: canta y se oye en la TV. Si hay un pitido, aléjate de la TV o baja el volumen.', true);
   }
   function karaClose(k) {
@@ -1092,14 +1123,15 @@
     kara = null;
     karaUi(false);
     karaClose(k);
-    if (!quiet) send({ t: 'kara', on: false });
+    if (!quiet) karaSend({ t: 'kara', on: false }, k);
+    if (k.out) { const o = k.out; k.out = null; setTimeout(() => { try { o.close(); } catch (_) {} }, 300); }
     audioSessionFor(false);
     if (karaAudioWas && ws) { karaAudioWas = false; if (ensureAudioCtx()) { setAudio(true); send({ t: 'audio', on: true }); } }
   }
   $('karaBtn').addEventListener('click', () => { if (kara) karaStop(); else karaStart(); });
   $('karaVol').addEventListener('input', () => {
     localStorage.setItem('karaVol', $('karaVol').value);
-    if (kara) send({ t: 'kara', vol: karaVol() });
+    if (kara) karaSend({ t: 'kara', vol: karaVol() });
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden && kara) karaStop(); });
 
@@ -1382,7 +1414,7 @@
   function onText(m) {
     if (m.t === 'hello') {
       connected = true;
-      if (kara) send({ t: 'kara', on: true, vol: karaVol() }); // reconectó cantando: la TV vuelve a escuchar
+      if (kara && kara.live) karaSend({ t: 'kara', on: true, vol: karaVol() }); // reconectó cantando: la TV vuelve a escuchar
       hasControl = !!m.control;
       updateRemote();
       if (m.w && m.h && (cv.width !== m.w || cv.height !== m.h)) { cv.width = m.w; cv.height = m.h; }
