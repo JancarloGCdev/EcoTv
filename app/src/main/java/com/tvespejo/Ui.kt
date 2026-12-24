@@ -41,10 +41,27 @@ object Ui {
         setColor(color)
     }
 
+    private var regular: Typeface? = null
+    private var strong: Typeface? = null
+
+    /** La letra de la marca (Instrument Sans), la misma de la pagina. */
+    fun brand(ctx: Context, bold: Boolean = false): Typeface {
+        (if (bold) strong else regular)?.let { return it }
+        val am = ctx.applicationContext.assets
+        val path = "marca/letra.ttf"
+        val t = try {
+            if (android.os.Build.VERSION.SDK_INT >= 26)
+                Typeface.Builder(am, path).setFontVariationSettings("'wght' ${if (bold) 600 else 400}, 'wdth' 100").build()
+            else Typeface.create(Typeface.createFromAsset(am, path), if (bold) Typeface.BOLD else Typeface.NORMAL)
+        } catch (_: RuntimeException) { null } ?: if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        if (bold) strong = t else regular = t
+        return t
+    }
+
     fun text(ctx: Context, sizeSp: Float, color: Int = TEXT, bold: Boolean = false) = TextView(ctx).apply {
         setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
         setTextColor(color)
-        if (bold) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        typeface = brand(ctx, bold)
     }
 
     /**
@@ -54,6 +71,8 @@ object Ui {
     /** Interruptor de Calco: azul encendido, gris apagado, con la bolita blanca. */
     fun styleSwitch(s: android.widget.Switch) {
         val c = s.context
+        s.typeface = brand(c)
+        s.switchPadding = dp(c, 14f)
         fun pill(color: Int) = GradientDrawable().apply {
             setColor(color); cornerRadius = dp(c, 14f).toFloat(); setSize(dp(c, 48f), dp(c, 28f))
         }
@@ -84,8 +103,30 @@ object Ui {
         isSingleLine = true
     }
 
+    /** Tarjeta grande y breve en el centro: que nadie dude de que ya quedó. */
+    fun exito(raiz: android.widget.FrameLayout, titulo: String, detalle: String) {
+        val c = raiz.context
+        val card = android.widget.LinearLayout(c).apply {
+            orientation = android.widget.LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER_HORIZONTAL
+            background = rounded(c, Color.parseColor("#F2152036"), 28f)
+            val p = dp(c, 34f); setPadding(p + p / 3, p, p + p / 3, p)
+            addView(android.widget.ImageView(c).apply {
+                setImageResource(R.drawable.ic_check); background = circle(OK)
+                val q = dp(c, 16f); setPadding(q, q, q, q)
+            }, android.widget.LinearLayout.LayoutParams(dp(c, 76f), dp(c, 76f)))
+            addView(text(c, 30f, TEXT, bold = true).apply { text = titulo; gravity = android.view.Gravity.CENTER; setPadding(0, dp(c, 18f), 0, 0) }, android.widget.LinearLayout.LayoutParams(-2, -2))
+            addView(text(c, 18f, DIM).apply { text = detalle; gravity = android.view.Gravity.CENTER; setPadding(0, dp(c, 6f), 0, 0) }, android.widget.LinearLayout.LayoutParams(-2, -2))
+        }
+        raiz.addView(card, android.widget.FrameLayout.LayoutParams(-2, -2, android.view.Gravity.CENTER))
+        card.alpha = 0f; card.scaleX = 0.9f; card.scaleY = 0.9f
+        card.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180).withEndAction {
+            card.animate().alpha(0f).setStartDelay(2_400).setDuration(350).withEndAction { raiz.removeView(card) }.start()
+        }.start()
+    }
+
     fun button(ctx: Context, label: String, primary: Boolean = false, onClick: () -> Unit) = Button(ctx).apply {
         text = label
+        typeface = brand(ctx, bold = true)
         isAllCaps = false
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
         minHeight = dp(ctx, 52f)

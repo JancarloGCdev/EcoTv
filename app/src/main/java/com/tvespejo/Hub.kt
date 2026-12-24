@@ -73,6 +73,8 @@ object Hub {
             Speaker.warmUp(c)
             // Mensajes programados: se revisan cada pocos segundos mientras la TV esta encendida.
             Schedules.start(c)
+            // La TV aparece en «Duplicar pantalla» del iPhone.
+            Iphone.start(c)
             // Una vez al dia mira si hay una version nueva de Calco.
             Updater.start(c)
         } catch (e: Exception) {
@@ -88,6 +90,7 @@ object Hub {
         handler.removeCallbacks(stopCapture)
         RemoteAccess.stop()
         P2PAccess.stop()
+        Iphone.stop()
         TvPower.stop(c)
         Updater.stop()
         try { server?.stop() } catch (_: Exception) {}

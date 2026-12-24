@@ -1,7 +1,6 @@
 package com.tvespejo
 
 import android.app.Activity
-import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.text.Html
@@ -37,7 +36,7 @@ class LegalActivity : Activity() {
             v.text = r.text
             v.textSize = when (r.kind) { 't' -> 26f; 's' -> 20f; else -> 18f }
             v.setTextColor(if (r.kind == 'p') Ui.DIM else Ui.TEXT)
-            v.typeface = if (r.kind == 'p') Typeface.DEFAULT else Typeface.DEFAULT_BOLD
+            v.typeface = Ui.brand(this@LegalActivity, bold = r.kind != 'p')
             v.setPadding(0, Ui.dp(this@LegalActivity, if (r.kind == 'p') 6f else 20f), 0, Ui.dp(this@LegalActivity, 4f))
             return v
         }

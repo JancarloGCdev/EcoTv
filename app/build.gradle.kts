@@ -11,8 +11,8 @@ android {
         applicationId = "com.tvespejo"
         minSdk = 24
         targetSdk = 34
-        versionCode = 36
-        versionName = "0.13.0"
+        versionCode = 37
+        versionName = "0.14.0"
     }
 
     buildTypes {
@@ -50,5 +50,8 @@ dependencies {
         exclude(group = "org.junit.jupiter"); exclude(group = "org.junit.platform"); exclude(group = "junit")
         exclude(group = "org.opentest4j"); exclude(group = "org.apiguardian"); exclude(group = "com.google.truth")
     }
+    // Para recibir la pantalla del iPhone.
+    implementation("com.googlecode.plist:dd-plist:1.28")
+    implementation("net.i2p.crypto:eddsa:0.3.0")
     testImplementation("junit:junit:4.13.2")
 }

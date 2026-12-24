@@ -8,7 +8,7 @@
   <a href="#instalar-en-la-tv"><b>Instalar en la TV</b></a> &nbsp;·&nbsp;
   <a href="#cómo-se-usa"><b>Cómo se usa</b></a> &nbsp;·&nbsp;
   <a href="#en-qué-televisores-funciona"><b>Televisores</b></a> &nbsp;·&nbsp;
-  <a href="#licencia"><b>Licencia MIT</b></a>
+  <a href="#licencia"><b>Licencia GPL-3.0</b></a>
 </p>
 
 **Calco** muestra tu Google TV o Android TV en el celular y te deja manejarla, en
@@ -31,6 +31,18 @@ Mira en el celular lo mismo que sale en la TV. Puedes acercar la imagen, ponerla
 <img src="marca/iconos/control.svg" width="48" alt=""><br>
 <b>Control completo</b><br>
 Flechas, OK, atrás, inicio, apps, volumen y reproducción. También tocas y deslizas sobre la imagen, y escribes con el teclado del celular.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="marca/iconos/fotos.svg" width="48" alt=""><br>
+<b>Fotos, videos y cámara en la TV</b><br>
+Los eliges en el celular y salen en grande. O muestra tu cámara en vivo, con tu voz si quieres. No se guarda nada en la TV.
+</td>
+<td width="50%" valign="top">
+<img src="marca/iconos/compartir.svg" width="48" alt=""><br>
+<b>La pantalla de tu equipo</b><br>
+iPhone, iPad y Mac con «Duplicar pantalla»; Windows y Mac desde la página, también fuera de casa; Android con «Transmitir» o «Smart View».
 </td>
 </tr>
 <tr>
@@ -132,15 +144,15 @@ Con la [instalación desde un PC](#para-desarrolladores) no hace falta nada de e
 
 ## Cómo se usa
 
-### En casa
+### La primera vez
 
-1. Escanea con el celular el **código QR** de la TV, o abre en el navegador la
-   dirección que muestra (`http://IP-DE-LA-TV:8080`) y escribe el **PIN** de 6
-   números.
-2. Toca el botón de persona (arriba a la derecha) y **crea tu perfil** (usuario
-   y contraseña). El celular queda recordado y ya puedes entrar desde fuera.
+1. Abre Calco en la TV y escanea su **código QR** con la cámara del celular, en el
+   mismo wifi. Entras sin escribir nada y el celular queda recordado, en casa y
+   fuera. Cada código sirve una sola vez y cambia solo.
+2. **Crea tu perfil** (usuario y contraseña) para entrar también desde otros
+   equipos, sin el código.
 
-### Desde cualquier lugar
+### Con el ID, desde cualquier equipo
 
 1. Abre **https://calcotv.netlify.app/entrar**.
 2. Escribe el **ID de la TV** (lo muestra la app en la TV) y la **contraseña de
@@ -149,8 +161,16 @@ Con la [instalación desde un PC](#para-desarrolladores) no hace falta nada de e
    *Compartir → Agregar a inicio*; en Android (Chrome), *menú ⋮ → Agregar a la
    pantalla principal*.
 
-Los mensajes de voz y el karaoke solo funcionan en `calcotv.netlify.app/entrar`, porque
-los navegadores no dejan usar el micrófono en páginas sin https.
+Los mensajes de voz, el karaoke, la cámara y compartir la pantalla solo funcionan en
+`calcotv.netlify.app/entrar` (también en casa), porque los navegadores no dejan usar el
+micrófono, la cámara ni la pantalla en páginas sin https.
+
+### Si no hay internet
+
+En el mismo wifi, abre la dirección que muestra la TV (`http://IP-DE-LA-TV:8080`) y
+escribe el **PIN** de 6 números. Esa conexión **no va cifrada**: por eso ahí nunca se
+usa la contraseña ni se puede crear o cambiar el perfil.
+
 #### Recibir un aviso cuando respondan en la TV
 
 Cada celular lo activa una sola vez, siempre desde `calcotv.netlify.app/entrar`:
@@ -197,9 +217,9 @@ de nuevo.
 - En el karaoke la voz llega con un pequeño retraso (unos 0,1 a 0,3 s por
   Wi-Fi, y algo más con datos móviles). Si el celular está muy cerca de la TV puede sonar un pitido
   (acople): aléjate o baja el volumen.
-- En la red de casa la conexión es HTTP sin cifrar (protegida por PIN o
-  perfil). No abras el puerto 8080 en el router: para salir de casa usa el
-  ID.
+- La dirección de casa (`http://…:8080`) va sin cifrar y es solo un respaldo para
+  cuando no hay internet. No abras el puerto 8080 en el router: para salir de
+  casa usa el ID.
 
 ## Privacidad y seguridad
 
@@ -207,7 +227,11 @@ La [política de privacidad y las condiciones de uso](https://calcotv.netlify.ap
 explican qué se guarda y dónde. En resumen: todo queda en tu TV y en tus celulares.
 
 - La imagen va **directo de la TV al celular**, cifrada, sin pasar por ningún
-  servidor cuando entras desde fuera.
+  servidor, en casa y fuera.
+- Por la dirección de casa, que va sin cifrar, solo vale el PIN: la TV rechaza ahí
+  las contraseñas y las sesiones guardadas.
+- El código QR no aparece en la imagen que se transmite: quien mira la TV de lejos
+  no puede usarlo.
 - Tu contraseña **no sale de tus equipos** al entrar con el ID.
 - El servidor de encuentro guarda si la TV está encendida o apagada, sin el ID ni
   el nombre de la TV.
@@ -220,11 +244,12 @@ explican qué se guarda y dónde. En resumen: todo queda en tu TV y en tus celul
 
 ```
  TV (app Calco)                                              Celular (navegador)
-  ├─ servidor web :8080 (página + WebSocket)  ◄── en casa ──►  control
+  ├─ servidor web :8080 (página + WebSocket)  ◄── sin internet ──►  control
   ├─ captura bajo demanda (MediaProjection → H.264/JPEG)
   ├─ audio (AudioPlaybackCapture → PCM 24 kHz)
   ├─ control (servicio de accesibilidad)
   └─ libtvespejo_tsnet.so (Go)
+       ├─ emisión: pantalla o cámara ◄── WebRTC directo, cifrado ──  página en Netlify
        └─ p2p: ID + contraseña ── WebRTC directo, cifrado ──►  página en Netlify
 ```
 
@@ -244,9 +269,15 @@ Lo que se deja en el buzón va cifrado y autenticado:
   (clave temporal del celular + clave de la TV) y `K`. Solo quien sabe la
   contraseña puede generar una oferta que la TV acepte, y solo la TV puede
   leerla y contestar.
+- Con el código QR es igual, pero en lugar de `K` se usa un secreto al azar de 128
+  bits que solo está en la pantalla de la TV. Sirve una vez, caduca en minutos y
+  no llega a ningún servidor (va detrás de `#`). Ese celular recibe después una
+  llave propia, que deja de valer al quitarlo de la lista.
+- Quien escanea el código en el mismo wifi entra directo; si está en otra red (le
+  mandaron una foto), alguien tiene que aceptarlo en la TV.
 - Contra repeticiones: hora con margen de 2 minutos y sesiones de un solo
   uso.
-- Ya conectado, la página pide un token de dispositivo igual que en casa,
+- Ya conectado, la página pide un token de dispositivo,
   así que cerrar sesión o cambiar la contraseña desconecta a todos.
 
 Quien solo mire el buzón no puede probar contraseñas por su cuenta: le
@@ -257,7 +288,7 @@ la TV, que los limita.
 
 | Entrada | Límite |
 |---|---|
-| PIN o perfil en casa | 5 fallos desde un mismo equipo bloquean 1 minuto |
+| PIN en casa | 5 fallos desde un mismo equipo bloquean 1 minuto |
 | ID y contraseña | 10 fallos en un minuto bloquean 2 minutos |
 
 Si siguen fallando, cada bloqueo dura el doble (hasta 1 hora) y la TV
@@ -315,6 +346,8 @@ Después puedes apagar la depuración: los permisos quedan guardados.
 | `ScreenStreamer.kt` | Pantalla virtual y reparto de imagen y audio |
 | `H264Encoder.kt` / `JpegGrabber.kt` / `AudioCapture.kt` | Codificadores |
 | `StreamServer.kt` | HTTP/WebSocket en el puerto 8080, PIN, perfiles y tokens |
+| `Iphone.kt` / `IphoneActivity.kt` / `com/calco/pantalla` | Recibe la pantalla de iPhone, iPad y Mac; la primera vez pide permiso en la TV |
+| `Emision.kt` / `EmisionMedios.kt` / `EmisionActivity.kt` | Lo que un equipo comparte en la TV: pantalla, cámara, fotos y videos |
 | `Auth.kt` | Perfil, tokens de dispositivo y clave del acceso con ID |
 | `P2PAccess.kt` | Arranca y vigila el acceso con ID |
 | `RemoteAccess.kt` | Tailscale (ya no se muestra en la app) |
@@ -331,9 +364,10 @@ La marca (logo, íconos y colores) está en [`marca/`](marca/).
 
 ## Licencia
 
-[MIT](LICENSE): puedes usar, modificar, compartir y hacer fork de este
-proyecto, también con fines comerciales, siempre que conserves el aviso de
-autoría y la licencia.
+[GPL-3.0](LICENSE): puedes usar, modificar, compartir y hacer fork de este
+proyecto, también con fines comerciales. Si distribuyes una versión modificada,
+tienes que publicar su código con esta misma licencia. Las versiones hasta la
+0.13.0 se publicaron con licencia MIT.
 
 Se entrega **tal cual, sin garantía**: los autores no responden por daños ni
 por el uso que se le dé. Úsalo solo en televisores tuyos o con permiso de su
@@ -345,6 +379,8 @@ Usa librerías de terceros, cada una con su propia licencia:
 [Pion WebRTC](https://github.com/pion/webrtc) (MIT),
 [coder/websocket](https://github.com/coder/websocket) (ISC) y
 [Tailscale](https://github.com/tailscale/tailscale) (BSD-3-Clause),
+[java-airplay](https://github.com/serezhka/java-airplay) (MIT; su parte «fairplay»
+viene de playfair, GPL-3.0),
 [dadb](https://github.com/mobile-dev-inc/dadb) y
 [Okio](https://github.com/square/okio) (Apache-2.0). La lista completa, con el
 texto de cada licencia, está en

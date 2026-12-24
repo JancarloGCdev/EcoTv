@@ -58,11 +58,11 @@ class ApproveActivity : Activity() {
             text = "¿Dejar entrar a «${r.name}»?"
             setPadding(0, Ui.dp(ctx, 8f), 0, Ui.dp(ctx, 12f))
         })
-        val why = StringBuilder("Escribió bien la contraseña del perfil")
-        why.append(if (r.via == "internet") ", desde internet." else ", desde la red de la casa.")
+        val why = StringBuilder(if (r.via == "qr") "Tiene una foto del código QR de esta TV y está en otra red." else "Escribió bien la contraseña del perfil")
+        if (r.via != "qr") why.append(if (r.via == "internet") ", desde internet." else ", desde la red de la casa.")
         why.append(if (r.wasRemoved) "\nEste equipo fue quitado antes de la lista de dispositivos."
                    else "\nEs un equipo que esta TV no conoce.")
-        why.append("\nSi no sabes quién es, recházalo y cambia la contraseña.")
+        why.append("\nSi no sabes quién es, recházalo" + if (r.via == "qr") "." else " y cambia la contraseña.")
         card.addView(Ui.text(ctx, 18f, Ui.DIM).apply { text = why })
 
         val row = LinearLayout(ctx).apply {

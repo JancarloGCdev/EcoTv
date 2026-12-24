@@ -29,33 +29,42 @@
 
 <h3>Qué guarda la TV</h3>
 <ul>
-<li>El PIN y tu perfil. De la contraseña no se guarda el texto, sino claves creadas a partir de ella.</li>
+<li>El PIN, tu perfil y una clave por cada equipo que entró con el código QR. De la contraseña no se guarda el texto, sino claves creadas a partir de ella.</li>
 <li>Los equipos que entraron: su nombre (por ejemplo, «iPhone · Safari») y cuándo entraron.</li>
+<li>Los iPhone, iPad y Mac a los que les permitiste mostrar su pantalla: solo una huella para reconocerlos, sin su nombre. Se borra al apagar esa opción en la TV.</li>
 <li>Los últimos 200 mensajes recibidos, las últimas 40 respuestas y los mensajes programados.</li>
 <li>Los celulares que pidieron recibir avisos.</li>
 </ul>
 <p>La pantalla y el sonido de la TV no se graban: se envían en vivo mientras alguien mira. Las notas de voz se borran de la TV al terminar de sonar, y la voz del karaoke no se guarda.</p>
+<p>Lo que compartes en la TV (tu pantalla, tu cámara, fotos o videos) va de tu equipo a la TV y se muestra en el momento. Calco no guarda una copia en la TV ni en internet. Antes de enviar una foto le quita los datos ocultos, como el lugar donde se tomó; los videos se envían como están.</p>
 
 <h3>Qué guarda el celular</h3>
-<p>El navegador recuerda tus TVs, el PIN o la sesión, y tus preferencias. No guarda tu contraseña, pero sí una clave creada a partir de ella para volver a entrar. Calco no usa cookies.</p>
+<p>El navegador recuerda tus TVs, el PIN o la sesión, tus preferencias y un número al azar con el que la TV reconoce este equipo. No guarda tu contraseña, pero sí una clave para volver a entrar. En la dirección de casa (la que empieza por http://) solo recuerda el PIN.</p>
 
-<h3>Permisos de la TV</h3>
+<h3 id="cookies">Cookies</h3>
+<p>Calco no usa cookies, ni publicidad, ni mide lo que haces. Lo que guarda el navegador (el punto anterior) es solo lo necesario para que funcione lo que pediste y no se usa para nada más. Por eso no ves un aviso de cookies.</p>
+
+<h3>Permisos</h3>
+<p>Los del celular o el computador los pide el navegador cuando tocas el botón, nunca antes. Puedes decir que no y usar lo demás.</p>
 <ul>
 <li><b>Accesibilidad:</b> para obedecer el control del celular, escribir texto y mostrar mensajes sobre la pantalla. Calco no lo usa para guardar ni enviar lo que aparece en otras apps.</li>
 <li><b>Captura de pantalla y audio:</b> para que veas y oigas la TV en el celular. Aunque Android lo llama «grabar audio», Calco no usa el micrófono de la TV.</li>
 <li><b>Instalar apps:</b> solo para actualizar Calco cuando pulsas «Actualizar». Android siempre te pide confirmar.</li>
-<li><b>Micrófono del celular:</b> solo mientras grabas una nota de voz o usas el karaoke.</li>
+<li><b>Micrófono de tu equipo:</b> solo mientras grabas una nota de voz, usas el karaoke o activas «Con mi voz» con la cámara.</li>
+<li><b>Cámara de tu equipo:</b> solo mientras la compartes en la TV. En el celular se apaga al salir de Calco.</li>
+<li><b>Pantalla del computador:</b> solo la pantalla, ventana o pestaña que elijas, y hasta que dejes de compartir.</li>
+<li><b>Fotos y videos:</b> Calco solo recibe los que tú eliges, no el resto de tu galería.</li>
 </ul>
 
 <h3>Servicios de otras empresas</h3>
 <p>Para funcionar por internet, Calco se apoya en estos servicios. Como cualquier página, pueden ver tu dirección IP:</p>
 <ul>
 <li><b>Netlify</b> entrega esta página, y <b>GitHub</b> entrega la app para la TV. Una vez al día, y al abrir Calco en la TV, la app le pregunta a GitHub si hay una versión nueva, sin enviar datos tuyos ni de tu TV.</li>
-<li><b>EMQX y HiveMQ</b> ayudan a que el celular y la TV se encuentren fuera de casa. Por ahí pasan los datos de conexión, cifrados, sin mostrar el ID de tu TV. Ahí también queda anotado si la TV está encendida o apagada; ese dato no va cifrado y no dice de quién es la TV.</li>
+<li><b>EMQX y HiveMQ</b> ayudan a que el celular y la TV se encuentren, en casa o fuera. Por ahí pasan los datos de conexión, cifrados, sin mostrar el ID de tu TV. Ahí también queda anotado si la TV está encendida o apagada; ese dato no va cifrado y no dice de quién es la TV.</li>
 <li><b>Google y Cloudflare</b> le dicen a cada equipo cuál es su dirección en internet.</li>
 <li><b>Apple, Google, Mozilla o Microsoft</b>, según tu navegador, entregan los avisos. El contenido va cifrado y no pueden leerlo.</li>
 </ul>
-<p>La imagen, el sonido y el control van directo entre la TV y el celular, cifrados cuando entras con el ID. En la red de tu casa la conexión no va cifrada: úsala solo en redes en las que confíes.</p>
+<p>La imagen, el sonido y el control van directo entre la TV y el celular, y cifrados cuando entras con el código QR o con el ID. Si no hay internet, queda la dirección de casa con el PIN: esa conexión no va cifrada, así que ahí Calco nunca pide tu contraseña. Úsala solo en redes en las que confíes.</p>
 
 <h3>Cómo borrar todo</h3>
 <p>En la TV puedes borrar los mensajes y el perfil; en el celular, las respuestas, los programados y los equipos recordados. Al desinstalar Calco de la TV se borra todo lo que guardó. En el celular, borra en el navegador los datos de calcotv.netlify.app (y de ecotv.netlify.app, la dirección anterior, si la usaste). Como los datos están en tus equipos, tú decides sobre ellos sin pedirle permiso a nadie.</p>
@@ -64,17 +73,18 @@
 <ul>
 <li>Usa Calco solo en TVs tuyas o con permiso de su dueño.</li>
 <li>Avisa a las personas que usan esa TV que se puede ver y controlar desde un celular. No uses Calco para vigilar a nadie.</li>
-<li>No compartas tu contraseña ni el PIN. Quien los tenga puede ver la TV.</li>
+<li>Comparte solo lo que tengas derecho a mostrar. Si en la foto, el video o la cámara salen otras personas, pídeles permiso; si son menores, a sus padres o a quien los cuida.</li>
+<li>No compartas tu contraseña, el PIN ni el código QR. Quien los tenga puede ver la TV.</li>
 <li>Respeta los derechos de autor y las condiciones de las apps y los contenidos que veas. Calco no salta las protecciones contra copia: lo protegido se ve en negro.</li>
 <li>No dependas de Calco para algo delicado, como recordar medicinas o emergencias. Un mensaje puede no llegar si falla la TV o el internet.</li>
-<li>Calco se entrega tal cual, sin garantía, como dice su licencia MIT. En la medida en que lo permita la ley, sus autores no responden por daños causados por su uso.</li>
+<li>Calco se entrega tal cual, sin garantía, como dice su licencia GPL-3.0. En la medida en que lo permita la ley, sus autores no responden por daños causados por su uso.</li>
 </ul>
 
 <h2 id="marcas">Marcas</h2>
 <p>Calco es un proyecto independiente. No está afiliado a Google, Apple ni a ningún fabricante de televisores, ni cuenta con su respaldo. Android, Android TV, Google TV y Chrome son marcas de Google LLC. iPhone y Safari son marcas de Apple Inc. Las demás marcas son de sus dueños y se nombran solo para decir con qué funciona Calco.</p>
 
 <h2 id="licencias">Licencias</h2>
-<p>El código de Calco tiene licencia MIT: puedes usarlo, cambiarlo y compartirlo conservando el aviso de autoría. Está en <a href="https://github.com/JancarloGCdev/EcoTv">github.com/JancarloGCdev/EcoTv</a>.</p>
+<p>El código de Calco tiene licencia GPL-3.0: puedes usarlo, cambiarlo y compartirlo. Si compartes una versión modificada, también tienes que compartir su código con la misma licencia. Está en <a href="https://github.com/JancarloGCdev/EcoTv">github.com/JancarloGCdev/EcoTv</a>.</p>
 <p>Calco usa librerías libres de otras personas. Sus nombres y licencias completas están en <a href="licencias.txt">Licencias de terceros</a>.</p>
 
 <h2 id="contacto">Contacto</h2>

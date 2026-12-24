@@ -16,6 +16,8 @@ import javax.crypto.spec.PBEKeySpec
  * - Al entrar con la contrasena, el celular recibe un "token" de dispositivo para
  *   reconectarse solo, aunque la TV cambie el PIN. En la TV solo se guarda el
  *   hash SHA-256 de cada token.
+ * - La contrasena y los tokens solo se aceptan por la conexion cifrada; por la
+ *   direccion de casa, que va sin cifrar, solo vale el PIN (ver StreamServer).
  * - Tras 5 intentos fallidos desde una misma direccion se bloquea 1 minuto; si
  *   sigue fallando, cada bloqueo dura el doble (hasta 1 hora). La TV avisa en
  *   pantalla cada vez que bloquea.
@@ -107,22 +109,25 @@ object Auth {
         return false
     }
 
-    /** Crea o reemplaza el perfil. Invalida todos los tokens anteriores. */
+    /** Crea el perfil o lo reemplaza; al reemplazarlo invalida todos los tokens anteriores. */
     @Synchronized
     fun setAccount(ctx: Context, user: String, pass: String) {
         val salt = ByteArray(16).also { rnd.nextBytes(it) }
         val alg = pickAlg()
         val hash = pbkdf2(alg, pass, salt, ITERATIONS)
+        // La primera vez no se saca a quien ya entro con el codigo QR.
+        val siguen = if (hasAccount(ctx)) "[]" else tokens(ctx).toString()
         sp(ctx).edit()
             .putString("user", user)
             .putString("salt", b64(salt))
             .putString("hash", b64(hash))
             .putString("alg", alg)
             .putInt("iter", ITERATIONS)
-            .putString("tokens", "[]")
+            .putString("tokens", siguen)
             .putString("p2pk", p2pDerive(ctx, pass))
             .commit()
-        P2PAccess.onAccountChanged(ctx)
+        synchronized(frente) { frente.clear() }
+        P2PAccess.llavesCambiaron(ctx)
     }
 
     /**
@@ -159,7 +164,7 @@ object Auth {
     @Synchronized
     fun clearAccount(ctx: Context) {
         sp(ctx).edit().clear().commit()
-        P2PAccess.onAccountChanged(ctx)
+        P2PAccess.llavesCambiaron(ctx)
     }
 
     // ---------------- Tokens de dispositivo ----------------
@@ -167,23 +172,46 @@ object Auth {
     private fun tokens(ctx: Context): JSONArray =
         try { JSONArray(sp(ctx).getString("tokens", "[]")) } catch (_: Exception) { JSONArray() }
 
+    private fun guardar(ctx: Context, list: JSONArray) {
+        sp(ctx).edit().putString("tokens", list.toString()).commit()
+        P2PAccess.llavesCambiaron(ctx)
+    }
+
+    /**
+     * Llaves de los equipos que entraron con el codigo QR (no saben la contrasena).
+     * Salen del token, que aqui no se guarda; solo abren el canal cifrado.
+     */
+    fun llavesDeEquipos(ctx: Context): List<String> {
+        val list = tokens(ctx)
+        return (0 until list.length()).mapNotNull { list.optJSONObject(it)?.optString("k")?.takeIf { k -> k.length == 64 } }
+    }
+
+    // Quien acaba de escanear el QR esta frente a la TV: por un rato puede poner una
+    // contrasena nueva aunque haya olvidado la anterior.
+    private const val FRENTE_MS = 15 * 60_000L
+    private val frente = HashMap<String, Long>()
+    fun marcarFrente(token: String) { synchronized(frente) { frente[tokenId(token)] = System.currentTimeMillis() + FRENTE_MS } }
+    fun enFrente(token: String?): Boolean =
+        token != null && synchronized(frente) { (frente[tokenId(token)] ?: 0L) > System.currentTimeMillis() }
+
     @Synchronized
-    fun newToken(ctx: Context, name: String = "", didh: String = ""): String {
+    fun newToken(ctx: Context, name: String = "", didh: String = "", qr: Boolean = false): String {
         val raw = ByteArray(32).also { rnd.nextBytes(it) }
         val token = b64(raw)
         val list = tokens(ctx)
         val now = System.currentTimeMillis()
-        list.put(JSONObject().put("h", b64(sha256(token))).put("t", now).put("l", now).put("n", Safe.line(name)).put("d", didh))
+        list.put(JSONObject().put("h", b64(sha256(token))).put("t", now).put("l", now).put("n", Safe.line(name)).put("d", didh)
+            .apply { if (qr) put("k", P2PAccess.sha256Hex("calco-equipo:$token")) })
         // Se conservan solo los mas recientes.
         val trimmed = JSONArray()
         for (i in maxOf(0, list.length() - MAX_TOKENS) until list.length()) trimmed.put(list.get(i))
-        sp(ctx).edit().putString("tokens", trimmed.toString()).commit()
+        guardar(ctx, trimmed)
         return token
     }
 
     @Synchronized
     fun tokenOk(ctx: Context, token: String): Boolean {
-        if (!hasAccount(ctx) || token.length < 20) return false
+        if (token.length < 20) return false // sin perfil tambien hay: los del codigo QR
         val h = sha256(token)
         val list = tokens(ctx)
         for (i in 0 until list.length()) {
@@ -252,7 +280,7 @@ object Auth {
             val o = list.optJSONObject(i) ?: continue
             if (o.optString("h").startsWith(id)) removed = true else kept.put(o)
         }
-        if (removed) sp(ctx).edit().putString("tokens", kept.toString()).commit()
+        if (removed) guardar(ctx, kept)
         return removed
     }
 
@@ -265,7 +293,7 @@ object Auth {
             val o = list.optJSONObject(i) ?: continue
             if (o.optString("h") != h) kept.put(o)
         }
-        sp(ctx).edit().putString("tokens", kept.toString()).commit()
+        if (kept.length() != list.length()) guardar(ctx, kept)
     }
 
     // ---------------- Limite de intentos ----------------

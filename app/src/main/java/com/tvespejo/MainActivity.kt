@@ -52,6 +52,9 @@ class MainActivity : Activity() {
     private lateinit var rightTitle: TextView
     private lateinit var autoStart: Switch
     private lateinit var approveNew: Switch
+    private lateinit var intro: View
+    private lateinit var shareCard: View
+    private lateinit var shareText: TextView
     private lateinit var btnInbox: android.widget.Button
     private lateinit var updateCard: LinearLayout
     private lateinit var updateTitle: TextView
@@ -59,7 +62,10 @@ class MainActivity : Activity() {
     private lateinit var btnUpdate: android.widget.Button
     private var justUpdated = false
 
-    private lateinit var qr: ImageView
+    private lateinit var qr: QrSeguro
+    private lateinit var idView: TextView
+    private lateinit var rightScroll: ScrollView
+    private var sinP2pDesde = 0L
     private lateinit var qrHint: TextView
     private lateinit var urlLocal: TextView
     private lateinit var urlRemote: TextView
@@ -169,6 +175,9 @@ class MainActivity : Activity() {
             )
             root.background = if (current) Ui.rounded(this@MainActivity, Ui.CARD_ACTIVE, 20f, Ui.ACCENT, 2f)
                               else Ui.rounded(this@MainActivity, Ui.CARD, 20f)
+            // Lo que ya está listo ocupa menos.
+            val v = Ui.dp(this@MainActivity, if (done) 8f else 14f)
+            root.setPadding(root.paddingLeft, v, root.paddingRight, v)
             titleView.setTextColor(if (done || current) Ui.TEXT else Ui.DIM)
         }
     }
@@ -201,18 +210,22 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(-2, -2))
         left.clipChildren = false
         left.addView(head, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = Ui.dp(this@MainActivity, 4f) })
-        left.addView(Ui.text(this, 15f, Ui.DIM).apply {
+        intro = Ui.text(this, 15f, Ui.DIM).apply {
             text = "Mira y controla esta TV desde tu celular. Sigue los pasos en orden."
-        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = Ui.dp(this@MainActivity, 14f) })
+        }
+        left.addView(intro, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = Ui.dp(this@MainActivity, 14f) })
 
         left.addView(updateRow(), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = Ui.dp(this@MainActivity, 10f) })
+
+        shareCard = shareRow()
+        left.addView(shareCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = Ui.dp(this@MainActivity, 10f) })
 
         step1 = Step(1, "Activar el control",
             "Pulsa el botón, baja casi al final de la lista, entra a «Calco (control remoto)» y actívalo. Calco vuelve automáticamente.")
         btnA11y = Ui.button(this, "Abrir Accesibilidad", primary = true) { explainControl() }
         step1.addAction(btnA11y)
 
-        step2 = Step(2, "Compartir pantalla",
+        step2 = Step(2, "Ver la TV en el celular",
             "Deja la TV lista. La imagen solo se captura mientras la miras desde el celular.", stacked = true)
         btnStart = Ui.button(this, "Iniciar", primary = true) {
             Hub.start(this)
@@ -238,8 +251,8 @@ class MainActivity : Activity() {
         btnProfile = Ui.smallButton(this, "Borrar") { confirmDeleteProfile() }
             .apply { contentDescription = "Borrar perfil" }
 
-        step3 = Step(3, "Usar fuera de casa",
-            "Desde cualquier lugar, sin registros: abre la página de Calco en el celular y escribe el ID de la TV y tu contraseña.",
+        step3 = Step(3, "Entrar sin el código QR",
+            "En casa o fuera, sin registros: abre la página de Calco en el celular y escribe el ID de la TV y tu contraseña.",
             optional = true, stacked = true)
 
         val gap = Ui.dp(this, 10f)
@@ -281,7 +294,7 @@ class MainActivity : Activity() {
         }
         approveNew = Switch(this).apply {
             Ui.styleSwitch(this)
-            text = "Aprobar en la TV los equipos nuevos (aunque sepan la contraseña)"
+            text = "Aprobar en la TV cada equipo nuevo"
             setTextColor(Ui.TEXT)
             textSize = 16f
             isChecked = Approvals.requireNew(this@MainActivity)
@@ -289,7 +302,7 @@ class MainActivity : Activity() {
             val p = Ui.dp(context, 12f); setPadding(p, p, p, p)
             Ui.focusable(this, Color.TRANSPARENT, 14f)
         }
-        left.addView(approveNew, LinearLayout.LayoutParams(-2, -2))
+        left.addView(approveNew, LinearLayout.LayoutParams(-1, -2))
 
         // Si algo no cabe, la columna se desplaza sola al mover el foco.
         val leftScroll = ScrollView(this).apply {
@@ -321,37 +334,42 @@ class MainActivity : Activity() {
         right.addView(rightTitle)
         qrHint = Ui.text(this, 14f, Ui.DIM).apply { gravity = Gravity.CENTER }
         right.addView(qrHint, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 2f) })
-        val qrSize = Ui.dp(this, if (compact) 92f else 112f)
-        qr = ImageView(this).apply {
+        val qrSize = Ui.dp(this, if (compact) 108f else 128f)
+        qr = QrSeguro(this)
+        val qrCaja = android.widget.FrameLayout(this).apply {
             background = Ui.rounded(this@MainActivity, Color.WHITE, 14f)
-            val p = Ui.dp(context, 8f); setPadding(p, p, p, p)
+            val p = Ui.dp(context, 7f); setPadding(p, p, p, p)
+            addView(qr, android.widget.FrameLayout.LayoutParams(-1, -1))
         }
-        // El QR y el PIN van lado a lado: deja sitio para la lista de equipos.
+        // El QR y el ID van lado a lado: deja sitio para la lista de equipos.
         val qrRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        qrRow.addView(qr, LinearLayout.LayoutParams(qrSize, qrSize))
-        val pinCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        pinCol.addView(Ui.text(this, 13f, Ui.DIM).apply { text = "PIN"; letterSpacing = 0.1f })
-        pinView = Ui.text(this, 32f, Ui.TEXT, bold = true).apply {
-            // Una línea sin desplazamiento horizontal: así el tamaño se ajusta solo si no cabe.
-            letterSpacing = 0.1f; maxLines = 1; setHorizontallyScrolling(false)
-            if (Build.VERSION.SDK_INT >= 26) setAutoSizeTextTypeUniformWithConfiguration(16, 32, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+        qrRow.addView(qrCaja, LinearLayout.LayoutParams(qrSize, qrSize))
+        // Una línea sin desplazamiento horizontal: así el tamaño se ajusta solo si no cabe.
+        fun linea(max: Int, min: Int) = Ui.text(this, max.toFloat(), Ui.TEXT, bold = true).apply {
+            maxLines = 1; setHorizontallyScrolling(false)
+            if (Build.VERSION.SDK_INT >= 26) setAutoSizeTextTypeUniformWithConfiguration(min, max, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
         }
-        pinCol.addView(pinView)
-        pinCol.addView(btnPin, LinearLayout.LayoutParams(-2, -2).apply { topMargin = Ui.dp(this@MainActivity, 6f) })
-        qrRow.addView(pinCol, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = Ui.dp(this@MainActivity, 18f) })
+        val idCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        idCol.addView(Ui.text(this, 13f, Ui.DIM).apply { text = if (compact) "ID" else "ID DE ESTA TV"; letterSpacing = 0.1f; maxLines = 1 })
+        idView = linea(26, 9)
+        idCol.addView(idView, LinearLayout.LayoutParams(-1, Ui.dp(this, 36f)))
+        urlRemote = linea(14, 7).apply { typeface = Ui.text(context, 14f, Ui.TEXT).typeface }
+        idCol.addView(urlRemote, LinearLayout.LayoutParams(-1, Ui.dp(this, 22f)))
+        qrRow.addView(idCol, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = Ui.dp(this@MainActivity, 16f) })
         right.addView(qrRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 12f) })
 
-        right.addView(Ui.text(this, 13f, Ui.DIM).apply { text = "EN CASA"; letterSpacing = 0.1f },
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 8f) })
-        urlLocal = Ui.text(this, 18f, Ui.TEXT, bold = true).apply {
-            maxLines = 1; setHorizontallyScrolling(false)
-            if (Build.VERSION.SDK_INT >= 26) setAutoSizeTextTypeUniformWithConfiguration(11, 18, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
-        }
-        right.addView(urlLocal)
-        right.addView(Ui.text(this, 13f, Ui.DIM).apply { text = "FUERA DE CASA"; letterSpacing = 0.1f },
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 8f) })
-        urlRemote = Ui.text(this, 16f, Ui.TEXT)
-        right.addView(urlRemote)
+        // El respaldo, más discreto: esa dirección va sin cifrar.
+        right.addView(Ui.text(this, 13f, Ui.DIM).apply { text = "SIN INTERNET, EN EL MISMO WIFI"; letterSpacing = 0.04f; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 12f) })
+        val pinRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        urlLocal = linea(16, 8)
+        right.addView(urlLocal, LinearLayout.LayoutParams(-1, Ui.dp(this, 24f)))
+        pinView = linea(16, 8)
+        pinRow.addView(pinView, LinearLayout.LayoutParams(0, Ui.dp(this, 24f), 1f))
+        // Con letra grande el botón se corta: menos margen a los lados.
+        if (compact) Ui.dp(this, 8f).let { p -> btnPin.setPadding(p, 0, p, 0) }
+        pinRow.addView(btnPin, LinearLayout.LayoutParams(-2, -2).apply { marginStart = Ui.dp(this@MainActivity, 10f) })
+        right.addView(pinRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 2f) })
         profileView = Ui.text(this, 13f, Ui.DIM).apply {
             letterSpacing = 0.1f; isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.END
         }
@@ -360,7 +378,7 @@ class MainActivity : Activity() {
         profileRow.addView(btnProfile, LinearLayout.LayoutParams(-2, -2).apply { marginStart = Ui.dp(this@MainActivity, 10f) })
         right.addView(profileRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 4f) })
         // El brillo del foco no se recorta dentro de la tarjeta.
-        for (g in listOf(right, qrRow, pinCol)) { g.clipChildren = false; g.clipToPadding = false }
+        for (g in listOf(right, pinRow)) { g.clipChildren = false; g.clipToPadding = false }
         accessList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         right.addView(accessList, LinearLayout.LayoutParams(-1, -2))
 
@@ -371,7 +389,7 @@ class MainActivity : Activity() {
         rightCol.addView(extras, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 14f) })
         root.clipChildren = false
         // Si no cabe (pantalla pequeña o letra grande), la columna se desplaza con el foco.
-        val rightScroll = ScrollView(this).apply {
+        rightScroll = ScrollView(this).apply {
             isVerticalScrollBarEnabled = false
             isFillViewport = true
             clipToPadding = false
@@ -505,6 +523,8 @@ class MainActivity : Activity() {
     override fun onPause() {
         justUpdated = false
         handler.removeCallbacks(refresher)
+        P2PAccess.qrFin()
+        qr.poner(null); qrFor = null
         super.onPause()
     }
 
@@ -557,6 +577,37 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Arriba y a la vista: cómo mostrar en esta TV la pantalla de otro equipo. */
+    private fun shareRow() = LinearLayout(this).apply {
+        val c = this@MainActivity
+        gravity = Gravity.CENTER_VERTICAL
+        background = Ui.rounded(c, Color.parseColor("#17336B"), 20f)
+        setPadding(Ui.dp(c, 18f), Ui.dp(c, 14f), Ui.dp(c, 10f), Ui.dp(c, 14f))
+        addView(ImageView(c).apply {
+            setImageResource(R.drawable.ic_duplicar)
+            background = Ui.rounded(c, Ui.ACCENT, 13f)
+            val p = Ui.dp(c, 9f); setPadding(p, p, p, p)
+        }, LinearLayout.LayoutParams(Ui.dp(c, 44f), Ui.dp(c, 44f)).apply { marginEnd = Ui.dp(c, 14f) })
+        val t = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+        t.addView(Ui.text(c, 20f, Ui.TEXT, bold = true).apply { text = "Muestra tu iPhone, iPad o Mac aquí" })
+        shareText = Ui.text(c, 14f, Color.parseColor("#C9D8F5"))
+        t.addView(shareText, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(c, 2f) })
+        addView(t, LinearLayout.LayoutParams(0, -2, 1f))
+        addView(Switch(c).apply {
+            Ui.styleSwitch(this)
+            contentDescription = "Recibir la pantalla de iPhone, iPad y Mac"
+            isChecked = Iphone.encendido(c)
+            setOnCheckedChangeListener { _, on -> Iphone.encender(c, on); renderShare() }
+            val p = Ui.dp(c, 10f); setPadding(p, p, p, p)
+            Ui.focusable(this, Color.TRANSPARENT, 14f)
+        }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = Ui.dp(c, 10f) })
+    }
+
+    private fun renderShare() {
+        shareText.text = if (Iphone.encendido(this)) "En «Duplicar pantalla» elige «${Iphone.nombre.ifEmpty { "Calco " + Messages.tvName(this) }}».\nWindows, fotos y cámara: en ${Prefs.P2P_PAGE.removePrefix("https://").removeSuffix("/").removeSuffix("/entrar")}"
+            else "Apagado: esta TV no aparece en «Duplicar pantalla»."
+    }
+
     private fun refresh() {
         renderUpdate()
         val unread = Inbox.unread(this)
@@ -582,6 +633,11 @@ class MainActivity : Activity() {
             if (control) "Listo: el control está activo"
             else "Pendiente: activa «Calco (control remoto)» en Accesibilidad")
         Ui.setUsable(btnA11y, !control)
+        // Lo que ya está listo ocupa poco: así todo cabe sin desplazarse.
+        btnA11y.visibility = if (control) View.GONE else View.VISIBLE
+        intro.visibility = if (current == 0) View.GONE else View.VISIBLE
+        shareCard.visibility = if (current == 0) View.VISIBLE else View.GONE
+        renderShare()
 
         step2.render(running, current == 2,
             when {
@@ -590,14 +646,14 @@ class MainActivity : Activity() {
                     "Lista, pero al apagar la TV pedirá permiso otra vez. Pulsa «No preguntar más»"
                 running && !Hub.captureAutoAllowed(this) -> "Acepta en la TV el aviso para compartir la pantalla"
                 CaptureService.capturing && Hub.watching() -> "Alguien está mirando ahora"
-                running -> "Lista: se captura solo cuando miras desde el celular"
+                running -> "Lista: solo se captura mientras la miras"
                 else -> "Detenida"
             })
         Ui.setUsable(btnStart, !running)
         // «Que no pregunte más» ocupa el sitio de «Iniciar» mientras el permiso no sea fijo.
         val needForever = running && !Hub.captureAutoAllowed(this)
         btnForever.visibility = if (needForever) View.VISIBLE else View.GONE
-        btnStart.visibility = if (needForever) View.GONE else View.VISIBLE
+        btnStart.visibility = if (running) View.GONE else View.VISIBLE
         Ui.setUsable(btnForever, !SelfGrant.working)
         Ui.setUsable(btnStop, running)
 
@@ -609,9 +665,9 @@ class MainActivity : Activity() {
         val p2pId = Prefs.formatId(Prefs.p2pId(this))
         step3.render(p2p.state == "online", false,
             when {
-                !running -> "Primero comparte la pantalla (paso 2)"
-                account == null -> "Crea tu perfil desde el celular: su contraseña protege la entrada desde fuera"
-                Auth.p2pKey(this) == null -> "Vuelve a guardar tu perfil desde el celular para activar el ID"
+                !running -> "Primero inicia el paso 2"
+                p2p.state == "online" && account == null -> "Listo. Crea tu perfil desde el celular para entrar también con el ID"
+                account != null && Auth.p2pKey(this) == null -> "Vuelve a guardar tu perfil desde el celular para activar el ID"
                 p2p.state == "online" -> "Listo. ID de esta TV: $p2pId" +
                     (if (p2p.peers > 0) " · conectado ahora" else "")
                 p2p.state == "error" -> p2p.msg ?: "Error"
@@ -619,42 +675,45 @@ class MainActivity : Activity() {
             })
 
         // Panel derecho
-        pinView.text = pin
+        pinView.text = "PIN  $pin"
         profileView.text = if (account != null) "PERFIL «$account»" else "TIENEN ACCESO"
         renderAccess(account != null)
         urlLocal.text = localIp?.let { "http://$it:$PORT" } ?: "Sin red"
         val page = Prefs.P2P_PAGE.removePrefix("https://").removeSuffix("/")
         val ready = p2p.state == "online"
-        urlRemote.text = when {
-            ready -> "ID $p2pId\n$page"
-            account == null -> "ID $p2pId · crea tu perfil desde el celular"
-            else -> "ID $p2pId · conectando…"
-        }
+        idView.text = p2pId
+        urlRemote.text = if (ready) page else if (running) "Conectando…" else page
         urlRemote.setTextColor(if (ready) Ui.TEXT else Ui.DIM)
 
+        // El QR abre la página cifrada con un código de un solo uso. Solo si la TV lleva un
+        // rato sin internet se muestra el de la dirección de casa, que va sin cifrar.
+        if (ready || !running) sinP2pDesde = 0L
+        else if (sinP2pDesde == 0L) sinP2pDesde = android.os.SystemClock.elapsedRealtime()
+        val sinInternet = sinP2pDesde > 0 && android.os.SystemClock.elapsedRealtime() - sinP2pDesde > 15_000
         val qrIp = localIp ?: tsIp
-        if (running && qrIp != null) {
-            rightTitle.text = "Conecta tu celular"
-            val url = "http://$qrIp:$PORT/?pin=$pin"
-            if (url != qrFor) {
-                qr.setImageBitmap(makeQr(url))
-                qrFor = url
-            }
-            qr.alpha = 1f
-            qrHint.text = when (clients) {
-                0 -> "Apunta la cámara del celular al código"
-                1 -> "1 dispositivo conectado"
-                else -> "$clients dispositivos conectados"
-            }
-            qrHint.setTextColor(if (clients > 0) Ui.OK else Ui.DIM)
-        } else {
-            rightTitle.text = "Conecta tu celular"
-            qr.setImageDrawable(null)
-            qrFor = null
-            qr.alpha = 0.25f
-            qrHint.setTextColor(Ui.DIM)
-            qrHint.text = if (!running) "Comparte la pantalla (paso 2) para ver el código" else "Conecta la TV a la red"
+        val mirado = !qr.protegido && StreamServer.current?.hayConPin() == true
+        val url = when {
+            !running || qrIp == null -> null
+            ready -> if (mirado) null else P2PAccess.qrLink(this)
+            sinInternet -> "http://$qrIp:$PORT/?pin=$pin"
+            else -> null
         }
+        rightTitle.text = "Conecta tu celular"
+        if (url != qrFor) {
+            qr.poner(url?.let { makeQr(it) })
+            qrFor = url
+        }
+        qrHint.text = when {
+            !running -> "Inicia el paso 2 para ver el código"
+            qrIp == null -> "Conecta la TV a la red"
+            clients == 1 -> "1 dispositivo conectado"
+            clients > 1 -> "$clients dispositivos conectados"
+            ready && mirado -> "El código se oculta mientras alguien mira la TV con el PIN"
+            ready -> "Apunta la cámara del celular al código"
+            sinInternet -> "Sin internet: este código sirve en el mismo wifi, sin cifrar"
+            else -> "Preparando el código…"
+        }
+        qrHint.setTextColor(if (url != null && clients > 0) Ui.OK else Ui.DIM)
 
         // Llevar el foco al boton del paso que toca (solo si cambio).
         // Nunca se lleva el foco a "Detener": un OK sin querer cortaria la transmision.
@@ -668,6 +727,8 @@ class MainActivity : Activity() {
         if (target != null && target !== lastFocusTarget) {
             target.requestFocus()
             lastFocusTarget = target
+            // Con letra grande no cabe todo: al abrir, lo primero que se ve es el código QR.
+            if (target === btnInbox) handler.postDelayed({ rightScroll.scrollTo(0, 0) }, 400)
         } else if (currentFocus == null || currentFocus?.isEnabled == false) {
             listOf(btnA11y, btnStart, btnInbox, btnStop)
                 .firstOrNull { it.isEnabled }?.requestFocus()
@@ -749,7 +810,7 @@ class MainActivity : Activity() {
         val user = Auth.accountUser(this) ?: return
         AlertDialog.Builder(this)
             .setTitle("¿Borrar el perfil «$user»?")
-            .setMessage("Los celulares que entraban con usuario y contraseña se desconectarán y tendrán que usar el PIN.")
+            .setMessage("Los celulares guardados se desconectarán. Para volver, tendrán que escanear el código QR.")
             .setNegativeButton("Cancelar", null)
             .setPositiveButton("Borrar") { _, _ ->
                 Auth.clearAccount(this)
@@ -762,9 +823,9 @@ class MainActivity : Activity() {
 
 
     private fun makeQr(text: String): Bitmap {
-        val size = 512
-        val m = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size,
-            mapOf(EncodeHintType.MARGIN to 1))
+        // Un punto por cuadrito; QrSeguro lo agranda.
+        val m = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0, mapOf(EncodeHintType.MARGIN to 1))
+        val size = m.width
         val px = IntArray(size * size)
         for (y in 0 until size) for (x in 0 until size) {
             px[y * size + x] = if (m[x, y]) Color.BLACK else Color.WHITE

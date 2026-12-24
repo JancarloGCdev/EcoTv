@@ -44,6 +44,11 @@
   #loginBtn:disabled { opacity:.45; }
   #loginErr { color:var(--bad); min-height:20px; font-size:14px; }
   .legal { display:block; text-align:center; padding:10px; font-size:13px; color:var(--dim); text-decoration:underline; }
+  #segura { display:flex; align-items:center; gap:12px; width:100%; max-width:320px; padding:14px; border-radius:16px; text-align:left; text-decoration:none; color:var(--txt); background:linear-gradient(135deg,#17336b,#12244a); border:1px solid #2f6bff66; }
+  #segura .ic { width:40px; height:40px; flex:none; border-radius:12px; display:grid; place-items:center; background:var(--acc); color:#fff; }
+  #segura b { display:block; font-size:15.5px; } #segura small { display:block; margin-top:3px; font-size:13px; line-height:1.35; color:#c3d0ea; }
+  #seguraO { font-size:13px; color:var(--dim); }
+  #loginErr { max-width:340px; }
   #login .help { font-size:13px; color:var(--dim); max-width:320px; }
   .seg { display:flex; width:100%; max-width:300px; background:var(--card); border-radius:14px; padding:4px; gap:4px; }
   .seg button { flex:1; height:40px; border:0; border-radius:10px; background:transparent; color:var(--dim); font-size:15px; font-weight:600;
@@ -61,6 +66,7 @@
 
   .pw { position:relative; width:100%; max-width:300px; }
   .pw .field { padding-right:52px; }
+  .sheet .pw { max-width:none; }
   .pw .eye { position:absolute; right:2px; top:2px; width:50px; height:50px; border:0; border-radius:12px; background:transparent; color:var(--dim); display:flex; align-items:center; justify-content:center; }
   .pw .eye[aria-pressed=true] { color:var(--acc); }
   .pw .hidden + .eye { display:none; }
@@ -227,9 +233,9 @@
   .vbtns button:disabled { opacity:.35; }
   /* Pantalla completa: la imagen ocupa toda la vista */
   body.full { overflow:hidden; }
-  body.full #screen { position:fixed; inset:0; z-index:50; border:0; border-radius:0; display:flex; overflow:auto; width:auto !important; height:auto !important; }
+  body.full #screen { position:fixed; inset:0 0 var(--ctlB,0px) 0; z-index:50; border:0; border-radius:0; display:flex; overflow:auto; width:auto !important; height:auto !important; }
   body.full #viewbar { position:fixed; z-index:60; top:calc(env(safe-area-inset-top) + 10px); right:calc(env(safe-area-inset-right) + 10px);
-    margin:0; padding:5px; border-radius:14px; background:#000b; opacity:.55; transition:opacity .2s; }
+    margin:0; padding:5px; border-radius:14px; background:#000b; opacity:.7; transition:opacity .35s; }
   body.full #viewbar:hover, body.full #viewbar:focus-within { opacity:1; }
   body.full #viewbar .hint { display:none; }
   #overlay { position:absolute; inset:0; display:flex; flex-direction:column; gap:10px; align-items:center; justify-content:center;
@@ -247,16 +253,139 @@
   .key.pressed, .key:active { background:var(--card2); }
   .key.power svg.i { color:#ff6b6b; }
   .key:disabled { opacity:.35; }
-  #dpad { position:relative; width:min(68vw, 250px); aspect-ratio:1; margin:16px auto; border-radius:50%; background:var(--card);
+  .cruz { position:relative; width:min(68vw, 250px); aspect-ratio:1; margin:16px auto; border-radius:50%; background:var(--card);
     box-shadow:inset 0 0 0 1px var(--line); }
-  #dpad .key { position:absolute; width:33%; height:33%; border-radius:50%; background:transparent; font-size:0; }
-  #dpad .key svg.i { width:30px; height:30px; }
-  #dpad .key.pressed { background:#ffffff14; }
-  #dpad .up { top:2%; left:33.5%; } #dpad .down { bottom:2%; left:33.5%; }
-  #dpad .left { left:2%; top:33.5%; } #dpad .right { right:2%; top:33.5%; }
-  #dpad .ok { left:30%; top:30%; width:40%; height:40%; background:var(--acc); color:#fff; font-size:17px; font-weight:700;
+  .cruz .key { position:absolute; width:33%; height:33%; border-radius:50%; background:transparent; font-size:0; }
+  .cruz .key svg.i { width:30px; height:30px; }
+  .cruz .key.pressed { background:#ffffff14; }
+  .cruz .up { top:2%; left:33.5%; } .cruz .down { bottom:2%; left:33.5%; }
+  .cruz .left { left:2%; top:33.5%; } .cruz .right { right:2%; top:33.5%; }
+  .cruz .ok { left:30%; top:30%; width:40%; height:40%; background:var(--acc); color:#fff; font-size:17px; font-weight:700;
     box-shadow:0 6px 20px #3d8bfd55; }
-  #dpad .ok.pressed { background:#2f74e0; }
+  .cruz .ok.pressed { background:#2f74e0; }
+  /* Control en pantalla completa */
+  #mini { display:none; }
+  /* Escondido no queda nada encima de la imagen; vuelve al deslizar hacia arriba desde abajo o al mover el mouse. */
+  body.full.oculto #mini, body.full.oculto #viewbar { opacity:0; pointer-events:none; }
+  body.full.oculto:not(.lado) #mini { transform:translateY(100%); }
+  body.full.oculto, body.full.oculto #cv { cursor:none; }
+  body.full #mini { position:fixed; z-index:55; left:0; right:0; bottom:0; display:grid; grid-template-columns:minmax(0,92px) auto minmax(0,92px); justify-content:center; align-items:center; gap:0 18px;
+    padding:0 calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 16px) calc(env(safe-area-inset-left) + 14px); --c:184px; background:#000; transition:transform .25s ease-out, opacity .25s; }
+  body.full #toast { z-index:70; bottom:calc(env(safe-area-inset-bottom) + var(--ctlB,0px) + 76px); }
+  #miniCierra { grid-column:1/-1; height:36px; border:0; background:none; color:var(--dim); display:grid; place-items:center; }
+  #mini .lat { display:flex; flex-direction:column; gap:8px; }
+  #mini .lat .key { flex:none; height:54px; }
+  #mini .cruz { width:var(--c); margin:0; }
+  body.full #mini .lat .key { background:#ffffff14; } body.full #mini .lat .key.pressed { background:#ffffff30; }
+  @media (max-width:359px) { body.full #mini { --c:160px; column-gap:12px; } }
+  /* Acostado o en el computador: una fila pequeña y transparente, que se esconde si no se usa. La imagen no se encoge. */
+  body.full.lado #mini { --k:clamp(40px, 5.6vw, 48px); left:50%; right:auto; bottom:calc(env(safe-area-inset-bottom) + 8px); width:max-content; display:flex; align-items:center; gap:3px; padding:4px 6px;
+    border-radius:999px; background:#0b122099; backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); transform:translateX(-50%); transition:opacity .35s; }
+  body.lado #mini .lat, body.lado #mini .cruz { display:flex; flex-direction:row; gap:3px; width:auto; aspect-ratio:auto; background:none; border:0; border-radius:0; box-shadow:none; }
+  body.lado #mini .lat.vol { flex-direction:row-reverse; }
+  body.lado #mini .cruz { order:-1; }
+  body.full.lado #mini .key { position:static; flex:none; width:var(--k); height:var(--k); border-radius:50%; background:none; }
+  body.full.lado #mini .key.pressed { background:#ffffff33; }
+  body.full.lado #mini .key svg.i { width:23px; height:23px; }
+  body.full.lado #mini .ok { background:var(--acc); font-size:14px; box-shadow:none; }
+  body.lado #mini .left { order:1; } body.lado #mini .up { order:2; } body.lado #mini .ok { order:3; } body.lado #mini .down { order:4; } body.lado #mini .right { order:5; }
+  body.lado #mini .lat { padding-left:6px; border-left:1px solid #ffffff26; }
+  body.lado #miniCierra { order:9; width:36px; height:var(--k); color:#cdd8ee; }
+  @media (prefers-reduced-motion:reduce) { body.full #mini { transition:none; } }
+
+  /* Compartir en la TV */
+  #emi { margin:12px 0 16px; border-radius:18px; border:1px solid #2c4170;
+    background:radial-gradient(120% 90% at 100% 0, #1f63ff3d, transparent 62%), linear-gradient(180deg, #17233d, #121b2f); }
+  /* Cerrada ocupa una sola fila: la imagen y el control quedan a la vista. */
+  #emiAbre { width:100%; min-height:54px; padding:8px 14px; border:0; border-radius:18px; background:none; color:var(--txt); display:flex; align-items:center; gap:12px; text-align:left; }
+  #emiAbre > svg.i:first-child { color:#7db2ff; }
+  #emiAbre span { flex:1; min-width:0; }
+  #emiAbre b { display:block; font-size:15.5px; font-weight:600; }
+  #emiAbre small { display:block; margin-top:1px; font-size:12.5px; color:#a9b6cf; }
+  #emi .flecha { transition:transform .2s; color:#a9b6cf; }
+  #emi [aria-expanded=true] .flecha { transform:rotate(180deg); }
+  #emiMenu { padding:6px 14px 12px; }
+  #emiLive { padding:14px; }
+  #emiLive .top button { flex:none; }
+  #emiFin2 { display:none; height:40px; padding:0 14px; border:0; border-radius:12px; background:var(--bad); color:#fff; font-size:14px; font-weight:600; }
+  #dup { display:flex; align-items:center; gap:12px; padding:12px 14px; }
+  #dup div { flex:1; min-width:0; } #dup b { display:block; font-size:15.5px; line-height:1.25; } #dup p { margin:2px 0 0; font-size:13px; color:#a9b6cf; }
+  #dup .ic { width:42px; height:42px; flex:none; border-radius:50%; display:grid; place-items:center; background:var(--ok); color:#fff; }
+  #dup.falta .ic { background:var(--warn); color:#1a1206; }
+  #dup button { height:40px; padding:0 14px; border:0; border-radius:12px; background:var(--bad); color:#fff; font-size:14px; font-weight:600; }
+  #dup.falta button { display:none; }
+  #emi.bien { border-color:var(--ok); box-shadow:0 0 0 3px #2eb67d33; transition:box-shadow .3s, border-color .3s; }
+  #emi.bien #emiLive .ic, #emi.bien #dup .ic { background:var(--ok); animation:bien .45s cubic-bezier(.3,1.6,.5,1); }
+  #emi.bien #emiLive .vivo { background:var(--ok); animation:none; }
+  @keyframes bien { from { transform:scale(.4); } }
+  @media (prefers-reduced-motion:reduce) { #emi.bien .ic { animation:none !important; } }
+  #emiLive.poco { padding:8px 10px 8px 14px; }
+  #emiLive.poco > :not(.top), #emiLive.poco .top p, #emiLive.poco .top .ic { display:none; }
+  #emiLive.poco .top { margin:0; }
+  #emiLive.poco .top b { font-size:15px; }
+  #emiLive.poco #emiFin2 { display:block; }
+  #emiOpts { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:10px; }
+  .emib { padding:16px 6px 14px; border:1px solid #ffffff12; border-radius:18px; background:#ffffff0d; color:var(--txt); display:flex; flex-direction:column; align-items:center; gap:11px;
+    text-align:center; transition:transform .15s, background .15s; }
+  .emib .ic { width:54px; height:54px; flex:none; border-radius:17px; display:grid; place-items:center; background:linear-gradient(145deg, #5b9dff, #1f63ff); box-shadow:0 8px 20px -8px #1f63ffcc, inset 0 1px 0 #ffffff40; }
+  .emib .ic svg.i { width:27px; height:27px; color:#fff; }
+  .emib b { font-size:14px; font-weight:600; line-height:1.2; text-wrap:balance; }
+  .emib:active { transform:scale(.96); background:#ffffff1a; }
+  .emib:focus-visible, #emiLive button:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+  @media (hover:hover) { .emib:hover { background:#ffffff18; } }
+  #emiOpts.una .emib { flex-direction:row; padding:12px; gap:14px; text-align:left; }
+  #emiOpts.una .emib b { font-size:16px; }
+  #emiCasa { display:block; margin-top:14px; font-size:13px; color:#a9b6cf; line-height:1.45; }
+  #emiCasa a { color:#7db2ff; }
+  #emiLive .top { display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+  #emiLive .ic { width:46px; height:46px; flex:none; border-radius:15px; display:grid; place-items:center; background:linear-gradient(145deg, #5b9dff, #1f63ff); }
+  #emiLive .ic svg.i { width:24px; height:24px; color:#fff; }
+  #emiLive .top div { min-width:0; flex:1; }
+  #emi:has(#dup:not(.hidden)) #emiAbre, #emi:has(#dup:not(.hidden)) #emiMenu { display:none; }
+  #emiLive .top b { display:flex; align-items:center; gap:8px; font-size:16px; line-height:1.25; }
+  #emiLive .top p { margin:2px 0 0; font-size:13px; }
+  #emiLive .vivo { width:9px; height:9px; border-radius:50%; background:#ff5d5c; flex:none; animation:emivivo 1.6s ease-out infinite; }
+  @keyframes emivivo { 0% { box-shadow:0 0 0 0 #ff5d5c99; } 80%,100% { box-shadow:0 0 0 9px #ff5d5c00; } }
+  #emiVer { display:block; width:100%; max-height:38vh; object-fit:contain; background:#000; border-radius:16px; margin-bottom:12px; }
+  #emiLive .fila { display:flex; gap:10px; margin-bottom:12px; }
+  #emiLive .fila button { flex:1; height:50px; border:1px solid #ffffff12; border-radius:15px; background:#ffffff12; color:var(--txt); font-size:14px; font-weight:600; display:flex; align-items:center; justify-content:center; gap:8px; }
+  #emiLive .fila button svg.i { width:21px; height:21px; }
+  #emiLive .fila button.on { background:#fff; color:#0b1220; }
+  #emiLive .fila button.on svg.i { color:#0b1220; }
+  #emiLive .fila button:disabled { opacity:.3; }
+  #emiMedB #emiPausa { flex:1.4; background:#fff; color:#0b1220; }
+  #emiPausa svg.i { color:#0b1220; }
+  #emiBarra { display:flex; align-items:center; gap:10px; margin:2px 0 14px; font-size:13px; color:#a9b6cf; font-variant-numeric:tabular-nums; }
+  #emiPos { flex:1; accent-color:#5b9dff; min-width:0; height:26px; }
+  #emiFin { width:100%; height:50px; border:0; border-radius:15px; background:var(--bad); color:#fff; font-size:16px; font-weight:600; }
+  #emiOtros { width:100%; min-height:44px; margin-top:10px; padding:4px; border:0; background:none; color:#a9c8ff; font-size:14px; line-height:1.35; text-align:left; display:flex; align-items:center; gap:10px; }
+  #emiOtros span { flex:1; }
+  #emiOtros svg.i { width:18px; height:18px; flex:none; color:#a9c8ff; }
+  /* Guía para compartir la pantalla de cada equipo */
+  #emiEq { display:flex; gap:4px; padding:4px; margin-bottom:18px; border-radius:14px; background:#ffffff0d; }
+  #emiEq button { flex:1 1 auto; min-height:40px; padding:0 8px; border:0; border-radius:11px; background:none; color:var(--dim); font-size:13.5px; font-weight:600; white-space:nowrap; }
+  #emiEq button[aria-selected=true] { background:#fff; color:#0b1220; }
+  @media (max-width:359px) { #emiEq { gap:0; } #emiEq button { padding:0 5px; font-size:12px; } }
+  .guia svg.dibujo { display:block; width:100%; max-width:330px; height:auto; margin:2px auto 14px; }
+  .guia h3 { font-size:21px; text-align:center; letter-spacing:-.01em; }
+  .guia > .panel > p { text-align:center; margin-bottom:18px; }
+  .pasos { list-style:none; margin:0 0 16px; padding:0; display:grid; gap:10px; }
+  .pasos li { display:flex; align-items:center; gap:14px; padding:13px 14px; border-radius:16px; background:#ffffff0a; line-height:1.35; font-size:15px; }
+  .pasos li > .n { width:30px; height:30px; flex:none; border-radius:50%; background:var(--acc); color:#fff; font-weight:700; font-size:15px; display:grid; place-items:center; }
+  .pasos li > span:not(.n) { flex:1; }
+  .pasos li small { display:block; margin-top:2px; color:var(--dim); font-size:13px; }
+  .pasos li .mini { width:44px; height:44px; flex:none; border-radius:50%; background:#fff; color:#0b1220; display:grid; place-items:center; }
+  .pasos li .mini svg.i { width:25px; height:25px; color:#0b1220; }
+  .guia .nota { margin:0 0 16px; text-align:left; font-size:13px; line-height:1.45; }
+  /* Tableta, computador o celular acostado: los tres pasos caben uno al lado del otro. */
+  @media (min-width:700px) {
+    .guia .panel { width:100%; max-width:860px; margin-left:auto; margin-right:auto; }
+    .guia .pasos { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .guia .pasos li { position:relative; flex-direction:column; align-items:flex-start; gap:10px; padding:16px; }
+    .guia .pasos li .mini { position:absolute; top:11px; right:12px; width:40px; height:40px; }
+    .guia > .panel > p.nota { text-align:center; }
+  }
+  @media (max-height:520px) { .guia svg.dibujo { display:none; } .guia > .panel > p { margin-bottom:12px; } #emiEq { margin-bottom:12px; } }
   .group-label { font-size:11px; letter-spacing:.08em; color:var(--dim); margin:18px 2px 0; text-transform:uppercase; }
   .typing { display:flex; gap:10px; margin-top:8px; }
   #txt, #msgTxt { flex:1; min-width:0; height:52px; border-radius:16px; border:1px solid var(--line); background:var(--card); color:var(--txt);
@@ -296,6 +425,8 @@
   .devopen { width:100%; height:48px; margin:0 0 12px; border-radius:14px; border:1px solid var(--line); background:var(--bg); color:var(--txt);
     display:flex; align-items:center; justify-content:center; gap:8px; font-size:15px; font-weight:600; }
   .sheet .actions .primary { background:var(--acc); color:#fff; }
+  .sheet .actions a { flex:1.6; height:50px; border-radius:14px; display:grid; place-items:center; text-align:center; text-decoration:none; font-size:16px; font-weight:600; line-height:1.15; padding:0 8px; }
+  .sheet .actions a.hidden { display:none; }
   .sheet .actions button:disabled { opacity:.45; }
 </style>
 </head>
@@ -314,6 +445,7 @@
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
     <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></symbol>
     <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4"/><path d="M15 4v5h5"/><path d="M9 20v-5H4"/><path d="M15 20v-5h5"/></symbol>
+    <symbol id="i-mando" viewBox="0 0 24 24"><rect x="7" y="2.500" width="10" height="19" rx="3.500"/><circle cx="12" cy="8.500" r="2.300"/><path d="M10.200 14.500h3.600M10.200 17.500h3.600"/></symbol>
     <symbol id="i-tv" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M8 2.5l4 3.5 4-3.5"/></symbol>
     <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
@@ -336,6 +468,11 @@
     <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></symbol>
     <symbol id="i-hd" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M7 9v6"/><path d="M11 9v6"/><path d="M7 12h4"/><path d="M14.5 9v6h1.5a3 3 0 0 0 0-6z"/></symbol>
     <symbol id="i-sd" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M11 9.5a2 2 0 0 0-2-1H8.5a1.75 1.75 0 0 0 0 3.5h1a1.75 1.75 0 0 1 0 3.5H9a2 2 0 0 1-2-1"/><path d="M14.5 9v6h1.5a3 3 0 0 0 0-6z"/></symbol>
+    <symbol id="i-cast" viewBox="0 0 24 24"><path d="M2.5 8.5V7a2 2 0 0 1 2-2h15a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H14"/><path d="M2.5 19h.01"/><path d="M2.5 15.5A3.5 3.5 0 0 1 6 19"/><path d="M2.5 12a7 7 0 0 1 7 7"/></symbol>
+    <symbol id="i-dup" viewBox="0 0 24 24"><rect x="8" y="3.5" width="13" height="10.5" rx="2.4"/><path d="M5.6 9.2A2.6 2.6 0 0 0 3 11.800V17.500A2.6 2.6 0 0 0 5.600 20.100H13.400A2.6 2.6 0 0 0 16 17.500"/></symbol>
+    <symbol id="i-cam" viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/></symbol>
+    <symbol id="i-foto" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.7"/><path d="M4 18l5.5-5 3.5 3 3-2.5 4.5 4"/></symbol>
+    <symbol id="i-gira" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L3.5 9.5"/><path d="M3.5 4.5v5h5"/><path d="M4 13a8 8 0 0 0 14 4l2.5-2.5"/><path d="M20.5 19.5v-5h-5"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="11" width="15" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></symbol>
     <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v5.5"/><path d="M12 16.5h.01"/></symbol>
     <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-11.9 7.6L3 21l1.9-6.1A8.4 8.4 0 1 1 21 11.5z"/></symbol>
@@ -364,6 +501,10 @@
   <h1 aria-label="Calco"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -26 392 178" aria-hidden="true"><defs><clipPath id="cp"><rect x="292" y="16" width="74" height="37" rx="3"/></clipPath><linearGradient id="cc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f6bff"/><stop offset="1" stop-color="#6fc3ff"/></linearGradient><linearGradient id="cr" x1="0" y1="91" x2="0" y2="151" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="cm" maskUnits="userSpaceOnUse" x="-20" y="91" width="440" height="60"><path d="M-20,91H420V151H-20z" fill="url(#cr)"/></mask></defs><g id="cl"><path d="M63.78,18.59A32,32 0 1,0 63.78,61.41M82,40a32,32 0 1,1 64,0a32,32 0 1,1 -64,0M146,9.2V70.8M178,-22V72M262.78,18.59A32,32 0 1,0 262.78,61.41" fill="none" stroke="#fff" stroke-width="15"/><g clip-path="url(#cp)"><path d="M292,16H366V53H292z" fill="url(#cc)"/><circle cx="342.3" cy="29.3" r="7.4" fill="#fff"/><path d="M290,55V42.64L314.2,33.02L334.92,45.6L346.76,40.42L368,49.3V55z" fill="#0F1A30"/></g><rect x="283" y="7" width="92" height="55" rx="10" fill="none" stroke="#fff" stroke-width="11"/><path d="M310.6,79H347.4" stroke="#fff" stroke-width="10" stroke-linecap="round"/></g><g mask="url(#cm)"><use href="#cl" transform="translate(0 182) scale(1 -1)"/></g></svg></h1>
   <div id="loginState" class="hidden" role="status"><span class="dot"></span><span class="txt"></span></div>
   <div id="loginTvs" class="hidden"><h4>Mis TVs</h4><div id="loginTvList" class="tvs"></div><h4>Agregar otra TV</h4></div>
+  <a id="segura" class="hidden" href="https://calcotv.netlify.app/entrar">
+    <span class="ic"><svg class="i"><use href="#i-lock"/></svg></span>
+    <span><b>Entrar con conexión cifrada</b><small>Recomendado, en casa y fuera. Escanea el código QR de la TV o toca aquí y usa tu contraseña.</small></span></a>
+  <div id="seguraO" class="hidden">o, si no hay internet</div>
   <div class="seg" role="tablist">
     <button id="tabPinBtn" class="on" role="tab"><svg class="i"><use href="#i-hash"/></svg>PIN</button>
     <button id="tabUserBtn" role="tab"><svg class="i"><use href="#i-user"/></svg>Usuario</button>
@@ -379,7 +520,7 @@
     <label class="rem"><input type="checkbox" id="remUser" checked>Mantener la sesión en este equipo</label>
   </form>
   <form id="tabP2P" class="form hidden" onsubmit="return false">
-    <p>Escribe el ID que muestra la TV en «Fuera de casa» y la contraseña de tu perfil.</p>
+    <p>Escribe el ID que muestra la TV y la contraseña de tu perfil.</p>
     <input id="idInput" class="field" inputmode="numeric" maxlength="11" placeholder="ID de la TV" autocomplete="username" autocorrect="off" spellcheck="false">
     <div class="pw"><input id="p2pPassInput" class="field" type="password" placeholder="Contraseña del perfil" autocomplete="current-password"><button type="button" class="eye" aria-label="Ver la contraseña" aria-pressed="false"><svg class="i"><use href="#i-eye"/></svg></button></div>
     <label class="rem"><input type="checkbox" id="remP2P" checked>Recordar contraseña</label>
@@ -439,6 +580,51 @@
     </div>
   </div>
 
+  <!-- En pantalla completa: solo lo principal del control. -->
+  <div id="mini" class="remote" role="group" aria-label="Control">
+    <button type="button" id="miniCierra" aria-label="Ocultar el control" title="Ocultar (C)"><svg class="i"><use href="#i-down"/></svg></button>
+    <div class="lat"><button class="key" data-k="back" data-nav aria-label="Atrás"><svg class="i"><use href="#i-back"/></svg></button><button class="key" data-k="home" data-nav aria-label="Inicio"><svg class="i"><use href="#i-home"/></svg></button><button class="key" data-k="playpause" aria-label="Reproducir o pausar"><svg class="i"><use href="#i-playpause"/></svg></button></div>
+    <div class="cruz">
+      <button class="key up" data-k="up" data-nav data-repeat aria-label="Arriba"><svg class="i"><use href="#i-up"/></svg></button>
+      <button class="key left" data-k="left" data-nav data-repeat aria-label="Izquierda"><svg class="i"><use href="#i-left"/></svg></button>
+      <button class="key ok" data-k="ok" data-nav>OK</button>
+      <button class="key right" data-k="right" data-nav data-repeat aria-label="Derecha"><svg class="i"><use href="#i-right"/></svg></button>
+      <button class="key down" data-k="down" data-nav data-repeat aria-label="Abajo"><svg class="i"><use href="#i-down"/></svg></button>
+    </div>
+    <div class="lat vol"><button class="key" data-k="volup" data-repeat aria-label="Subir volumen"><svg class="i"><use href="#i-volup"/></svg></button><button class="key" data-k="mute" aria-label="Silenciar"><svg class="i"><use href="#i-mute"/></svg></button><button class="key" data-k="voldown" data-repeat aria-label="Bajar volumen"><svg class="i"><use href="#i-voldown"/></svg></button></div>
+  </div>
+
+  <section id="emi" class="hidden" aria-label="Compartir en la TV">
+    <div id="dup" class="hidden"><span class="ic"><svg class="i"><use id="dupIc" href="#i-check"/></svg></span><div><b id="dupTit" role="status"></b><p id="dupSub"></p></div><button type="button" id="dupFin">Dejar</button></div>
+    <button type="button" id="emiAbre" aria-expanded="false" aria-controls="emiMenu"><svg class="i"><use href="#i-cast"/></svg><span><b>Compartir en la TV</b><small>Pantalla, fotos, videos o cámara</small></span><svg class="i flecha"><use href="#i-down"/></svg></button>
+    <div id="emiMenu" class="hidden">
+      <div id="emiOpts">
+        <button id="emiPantalla" class="emib hidden"><span class="ic"><svg class="i"><use href="#i-cast"/></svg></span><b>Mostrar mi pantalla</b></button>
+        <button id="emiGuia" class="emib hidden"><span class="ic"><svg class="i"><use href="#i-dup"/></svg></span><b id="emiGuiaB">Duplicar pantalla</b></button>
+        <button id="emiMedios" class="emib"><span class="ic"><svg class="i"><use href="#i-foto"/></svg></span><b>Fotos<br>y videos</b></button>
+        <button id="emiCamara" class="emib hidden"><span class="ic"><svg class="i"><use href="#i-cam"/></svg></span><b>Cámara<br>en vivo</b></button>
+      </div>
+      <button type="button" id="emiOtros"><span>Comparte desde iPhone, iPad, Mac, Android o Windows</span><svg class="i"><use href="#i-right"/></svg></button>
+      <span id="emiCasa" class="hidden">Para usar la cámara o la pantalla, entra por <a id="emiCasaA" target="_blank" rel="noopener">calcotv.netlify.app</a>. También funciona en casa.</span>
+      <input id="emiArch" type="file" accept="image/*,video/*" multiple class="hidden" tabindex="-1" aria-hidden="true">
+    </div>
+    <div id="emiLive" class="hidden">
+      <div class="top"><span class="ic"><svg class="i"><use id="emiIc" href="#i-cast"/></svg></span><div><b><i class="vivo"></i><span id="emiTit" role="status"></span></b><p id="emiSub"></p></div><button type="button" id="emiFin2">Dejar</button><button type="button" id="emiMin" class="iconbtn" aria-expanded="true" aria-label="Mostrar u ocultar los detalles"><svg class="i flecha"><use href="#i-down"/></svg></button></div>
+      <video id="emiVer" class="hidden" muted playsinline autoplay></video>
+      <div class="fila" id="emiCamB">
+        <button id="emiGira"><svg class="i"><use href="#i-gira"/></svg>Cambiar cámara</button>
+        <button id="emiMic" aria-pressed="false"><svg class="i"><use href="#i-mic"/></svg><span>Con mi voz</span></button>
+      </div>
+      <div id="emiBarra"><span id="emiT">0:00</span><input id="emiPos" type="range" min="0" max="1000" value="0" aria-label="Punto del video"><span id="emiD">0:00</span></div>
+      <div class="fila" id="emiMedB">
+        <button id="emiAnt" aria-label="Anterior"><svg class="i"><use href="#i-left"/></svg></button>
+        <button id="emiPausa" aria-label="Pausar o seguir"><svg class="i"><use href="#i-playpause"/></svg></button>
+        <button id="emiSig" aria-label="Siguiente"><svg class="i"><use href="#i-right"/></svg></button>
+      </div>
+      <button id="emiFin">Dejar de compartir</button>
+    </div>
+  </section>
+
   <div id="remote" class="remote off">
     <div class="row">
       <button class="key power" id="powerBtn" aria-label="Apagar la TV"><svg class="i"><use href="#i-power"/></svg><span>Apagar</span></button>
@@ -447,7 +633,7 @@
       <button class="key" data-k="recents" data-nav><svg class="i"><use href="#i-apps"/></svg>Apps</button>
     </div>
 
-    <div id="dpad">
+    <div id="dpad" class="cruz">
       <button class="key up" data-k="up" data-nav data-repeat aria-label="Arriba"><svg class="i"><use href="#i-up"/></svg></button>
       <button class="key left" data-k="left" data-nav data-repeat aria-label="Izquierda"><svg class="i"><use href="#i-left"/></svg></button>
       <button class="key ok" data-k="ok" data-nav>OK</button>
@@ -498,7 +684,7 @@
     <div id="karaMeter" class="hidden"><i></i></div>
 
     <a id="p2pLink" class="outside hidden" target="_blank" rel="noopener"><svg class="i"><use href="#i-globe"/></svg>
-      <span>Fuera de casa: abre este enlace y agrégalo a tu pantalla de inicio. ID de la TV: <b id="p2pIdTxt"></b></span></a>
+      <span>Conexión cifrada, en casa y fuera: abre este enlace y agrégalo a tu pantalla de inicio. ID de la TV: <b id="p2pIdTxt"></b></span></a>
   </div>
 </section>
 
@@ -511,6 +697,22 @@
       <button id="sheetOk" class="danger">Cerrar sesión</button>
     </div>
     <button id="sheetForget" type="button" class="legal" style="width:100%;border:0;background:transparent">Cerrar sesión y olvidar la contraseña</button>
+  </div>
+</div>
+
+<div id="emiSheet" class="sheet guia hidden">
+  <div class="panel" role="dialog" aria-labelledby="emiGT">
+    <div id="emiEq" role="tablist" aria-label="Tu equipo"></div>
+    <svg class="dibujo" viewBox="0 0 330 132" aria-hidden="true"><defs><linearGradient id="eg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6fa9ff"/><stop offset="1" stop-color="#1f63ff"/></linearGradient></defs>
+      <g id="emiDC"><rect x="31" y="14" width="54" height="106" rx="12" fill="#0b1220" stroke="#5a6c92" stroke-width="3"/><rect x="38" y="22" width="40" height="90" rx="6" fill="url(#eg)"/><circle cx="58" cy="52" r="10" fill="#fff"/><path d="M45 92h26M45 80h26" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".75"/></g>
+      <g id="emiDP" class="hidden"><rect x="8" y="42" width="80" height="54" rx="7" fill="#0b1220" stroke="#5a6c92" stroke-width="3"/><rect x="13" y="47" width="70" height="44" rx="3" fill="url(#eg)"/><circle cx="31" cy="64" r="7" fill="#fff"/><path d="M46 61h28M46 71h28M24 82h50" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".75"/><path d="M2 105h92" stroke="#5a6c92" stroke-width="5" stroke-linecap="round"/></g>
+      <g fill="none" stroke="#6fa9ff" stroke-width="4" stroke-linecap="round"><path d="M100 56a16 16 0 0 1 0 22"><animate attributeName="opacity" values=".2;1;.2" dur="1.8s" repeatCount="indefinite"/></path><path d="M110 47a29 29 0 0 1 0 40"><animate attributeName="opacity" values=".2;1;.2" dur="1.8s" begin=".25s" repeatCount="indefinite"/></path><path d="M120 38a42 42 0 0 1 0 58"><animate attributeName="opacity" values=".2;1;.2" dur="1.8s" begin=".5s" repeatCount="indefinite"/></path></g>
+      <rect x="146" y="16" width="162" height="94" rx="9" fill="#0b1220" stroke="#5a6c92" stroke-width="3"/><g id="emiTC"><rect x="207" y="22" width="40" height="82" rx="4" fill="url(#eg)"/><circle cx="227" cy="48" r="9" fill="#fff"/><path d="M215 84h24M215 73h24" stroke="#fff" stroke-width="4.500" stroke-linecap="round" opacity=".75"/></g><g id="emiTP" class="hidden"><rect x="153" y="23" width="148" height="80" rx="4" fill="url(#eg)"/><circle cx="184" cy="54" r="12" fill="#fff"/><path d="M210 48h62M210 64h62M172 84h100" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".75"/></g><path d="M196 122h62" stroke="#5a6c92" stroke-width="4" stroke-linecap="round"/></svg>
+    <h3 id="emiGT"></h3>
+    <p id="emiGD"></p>
+    <ol class="pasos" id="emiGL"></ol>
+    <p class="nota" id="emiGN"></p>
+    <div class="actions"><button type="button" id="emiGOk" class="primary">Entendido</button></div>
   </div>
 </div>
 
@@ -582,8 +784,8 @@
 <div id="profSheet" class="sheet hidden">
   <form class="panel" onsubmit="return false">
     <h3 id="profTitle">Crear perfil</h3>
-    <p id="profDesc">Con un perfil entras con usuario y contraseña, aunque la TV cambie el PIN. Este equipo quedará recordado.</p>
-    <div class="form">
+    <p id="profDesc">Con un perfil puedes entrar desde cualquier equipo con el ID de la TV y tu contraseña.</p>
+    <div id="profForm" class="form">
       <input id="profUser" class="field" placeholder="Usuario" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="32">
       <div class="pw"><input id="profOld" class="field hidden" type="password" placeholder="Contraseña actual" autocomplete="current-password"><button type="button" class="eye" aria-label="Ver la contraseña" aria-pressed="false"><svg class="i"><use href="#i-eye"/></svg></button></div>
       <div class="pw"><input id="profPass" class="field" type="password" placeholder="Contraseña nueva (mínimo 8)" autocomplete="new-password"><button type="button" class="eye" aria-label="Ver la contraseña" aria-pressed="false"><svg class="i"><use href="#i-eye"/></svg></button></div>
@@ -595,6 +797,7 @@
     <div class="actions">
       <button type="button" id="profCancel">Cancelar</button>
       <button type="button" id="profOk" class="primary" disabled>Guardar</button>
+      <a id="profSegura" class="primary hidden" href="https://calcotv.netlify.app/entrar">Abrir la página cifrada</a>
     </div>
   </form>
 </div>
@@ -636,6 +839,14 @@
   }
   let pin = localStorage.getItem('pin') || '';
   let token = sessionStorage.getItem('token') || localStorage.getItem('token') || '';      // celular recordado por el perfil
+  // La dirección de casa (http) va sin cifrar: ahí solo se usa el PIN, nunca la contraseña ni la
+  // sesión guardada, que servirían para entrar desde cualquier lugar.
+  const CASA = !isSecureContext;
+  let avisoCasa = '';
+  if (CASA) {
+    if (token && !pin) avisoCasa = 'Ahora, en esta dirección, solo se entra con el PIN. Para entrar con tu perfil usa la página cifrada.';
+    token = ''; ['token', 'user'].forEach((k) => { localStorage.removeItem(k); sessionStorage.removeItem(k); });
+  }
   let savedUser = localStorage.getItem('user') || '';
   let authKind = '', accountUser = null;
   const hasWebCodecs = 'VideoDecoder' in window && 'EncodedVideoChunk' in window;
@@ -644,6 +855,10 @@
   const bigScreen = matchMedia('(pointer: fine)').matches && Math.max(screen.width, screen.height) * devicePixelRatio >= 1600;
   // Lo que de verdad manda la TV (puede ser ligera si otro equipo la pidio).
   let realMode = '', realHd = false, warnedShared = false;
+  // Compartir en la TV: si la TV sabe, si hay enlace para usarlo de lejos, cámaras y lo que está en curso.
+  let emiAbierta = false; try { emiAbierta = !!localStorage.getItem('emiAbierta'); } catch (_) {}
+  let dup = null;
+  let emiIphone = '', emiPuede = false, emiCasa = false, emiCams = 0, emi = null;
   let ws = null, decoder = null, waitingKey = true, gotFrame = false, retryTimer = null;
   let audioOn = localStorage.getItem('audio') === '1';
   let actx = null, audioRate = 24000, nextT = 0;
@@ -663,8 +878,8 @@
   // P2P: la página está publicada fuera de la TV (Netlify o GitHub Pages) y llega con WebRTC.
   const P2P = /\.(github\.io|netlify\.app)$/.test(location.hostname) || qs.has('p2p');
   const viaInternet = location.hostname.endsWith('.ts.net') || P2P;
-  const remoteKind = P2P ? 'internet (directo)' : viaInternet ? 'internet'
-    : /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(location.hostname) ? 'Tailscale' : 'red de casa';
+  let remoteKind = P2P ? 'internet (directo)' : viaInternet ? 'internet'
+    : /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(location.hostname) ? 'Tailscale' : 'red de casa (sin cifrar)';
 
   // ==================== Acceso con ID (P2P) ====================
   // La TV y el celular se encuentran en un servidor MQTT público y luego se
@@ -702,7 +917,7 @@
       let r;
       try { r = await apiFetch('/login-wait?id=' + encodeURIComponent(j.pending) + '&key=' + encodeURIComponent(j.key), { cache: 'no-store' }); }
       catch (e) { continue; }
-      if (r.status === 202) { show('Contraseña correcta. Esperando que te acepten en la TV… ' + Math.max(0, Math.round((end - Date.now()) / 1000)) + ' s'); continue; }
+      if (r.status === 202) { show((qrK ? '' : 'Contraseña correcta. ') + 'Esperando que te acepten en la TV… ' + Math.max(0, Math.round((end - Date.now()) / 1000)) + ' s'); continue; }
       if (r.ok) return r.json();
       throw new P2PError(await r.text(), 'denied');
     }
@@ -712,8 +927,8 @@
   const hp = new URLSearchParams(location.hash.slice(1));
   let p2pId = ((P2P && hp.get('id')) || localStorage.getItem('p2pId') || '').replace(/\D/g, '');
   // Si quitaron esa TV a propósito, el ícono no la vuelve a poner (su QR, que trae clave, sí).
-  if (p2pId && !hp.get('k') && p2pId === localStorage.getItem('p2pNo')) p2pId = '';
-  let p2pStore = {};
+  if (p2pId && !hp.get('k') && !hp.get('q') && p2pId === localStorage.getItem('p2pNo')) p2pId = '';
+  let p2pStore = {}, codigoQr = '', qrK = '';
   // Sin «Recordar contraseña» (tmp), la contraseña y la sesión duran hasta cerrar la página.
   function loadStore() { p2pStore = tvStore(p2pId); }
   function saveStore() { if (p2pId) { const key = 'p2p:' + p2pId;
@@ -740,7 +955,8 @@
   function tvStore(id) { try { return JSON.parse(sessionStorage.getItem('p2p:' + id) || localStorage.getItem('p2p:' + id) || '{}'); } catch (e) { return {}; } }
   if (P2P) {
     loadStore();
-    if (hp.get('k')) { p2pStore.k = hp.get('k'); saveStore(); }   // clave de la TV desde su propio QR/enlace
+    if (hp.get('k')) { p2pStore.k = hp.get('k'); saveStore(); }   // clave de la TV desde su propio enlace
+    if (p2pId.length === 9 && /^[\w-]{22}$/.test(hp.get('q') || '')) codigoQr = hp.get('q');   // recién escaneado: sirve una vez
     if (hp.get('id')) history.replaceState(null, '', location.pathname + location.search);
     if (p2pId.length === 9) { if (!tvList().some((t) => t.id === p2pId)) rememberTv(p2pId); keepTv(); }
     pin = ''; token = p2pStore.token || ''; savedUser = p2pStore.user || '';
@@ -809,12 +1025,6 @@
       if (ask) mq.publish(ask, '1');
     });
   }
-  // La clave publica de la TV: retenida en el servidor, o la TV la manda al pedirla.
-  async function fetchKey(mq, topic) {
-    const m = await waitMsg(mq, topic + '/key', 6000, topic + '/q');
-    try { return m && JSON.parse(m).k; } catch (e) { return null; }
-  }
-
   // ¿La TV está? true = contestó y está encendida; 'off' = apagada (lo dice ella, o
   // lo dejó anotado al apagarse); 'lost' = no contesta y no se sabe por qué.
   function tvHere(mq, topic, ms) {
@@ -849,33 +1059,62 @@
     webrtc: ['La TV no pudo preparar la conexión. Inténtalo de nuevo.', 'net'],
   };
 
-  // Una llamada completa: oferta cifrada -> respuesta cifrada -> canal "api" abierto.
-  async function p2pDial(mq, topic, tvKey) {
-    const pc = new RTCPeerConnection({ iceServers: [{ urls: STUN }] });
-    try {
-      const api = pc.createDataChannel('api');
-      await pc.setLocalDescription(await pc.createOffer());
-      await new Promise((res) => {
-        if (pc.iceGatheringState === 'complete') return res();
-        const t = setTimeout(res, 3000);
-        pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); } });
+  // La oferta se prepara mientras se busca la TV. No se espera a tener todas las direcciones: con la
+  // de internet (o a los 3 s) basta, y en casa sirve la del wifi.
+  function p2pOferta() {
+    const pc = new RTCPeerConnection({ iceServers: [{ urls: STUN }] }), api = pc.createDataChannel('api');
+    const lista = new Promise((res, rej) => {
+      const t = setTimeout(res, 3000), ya = (ms) => { clearTimeout(t); setTimeout(res, ms); };
+      pc.addEventListener('icecandidate', (e) => { if (!e.candidate) ya(0); else if (e.candidate.type === 'srflx') ya(100); });
+      pc.createOffer().then((o) => pc.setLocalDescription(o)).catch(rej);
+    });
+    lista.catch(() => {});
+    return { pc, api, lista };
+  }
+
+  // Busca la TV en todos los servidores de encuentro a la vez; sirve el primero donde conteste.
+  function encontrarTv(topic, mqs) {
+    const vivos = []; let abiertos = 0, quedan = BROKERS.length, apagada = false;
+    return new Promise((ok, no) => {
+      const nada = () => no(apagada ? new P2PError('La TV está apagada. Enciéndela con su control.', 'off')
+        : !abiertos ? new P2PError('No hay conexión con el servidor de encuentro. Revisa el internet del celular.', 'net')
+        : p2pStore.k ? new P2PError('La TV no responde. Revisa que esté encendida, conectada a internet y con el paso 2 activo.', 'timeout')
+        : new P2PError('No se encontró ninguna TV con ese ID. Revisa el número y que la TV esté encendida y con internet.', 'noid'));
+      const acaba = () => { if (--quedan === 0) nada(); };
+      BROKERS.forEach(async (url) => {
+        let mq;
+        try { mq = await mqttOpen(url); } catch (e) { console.warn('broker', url, e); acaba(); return; }
+        if (mqs.fin) { mq.close(); return; }
+        mqs.push(mq); abiertos++;
+        const t = setTimeout(acaba, 6000);
+        mq.on(topic + '/key', (m, guardado) => {
+          let o; try { o = JSON.parse(m); } catch (e) { return; }
+          if (guardado) { if (o.on === false && !apagada) { apagada = true; setTimeout(nada, 2000); } return; } // lo dejó anotado al apagarse
+          if (vivos.some((v) => v.mq === mq)) return;
+          clearTimeout(t); vivos.push({ mq, k: o.k });
+          if (o.on === false) { apagada = true; nada(); } else ok(vivos);
+        });
+        mq.subscribe(topic + '/key'); mq.publish(topic + '/q', '1');
       });
+    });
+  }
+
+  // Una llamada completa: oferta cifrada -> respuesta cifrada -> canal "api" abierto.
+  async function p2pDial(mq, topic, tvKey, { pc, api, lista }) {
+      await lista;
       const sid = hex(rnd(8));
       const eph = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
       const ephRaw = new Uint8Array(await crypto.subtle.exportKey('raw', eph.publicKey));
       const tvPub = await crypto.subtle.importKey('raw', unb64u(tvKey), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
       const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: tvPub }, eph.privateKey, 256));
-      const key = await crypto.subtle.importKey('raw', await sha256(cat(shared, unhex(p2pStore.K), ephRaw)), 'AES-GCM', false, ['encrypt', 'decrypt']);
+      const key = await crypto.subtle.importKey('raw', await sha256(cat(shared, unhex(qrK || p2pStore.K), ephRaw)), 'AES-GCM', false, ['encrypt', 'decrypt']);
       const iv = rnd(12);
       const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key,
         te.encode(JSON.stringify({ sdp: pc.localDescription.sdp, ts: Date.now(), s: sid }))));
-      const reply = waitMsg(mq, topic + '/' + sid, 15000);
-      // A la vez se pregunta si está: si la TV está apagada se sabe enseguida, sin esperar 15 s.
-      const here = tvHere(mq, topic, 6000);
+      const reply = waitMsg(mq, topic + '/' + sid, 12000);
       mq.publish(topic + '/tv', JSON.stringify({ v: 1, s: sid, e: b64u(ephRaw), n: b64u(iv), c: b64u(ct) }));
-      const raw = await Promise.race([reply, here.then((st) => st === true ? reply : st)]);
-      if (raw === 'off') throw new P2PError('La TV está apagada. Enciéndela con su control.', 'off');
-      if (!raw || raw === 'lost') throw new P2PError('La TV no responde. Revisa que esté encendida, conectada a internet y con el paso 2 activo.', 'timeout');
+      const raw = await reply;
+      if (!raw) throw new P2PError('La TV no responde. Revisa que esté encendida, conectada a internet y con el paso 2 activo.', 'timeout');
       const env = JSON.parse(raw);
       if (env.err) { const e = P2P_ERR[env.err] || ['La TV rechazó la conexión.', 'net']; throw new P2PError(e[0], e[1]); }
       const plain = JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64u(env.n) }, key, unb64u(env.c))));
@@ -887,7 +1126,6 @@
         api.onopen = () => { clearTimeout(t); res(); };
       });
       return { pc, api };
-    } catch (e) { try { pc.close(); } catch (_) {} throw e; }
   }
 
   async function p2pOpen() {
@@ -895,44 +1133,30 @@
     p2pClose();
     const my = p2pTry;
     const stale = () => { if (my !== p2pTry) throw new P2PError('Cancelado.', 'gone'); };
-    if (!p2pId || !p2pStore.K) throw new P2PError('Escribe el ID de la TV y tu contraseña.', 'auth');
+    if (!p2pId || !(qrK || p2pStore.K)) throw new P2PError('Escribe el ID de la TV y tu contraseña.', 'auth');
     const topic = await topicFor(p2pId);
-    // Se prueba cada servidor de encuentro: si uno falla o no ve la TV, el siguiente.
-    let link = null, last = null, reached = 0;
-    for (const url of BROKERS) {
-      let mq;
+    const mqs = [];
+    let of = p2pOferta(), link = null;
+    try {
+      const vivos = await encontrarTv(topic, mqs);
       stale();
-      try { mq = await mqttOpen(url); } catch (e) { console.warn('broker', url, e); continue; }
-      reached++;
-      try {
-        const fromStore = !!p2pStore.k;
-        if (!p2pStore.k) {
-          const k = await fetchKey(mq, topic);
-          if (!k) throw new P2PError('No se encontró ninguna TV con ese ID. Revisa el número y que la TV esté encendida y con internet.', 'noid');
-          p2pStore.k = k; saveStore();
-        }
+      for (let i = 0; !link; i++) {
+        const { mq, k } = vivos[i];
         try {
-          link = await p2pDial(mq, topic, p2pStore.k);
+          try { link = await p2pDial(mq, topic, p2pStore.k || k, of); } catch (e) {
+            // Si la TV cambió de clave (se reinstaló), se intenta una vez más con la nueva.
+            if (e.code !== 'auth' || !p2pStore.k || !k || k === p2pStore.k) throw e;
+            link = await p2pDial(mq, topic, k, of); p2pStore.k = k; saveStore();
+          }
+          if (!p2pStore.k) { p2pStore.k = k; saveStore(); }
         } catch (e) {
-          // Si la TV cambio de clave (se reinstalo), se pide la nueva y se intenta una vez mas.
-          if (!(e.code === 'auth' && fromStore)) throw e;
-          const k = await fetchKey(mq, topic);
-          if (!k || k === p2pStore.k) throw e;
-          p2pStore.k = k; saveStore();
-          link = await p2pDial(mq, topic, k);
+          // Una respuesta de la TV (contraseña, bloqueo…) es definitiva; si no llegó, se prueba el otro servidor.
+          if (e.code !== 'timeout' || !vivos[i + 1]) throw e;
+          of.pc.close(); of = p2pOferta();
         }
-      } catch (e) {
-        last = e;
-        // Una respuesta de la TV (contraseña, bloqueo...) es definitiva; lo demas se reintenta en otro servidor.
-        if (!['noid', 'timeout'].includes(e.code)) { mq.close(); throw e; }
-      } finally { mq.close(); }
-      if (link) break;
-    }
-    if (my !== p2pTry) { if (link) { try { link.pc.close(); } catch (e) {} } stale(); }
-    if (!link) {
-      if (!reached) throw new P2PError('No hay conexión con el servidor de encuentro. Revisa el internet del celular.', 'net');
-      throw last;
-    }
+      }
+      stale();
+    } catch (e) { try { of.pc.close(); } catch (_) {} throw e; } finally { mqs.fin = true; mqs.forEach((mq) => mq.close()); }
     const c = { ...link, pending: new Map(), seq: 0, sockets: new Set() };
     c.api.onmessage = (e) => {
       try { const r = JSON.parse(e.data); const f = c.pending.get(r.i); if (f) { c.pending.delete(r.i); f.resolve(r); } } catch (_) {}
@@ -979,7 +1203,7 @@
 
   // WebSocket de la página: en P2P es un canal "ws?<consulta>"; los mensajes
   // grandes llegan en trozos ([0] entero, [1] sigue, [2] último).
-  function openSocket(query, dcOpts) {
+  function openSocket(query, dcOpts, canal = 'ws?') {
     if (!P2P) {
       const proto = location.protocol === 'https:' ? 'wss' : 'ws';
       return new WebSocket(`${proto}://${location.host}/ws?${query}`);
@@ -989,7 +1213,7 @@
     let closed = false, parts = [];
     w._fin = () => { if (closed) return; closed = true; w.readyState = 3; if (c) c.sockets.delete(w); if (w.onclose) w.onclose(); };
     if (!c) { setTimeout(w._fin, 0); w.send = () => {}; w.close = () => {}; return w; }
-    const dc = c.pc.createDataChannel('ws?' + query, dcOpts || {});
+    const dc = c.pc.createDataChannel(canal + query, dcOpts || {});
     dc.binaryType = 'arraybuffer';
     c.sockets.add(w);
     w.send = (x) => { if (dc.readyState === 'open') dc.send(x); };
@@ -1008,14 +1232,35 @@
     return w;
   }
 
-  async function p2pGetToken(show = (t) => setOverlay(t)) {
-    const r = await apiFetch('/p2p-token', { method: 'POST', body: JSON.stringify({ did: DID, dev: devName }) });
+  // Entrar con el código QR de la TV, sin escribir nada. El secreto del código solo está en la
+  // pantalla y aquí (lo que va tras «#» no llega a ningún servidor), y sirve una vez. A cambio la
+  // TV da una sesión propia para este equipo, y de ella sale la llave con la que volverá a entrar.
+  async function entrarQr() {
+    const q = codigoQr; codigoQr = '';
+    const antes = { ...p2pStore };
+    enterShow('Conectando con la TV…', true);
+    try {
+      qrK = hex(await sha256(te.encode('calco-qr:' + q)));
+      await p2pOpen();
+      await p2pGetToken((t) => enterSay(t), antes.token);
+      p2pStore.K = hex(await sha256(te.encode('calco-equipo:' + token))); p2pStore.eq = 1; delete p2pStore.tmp; saveStore();
+      qrK = ''; loggedOut = false; connect();
+    } catch (e) {
+      console.warn(e);
+      qrK = ''; p2pClose();
+      // Si este equipo ya podía entrar, entra como siempre aunque el código no haya servido.
+      if (antes.token && antes.K && (!(e instanceof P2PError) || e.code === 'auth')) { token = antes.token; connect(); return; }
+      showLogin(e.code === 'auth' ? 'Ese código ya se usó o venció. Escanea el que se ve ahora en la TV.' : e instanceof P2PError ? e.message : 'No se pudo conectar con la TV. Inténtalo de nuevo.');
+    }
+  }
+  async function p2pGetToken(show = (t) => setOverlay(t), old) {
+    const r = await apiFetch('/p2p-token', { method: 'POST', body: JSON.stringify({ did: DID, dev: devName, old }) });
     if (r.status === 429) throw new P2PError(await r.text(), 'denied');
     if (!r.ok) throw new P2PError(await r.text(), 'auth');
     let j = await r.json();
     if (r.status === 202) j = await awaitApproval(j, show);
-    token = j.token; savedUser = j.user;
-    p2pStore.token = j.token; p2pStore.user = j.user; saveStore();
+    token = j.token; savedUser = j.user || '';
+    p2pStore.token = j.token; p2pStore.user = savedUser; saveStore();
   }
 
   // En casa: enlace a la página para entrar desde fuera con el ID de esta TV.
@@ -1026,6 +1271,7 @@
       a.href = i.p2p.link;
       $('p2pIdTxt').textContent = fmtId(i.p2p.id);
       a.classList.remove('hidden');
+      $('emiCasaA').href = $('profSegura').href = i.p2p.link; emiCasa = true; emiUi();
     }).catch(() => {});
   }
 
@@ -1096,9 +1342,9 @@
     $('tabUser').classList.toggle('hidden', t !== 'user');
     $('tabP2P').classList.toggle('hidden', t !== 'p2p');
     $('loginHelp').textContent = t === 'pin'
-      ? 'También puedes escanear con la cámara del celular el código QR que muestra la TV.'
+      ? (CASA ? 'Esta dirección solo funciona en el wifi de la TV y no va cifrada. Úsala solo en una red de confianza.' : 'También puedes escanear con la cámara del celular el código QR que muestra la TV.')
       : t === 'p2p'
-      ? '¿Aún no tienes perfil? Créalo en casa: abre Calco en la misma red de la TV, entra con el PIN y toca el botón de persona.'
+      ? '¿Primera vez? Abre Calco en la TV y escanea su código QR con la cámara del celular: entras sin escribir nada.'
       : '¿Aún no tienes perfil? Entra una vez con el PIN y créalo con el botón de persona, arriba a la derecha.';
     $('loginErr').textContent = '';
     validateLogin();
@@ -1138,13 +1384,30 @@
       setTimeout(renderTvs, 0);
       return;
     }
+    if (CASA) { // sin cifrar: solo el PIN, y a la vista la entrada segura
+      setTab('pin'); $('loginErr').textContent = msg || avisoCasa; avisoCasa = '';
+      $('tabPinBtn').parentElement.classList.add('hidden');
+      $('segura').classList.remove('hidden'); $('seguraO').classList.remove('hidden');
+      fetch('/info', { cache: 'no-store' }).then((r) => r.json()).then((i) => { if (i.p2p && i.p2p.link) $('segura').href = i.p2p.link; }).catch(() => {});
+      return;
+    }
     fetch('/info', { cache: 'no-store' }).then((r) => r.json()).then((i) => {
       if (i.remote && !i.account) {
         $('loginHelp').textContent = 'Todavía no hay un perfil. Créalo en casa: entra con el PIN de la TV y toca el botón de persona.';
       } else if (!savedUser && i.account && $('pinInput').value === '') setTab('user');
     }).catch(() => {});
   }
+  // Al entrar, la página empieza arriba: ni el navegador ni el teclado la dejan a la mitad.
+  try { history.scrollRestoration = 'manual'; } catch (_) {}
+  let movio = false;
+  for (const ev of ['touchstart', 'wheel', 'keydown', 'mousedown']) addEventListener(ev, () => { movio = true; }, { passive: true });
+  function arriba() {
+    movio = false;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    for (const ms of [0, 60, 400, 1200, 2400]) setTimeout(() => { if (!movio) scrollTo(0, 0); }, ms);
+  }
   function showApp() {
+    if ($('app').classList.contains('hidden')) arriba();
     $('login').classList.add('hidden');
     $('away').classList.add('hidden');
     $('loginTvs').classList.add('hidden');
@@ -1186,7 +1449,7 @@
         const id = $('idInput').value.replace(/\D/g, '');
         if (id !== p2pId) { p2pClose(); p2pId = id; loadStore(); }
         p2pStore.K = await deriveK(id, $('p2pPassInput').value);
-        delete p2pStore.token; token = '';
+        delete p2pStore.token; delete p2pStore.eq; token = '';
         if ($('remP2P').checked) delete p2pStore.tmp; else p2pStore.tmp = 1;
         saveStore();
         btn.textContent = 'Buscando la TV…';
@@ -1236,7 +1499,7 @@
       // Cambió el perfil desde aquí: la clave de acceso por ID sale de la contraseña nueva.
       p2pStore.token = t; p2pStore.user = user; saveStore();
       const np = $('profPass').value;
-      if (np) deriveK(p2pId, np).then((K) => { p2pStore.K = K; saveStore(); });
+      if (np) deriveK(p2pId, np).then((K) => { p2pStore.K = K; delete p2pStore.eq; saveStore(); });
       return;
     }
     (homeTmp ? sessionStorage : localStorage).setItem('token', t);
@@ -1272,7 +1535,8 @@
     setStatus('Conectado por ' + remoteKind + who + (hasControl ? '' : ' · solo ver'), hasControl ? 'ok' : 'warn');
   }
   function updateRemote() {
-    $('remote').classList.toggle('off', !connected);
+    $('remote').classList.toggle('off', !connected); $('mini').classList.toggle('off', !connected);
+    emiUi();
     document.querySelectorAll('[data-nav]').forEach((b) => { b.disabled = !hasControl; });
   }
   function updateQuality() {
@@ -1294,11 +1558,11 @@
 
   // ---------- Cerrar sesión ----------
   $('logoutBtn').addEventListener('click', () => {
-    const kept = P2P && p2pStore.K && !p2pStore.tmp;
+    const kept = P2P && p2pStore.K && !p2pStore.eq && !p2pStore.tmp;
     $('sheetForget').classList.toggle('hidden', !kept);
     $('logoutDesc').textContent = kept
       ? 'Tu contraseña queda recordada en este equipo: para volver, toca «Conectar» en Mis TVs.'
-      : P2P ? 'Para volver tendrás que escribir la contraseña de tu perfil.'
+      : P2P ? (p2pStore.eq ? 'Para volver, escanea el código QR de la TV o escribe la contraseña de tu perfil.' : 'Para volver tendrás que escribir la contraseña de tu perfil.')
       : authKind === 'token'
       ? 'Este equipo dejará de estar recordado. Para volver, entra con tu usuario y contraseña.'
       : 'Se desconectará de la TV y tendrás que escribir el PIN otra vez.';
@@ -1308,13 +1572,14 @@
   $('sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') $('sheet').classList.add('hidden'); });
   $('sheetOk').addEventListener('click', () => {
     $('sheet').classList.add('hidden');
-    logout('Sesión cerrada.', !p2pStore.tmp);
+    logout('Sesión cerrada.', !p2pStore.tmp && !p2pStore.eq);
   });
   $('sheetForget').addEventListener('click', () => {
     $('sheet').classList.add('hidden');
     logout('Sesión cerrada. Este equipo ya no recuerda la contraseña.');
   });
   function logout(msg, keepPass) {
+    emiParar();
     loggedOut = true;
     clearTimeout(retryTimer);
     // Al salir a proposito, la TV olvida este equipo.
@@ -1430,22 +1695,473 @@
   $('micBtn').addEventListener('lostpointercapture', () => { if (rec) stopVoice(false); });
   $('micBtn').addEventListener('contextmenu', (e) => e.preventDefault());
 
+  // ---------- Compartir en la TV: pantalla, cámara, fotos y videos ----------
+  // Cada equipo muestra solo lo que de verdad puede hacer:
+  //  - Pantalla: computadores. Ningún navegador de celular lo permite; ahí se
+  //    explica cómo hacerlo con lo que el celular ya trae.
+  //  - Cámara: si hay cámara y la página es segura (calcotv.netlify.app).
+  //  - Fotos y videos: siempre.
+  // Los permisos se piden solo al tocar el botón, y nada se guarda en la TV.
+  const esPad = /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+  const movil = isIOS || isAndroid || esPad;
+  const enVivoOk = P2P && isSecureContext && !!window.RTCPeerConnection && !!navigator.mediaDevices;
+  const emiPuedePantalla = enVivoOk && !movil && !!navigator.mediaDevices.getDisplayMedia;
+  const emiPuedeCamara = () => enVivoOk && !!navigator.mediaDevices.getUserMedia && emiCams > 0;
+  const EMI_LLENO = 1 << 20;
+
+  // Que se note que funcionó: visto bueno verde aquí, y el aviso grande en la TV.
+  let bienT = 0;
+  function emiBien(txt) {
+    $('emi').classList.remove('bien'); void $('emi').offsetWidth; $('emi').classList.add('bien');
+    clearTimeout(bienT); bienT = setTimeout(() => { $('emi').classList.remove('bien'); emiUi(); }, 4000);
+    toast(txt, true);
+    try { navigator.vibrate && navigator.vibrate(60); } catch (_) {}
+    emiUi();
+  }
+  // «Duplicar pantalla» de un iPhone, iPad o Mac: lo cuenta la TV.
+  function onDup(m) {
+    const antes = dup; dup = m.on ? m : null;
+    $('dup').classList.toggle('hidden', !dup); $('dup').classList.toggle('falta', !!dup && !!m.pregunta);
+    if (dup) {
+      $('dupIc').setAttribute('href', m.pregunta ? '#i-alert' : '#i-check');
+      $('dupTit').textContent = m.pregunta ? 'Falta un paso: elige «Permitir» en la TV' : `«${m.quien}» se ve en la TV`;
+      $('dupSub').textContent = m.pregunta ? `«${m.quien}» quiere mostrar su pantalla.` : 'Pantalla compartida con éxito.';
+      if (!m.pregunta && (!antes || antes.pregunta) && !m.ya) emiBien('Listo: la pantalla ya se ve en la TV.');
+    } else $('emi').classList.remove('bien');
+    if (!dup && antes && !antes.pregunta) toast('Se dejó de compartir la pantalla.', true);
+    emiUi();
+  }
+  $('dupFin').addEventListener('click', () => send({ t: 'duplica', op: 'quitar' }));
+
+  function emiUi() {
+    $('emi').classList.toggle('hidden', !(emiPuede && connected) && !emi && !dup);
+    const cam = emiPuedeCamara();
+    $('emiPantalla').classList.toggle('hidden', !emiPuedePantalla);
+    $('emiCamara').classList.toggle('hidden', !cam);
+    $('emiGuia').classList.toggle('hidden', !movil);
+    $('emiGuiaB').textContent = isAndroid ? 'Transmitir pantalla' : 'Duplicar pantalla';
+    $('emiOpts').classList.toggle('una', [...$('emiOpts').children].filter((b) => !b.classList.contains('hidden')).length === 1);
+    $('emiCasa').classList.toggle('hidden', P2P || !emiCasa);
+    $('emiMenu').classList.toggle('hidden', !!emi || !emiAbierta);
+    $('emiLive').classList.toggle('hidden', !emi);
+    $('emiAbre').classList.toggle('hidden', !!emi);
+    $('emiAbre').setAttribute('aria-expanded', String(emiAbierta));
+    if (!emi) return;
+    const e = emi, m = e.modo === 'medios', video = m && e.tipo === 'video', varios = m && e.lista.length > 1;
+    $('emiTit').textContent = !e.listo ? 'Abriendo en la TV…' : m && !e.visto ? 'Cargando en la TV…'
+      : e.modo === 'pantalla' ? 'Tu pantalla está en la TV'
+      : e.modo === 'camara' ? 'Tu cámara está en la TV'
+      : (e.tipo === 'video' ? 'Video en la TV' : 'Foto en la TV') + (varios ? ` · ${e.i + 1} de ${e.lista.length}` : '');
+    $('emiSub').textContent = e.modo === 'pantalla' ? (e.stream && e.stream.getAudioTracks().length ? 'Con sonido. ' : 'Sin sonido. ') + 'Todos en la sala ven lo que abras: cuidado con lo privado.'
+      : e.modo === 'camara' ? (e.mic ? 'Te ven y te oyen en la sala.' : 'Te ven, pero no te oyen.') + (movil ? ' Al salir de Calco, la cámara se apaga.' : '')
+      : video ? 'Se manda desde este equipo mientras se ve: deja Calco abierto.' : 'No se guarda en la TV.';
+    $('emiIc').setAttribute('href', $('emi').classList.contains('bien') ? '#i-check' : e.modo === 'pantalla' ? '#i-cast' : e.modo === 'camara' ? '#i-cam' : '#i-foto');
+    $('emiVer').classList.toggle('hidden', e.modo !== 'camara');
+    $('emiVer').style.transform = e.modo === 'camara' && e.frente ? 'scaleX(-1)' : '';
+    $('emiCamB').classList.toggle('hidden', e.modo !== 'camara');
+    $('emiGira').classList.toggle('hidden', emiCams < 2);
+    $('emiMic').classList.toggle('on', !!e.mic); $('emiMic').setAttribute('aria-pressed', String(!!e.mic));
+    $('emiBarra').classList.toggle('hidden', !video);
+    $('emiMedB').classList.toggle('hidden', !video && !varios);
+    $('emiPausa').classList.toggle('hidden', !video);
+    $('emiAnt').classList.toggle('hidden', !varios); $('emiSig').classList.toggle('hidden', !varios);
+    $('emiAnt').disabled = m && e.i === 0; $('emiSig').disabled = m && e.i >= e.lista.length - 1;
+  }
+
+  // Cuántas cámaras hay: se sabe sin pedir permiso.
+  async function emiContar() {
+    try { emiCams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput').length; } catch (e) { emiCams = 0; }
+    emiUi();
+  }
+  if (enVivoOk) {
+    emiContar();
+    try { navigator.mediaDevices.addEventListener('devicechange', emiContar); } catch (e) {}
+  }
+
+  function emiError(e, que) {
+    const n = e && e.name;
+    if (n === 'NotAllowedError' || n === 'SecurityError') {
+      if (que === 'pantalla') return /system/i.test(e.message || '') ? 'El computador no le da permiso al navegador para grabar la pantalla. Actívalo en los ajustes de privacidad del sistema.' : '';
+      return isIOS ? 'No hay permiso para la cámara. Toca «aA» en la barra de direcciones → Ajustes del sitio web → Cámara → Permitir, y vuelve a intentarlo.'
+        : 'No hay permiso para la cámara. Toca el ícono a la izquierda de la dirección → Permisos → Cámara → Permitir, y vuelve a intentarlo.';
+    }
+    if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'No se encontró una cámara en este equipo.';
+    if (n === 'NotReadableError' || n === 'AbortError') return 'La cámara está ocupada (¿una videollamada?). Ciérrala y vuelve a intentarlo.';
+    return e instanceof P2PError ? e.message : que === 'pantalla' ? 'No se pudo compartir la pantalla en este navegador.' : 'No se pudo usar la cámara en este navegador.';
+  }
+
+  // Abre el canal con la TV y espera a que abra su ventana.
+  function emiAbrir(e) {
+    return new Promise((ok, mal) => {
+      const s = e.s = openSocket(`${cred()}&role=emitir&dev=${encodeURIComponent(devName)}&did=${DID}${P2P ? '&via=id' : ''}`, null, e.modo === 'medios' ? 'ws?' : 'emitir?');
+      s.binaryType = 'arraybuffer';
+      const t = setTimeout(() => mal(new P2PError('La TV no contestó. Inténtalo de nuevo.', 'net')), 12000);
+      let dicho = false;
+      const saludo = setInterval(() => { if (s.readyState === 1 && !dicho) { dicho = true; clearInterval(saludo); emiDecir({ t: 'inicio', modo: e.modo }, e); } }, 20);
+      s.onmessage = (x) => {
+        if (typeof x.data !== 'string') return;
+        let m; try { m = JSON.parse(x.data); } catch (_) { return; }
+        if (m.t === 'listo') { clearTimeout(t); ok(); }
+        else if (m.t === 'fin') { clearTimeout(t); mal(new P2PError(m.msg || 'La TV terminó.', 'net')); if (emi === e) emiParar(m.msg); }
+        else if (emi === e) emiMsg(e, m);
+      };
+      s.onclose = () => {
+        clearTimeout(t); clearInterval(saludo);
+        mal(new P2PError('Se cortó la conexión con la TV.', 'net'));
+        if (emi === e) emiParar('Se cortó la conexión con la TV.');
+      };
+    });
+  }
+  function emiDecir(o, e = emi) { try { if (e && e.s && e.s.readyState === 1) e.s.send(JSON.stringify(o)); } catch (_) {} }
+
+  function emiMsg(e, m) {
+    if (m.t === 'respuesta') { if (e.resp) e.resp(m.sdp); }
+    else if (m.t === 'ruta') { if (e.rutas) e.rutas.push(m.c); else if (e.pc) e.pc.addIceCandidate(m.c).catch(() => {}); }
+    else if (m.t === 'leer') { if (m.id === e.id) { e.pide.push(m.b); emiMandar(e); } }
+    else if (m.t === 'olvida') { if (m.id === e.id) e.pide.length = 0; }
+    else if (m.t === 'otro') {
+      if (e.i + m.d >= 0 && e.i + m.d < e.lista.length) emiPoner(e, e.i + m.d);
+      else if (m.fin) emiParar();
+    } else if (m.t === 'estado') {
+      e.dur = m.dur; e.pausa = m.pausa;
+      $('emiD').textContent = reloj(m.dur);
+      if (!e.tocando) { $('emiT').textContent = reloj(m.pos); $('emiPos').value = m.dur > 0 ? Math.round(m.pos / m.dur * 1000) : 0; }
+    } else if (m.t === 'error') toast(m.msg);
+    if (m.t === 'visto' || (m.t === 'estado' && e.tipo === 'video')) emiVisto(e, m);
+  }
+  // La TV confirma que ya se ve; se celebra una sola vez.
+  function emiVisto(e, m) {
+    if (e.visto || (m.id && e.id && m.id !== e.id)) return;
+    e.visto = true;
+    if (e.alVer) e.alVer();
+    if (e.celebrado) { emiUi(); return; }
+    e.celebrado = e.listo = true;
+    emiBien(e.modo === 'pantalla' ? 'Listo: tu pantalla ya se ve en la TV.' : e.modo === 'camara' ? 'Listo: tu cámara ya se ve en la TV.' : e.tipo === 'video' ? 'Listo: tu video ya se ve en la TV.' : 'Listo: tu foto ya se ve en la TV.');
+  }
+  const reloj = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+  // La pantalla del equipo no se apaga mientras comparte.
+  async function emiDespierto(e) {
+    try { const w = await navigator.wakeLock.request('screen'); if (emi === e) e.luz = w; else w.release(); } catch (_) {}
+  }
+  // Con el sonido de la TV en este equipo y el micrófono abierto habría eco.
+  function emiSinEco(e) {
+    if (audioOn) { e.oia = true; setAudio(false); send({ t: 'audio', on: false }); }
+  }
+
+  function emiParar(msg, bien) {
+    const e = emi; if (!e) return;
+    emi = null; $('emi').classList.remove('bien');
+    if (e.s) { const s = e.s; emiDecir({ t: 'fin' }, e); setTimeout(() => { try { s.close(); } catch (_) {} }, 150); }
+    for (const t of [...(e.stream ? e.stream.getTracks() : []), ...(e.mic ? [e.mic] : [])]) t.stop();
+    if (e.pc) try { e.pc.close(); } catch (_) {}
+    if (e.luz) e.luz.release().catch(() => {});
+    if (e.mic) audioSessionFor(false);
+    if (e.oia && ws && ensureAudioCtx()) { setAudio(true); send({ t: 'audio', on: true }); }
+    $('emiVer').srcObject = null;
+    emiPoco(false); emiUi();
+    if (msg) toast(msg, bien);
+  }
+
+  // ----- En vivo -----
+  const emiCamPide = (frente) => ({ facingMode: frente ? 'user' : 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } });
+
+  async function emiVivo(modo) {
+    if (emi) return;
+    if (kara || recBusy) { toast(kara ? 'Detén el karaoke antes de compartir.' : 'Termina el mensaje de voz antes de compartir.'); return; }
+    const e = { modo, frente: true };
+    try {
+      e.stream = modo === 'pantalla'
+        ? await navigator.mediaDevices.getDisplayMedia({ video: { width: { max: 1920 }, height: { max: 1080 }, frameRate: { ideal: 60, max: 60 } },
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, systemAudio: 'include', surfaceSwitching: 'include', selfBrowserSurface: 'exclude' })
+        : await navigator.mediaDevices.getUserMedia({ video: emiCamPide(true) });
+    } catch (x) { const t = emiError(x, modo); if (t) toast(t); return; }
+    if (emi || !connected) { e.stream.getTracks().forEach((t) => t.stop()); return; }
+    emi = e;
+    const v = e.stream.getVideoTracks()[0], a = e.stream.getAudioTracks()[0];
+    // «Dejar de compartir» del propio navegador, o la cámara desconectada.
+    v.addEventListener('ended', () => { if (emi === e && e.stream.getVideoTracks()[0] === v) emiParar(); });
+    if (modo === 'camara') { $('emiVer').srcObject = e.stream; emiContar(); }
+    if (a) emiSinEco(e);
+    emiUi();
+    try {
+      await emiAbrir(e);
+      if (emi !== e) return;
+      await emiConectar(e, v, a);
+      if (emi !== e) return;
+      if (!e.visto) await new Promise((ok) => { e.alVer = ok; setTimeout(ok, 8000); });
+      if (emi !== e) return;
+      e.listo = true; emiUi(); emiDespierto(e);
+    } catch (x) { if (emi === e) emiParar(x instanceof P2PError ? x.message : 'No se pudo compartir en la TV. Inténtalo de nuevo.'); }
+  }
+
+  async function emiConectar(e, v, a) {
+    const pc = e.pc = new RTCPeerConnection({ iceServers: [{ urls: STUN }] });
+    // Cada lado cuenta sus rutas apenas las descubre, sin esperar a tenerlas todas.
+    e.rutas = [];
+    pc.addEventListener('icecandidate', (ev) => { if (ev.candidate) emiDecir({ t: 'ruta', c: ev.candidate.toJSON() }, e); });
+    try { v.contentHint = 'motion'; } catch (_) {}
+    const tv = pc.addTransceiver(v, { direction: 'sendonly', streams: [e.stream], sendEncodings: [{ maxBitrate: e.modo === 'pantalla' ? 10e6 : 6e6 }] });
+    e.audio = pc.addTransceiver(a || 'audio', { direction: 'sendonly' }).sender;
+    e.video = tv.sender;
+    // H.264 primero: es el que mejor maneja la TV.
+    try {
+      const c = RTCRtpSender.getCapabilities('video').codecs, h = c.filter((x) => /h264/i.test(x.mimeType) && /packetization-mode=1/.test(x.sdpFmtpLine || ''));
+      const r = c.filter((x) => /vp8/i.test(x.mimeType));
+      if (tv.setCodecPreferences && h.length + r.length) tv.setCodecPreferences([...h, ...r]);
+    } catch (_) {}
+    const oferta = await pc.createOffer();
+    const sdp = await new Promise((ok, mal) => {
+      e.resp = ok; setTimeout(() => mal(new P2PError('La TV no contestó. Inténtalo de nuevo.', 'net')), 10000);
+      emiDecir({ t: 'oferta', sdp: oferta.sdp }, e);
+      pc.setLocalDescription(oferta).catch(mal);
+    });
+    // Nivel 4.2 (hasta 1080p a 60) y arranque con buena calidad, en vez de empezar borroso.
+    await pc.setRemoteDescription({ type: 'answer', sdp: sdp
+      .replace(/(profile-level-id=[0-9a-fA-F]{4})[0-9a-fA-F]{2}([^\r\n]*)/g, '$12a$2;x-google-start-bitrate=3000')
+      .replace(/(a=fmtp:111 [^\r\n]*)/g, e.modo === 'pantalla' ? '$1;stereo=1;maxaveragebitrate=160000' : '$1') });
+    const rutas = e.rutas; e.rutas = null;
+    for (const c of rutas) pc.addIceCandidate(c).catch(() => {});
+    await new Promise((ok, mal) => {
+      const t = setTimeout(() => mal(new P2PError('No se pudo mandar el video a la TV. Puede que esta red lo bloquee; prueba con otra.', 'ice')), 15000);
+      const ver = () => {
+        const st = pc.connectionState;
+        if (st === 'connected') { clearTimeout(t); ok(); }
+        else if (st === 'failed') { clearTimeout(t); mal(new P2PError('Se perdió la conexión con la TV.', 'net')); if (emi === e && e.listo) emiParar('Se perdió la conexión con la TV.'); }
+      };
+      pc.addEventListener('connectionstatechange', ver); ver();
+    });
+  }
+
+  $('emiPantalla').addEventListener('click', () => emiVivo('pantalla'));
+  $('emiCamara').addEventListener('click', () => emiVivo('camara'));
+  $('emiFin').addEventListener('click', () => emiParar());
+  $('emiGira').addEventListener('click', async () => {
+    const e = emi; if (!e || !e.video || e.girando) return;
+    e.girando = true;
+    const vieja = e.stream.getVideoTracks()[0];
+    try {
+      vieja.stop(); // el iPhone no abre dos cámaras a la vez
+      let s;
+      try { s = await navigator.mediaDevices.getUserMedia({ video: emiCamPide(!e.frente) }); e.frente = !e.frente; }
+      catch (x) { s = await navigator.mediaDevices.getUserMedia({ video: emiCamPide(e.frente) }); toast('No se pudo cambiar de cámara.'); }
+      const v = s.getVideoTracks()[0];
+      if (emi !== e) { v.stop(); return; }
+      v.contentHint = 'motion';
+      v.addEventListener('ended', () => { if (emi === e && e.stream.getVideoTracks()[0] === v) emiParar(); });
+      e.stream = s; $('emiVer').srcObject = s;
+      await e.video.replaceTrack(v);
+      emiUi();
+    } catch (x) { if (emi === e) emiParar(emiError(x, 'camara')); }
+    finally { e.girando = false; }
+  });
+  $('emiMic').addEventListener('click', async () => {
+    const e = emi; if (!e || !e.audio || e.abriendo) return;
+    if (e.mic) { e.mic.stop(); e.mic = null; e.audio.replaceTrack(null).catch(() => {}); audioSessionFor(false); emiUi(); return; }
+    e.abriendo = true;
+    try {
+      audioSessionFor(true);
+      const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      const t = s.getAudioTracks()[0];
+      if (emi !== e) { t.stop(); audioSessionFor(false); return; }
+      emiSinEco(e);
+      await e.audio.replaceTrack(t);
+      e.mic = t; emiUi();
+      toast('Tu voz sale por la TV. Si estás en la misma sala puede oírse un pitido.', true);
+    } catch (x) { audioSessionFor(false); toast(micError(x)); }
+    finally { e.abriendo = false; }
+  });
+  // En el celular, salir de Calco apaga la cámara: nadie transmite sin darse cuenta.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (movil && emi && emi.modo === 'camara') emiParar('La cámara se apagó al salir de Calco.'); }
+    else if (emi && emi.listo) emiDespierto(emi);
+  });
+
+  // ----- Fotos y videos -----
+  const esVideo = (f) => /^video\//.test(f.type) || (!f.type && /\.(mp4|mov|m4v|webm|mkv|3gp)$/i.test(f.name));
+
+  // La foto se achica al tamaño de la TV. Al volver a dibujarla pierde los datos
+  // ocultos (como el lugar donde se tomó), que no tienen por qué salir de aquí.
+  async function emiFoto(f) {
+    const url = URL.createObjectURL(f);
+    try {
+      const im = new Image(); im.src = url; await im.decode();
+      const k = Math.min(1, 1920 / im.naturalWidth, 1080 / im.naturalHeight);
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+      const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
+      g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height);
+      return await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92));
+    } finally { URL.revokeObjectURL(url); }
+  }
+
+  $('emiMedios').addEventListener('click', () => { if (!emi) { $('emiArch').value = ''; $('emiArch').click(); } });
+  $('emiArch').addEventListener('change', async () => {
+    const lista = [...$('emiArch').files].filter((f) => esVideo(f) || /^image\//.test(f.type) || /\.(heic|heif)$/i.test(f.name));
+    if (!lista.length || emi) return;
+    if (!connected) { toast('Se perdió la conexión con la TV. Espera un momento y vuelve a elegirlas.'); return; }
+    const e = emi = { modo: 'medios', lista, i: 0, id: 0, pide: [], tipo: esVideo(lista[0]) ? 'video' : 'foto' };
+    emiUi();
+    try {
+      await emiAbrir(e);
+      if (emi !== e) return;
+      e.listo = true; emiDespierto(e);
+      await emiPoner(e, 0);
+    } catch (x) { if (emi === e) emiParar(x instanceof P2PError ? x.message : 'No se pudo mandar a la TV. Inténtalo de nuevo.'); }
+  });
+
+  let emiId = Math.floor(Math.random() * 1e6);
+  async function emiPoner(e, i) {
+    const f = e.lista[i], tipo = esVideo(f) ? 'video' : 'foto', turno = e.turno = (e.turno || 0) + 1;
+    let b = f;
+    if (tipo === 'foto') { try { b = await emiFoto(f); } catch (x) { b = null; } }
+    if (emi !== e || turno !== e.turno) return;
+    e.i = i; e.tipo = tipo; e.visto = false; e.pide.length = 0; e.blob = b; e.id = ++emiId;
+    $('emiPos').value = 0; $('emiT').textContent = $('emiD').textContent = '0:00';
+    emiUi();
+    if (!b || !b.size) { toast('Este equipo no puede abrir esa foto.'); if (e.lista.length === 1) emiParar(); return; }
+    emiDecir({ t: 'medio', id: e.id, tipo, tam: b.size, i, n: e.lista.length }, e);
+  }
+
+  // La TV pide bloques de 256 KB; se mandan de a poco para no llenar la conexión.
+  async function emiMandar(e) {
+    if (e.mandando) return;
+    e.mandando = true;
+    try {
+      while (emi === e && e.pide.length) {
+        const b = e.pide.shift(), id = e.id, de = b * 262144;
+        const d = new Uint8Array(await e.blob.slice(de, de + 262144).arrayBuffer());
+        for (let i = 0; i < d.length && emi === e && e.id === id; i += 15000) {
+          while (emi === e && e.s.bufferedAmount > EMI_LLENO) await new Promise((r) => setTimeout(r, 4));
+          const p = d.subarray(i, i + 15000), m = new Uint8Array(12 + p.length), v = new DataView(m.buffer);
+          v.setInt32(0, id); v.setInt32(4, b); v.setInt32(8, i); m.set(p, 12);
+          if (emi !== e || e.s.readyState !== 1) return;
+          e.s.send(m);
+        }
+      }
+    } catch (x) { if (emi === e) emiParar('No se pudo leer el archivo. Vuelve a elegirlo.'); }
+    finally { e.mandando = false; }
+    if (emi === e && e.pide.length) emiMandar(e);
+  }
+  $('emiAnt').addEventListener('click', () => { if (emi && emi.i > 0) emiPoner(emi, emi.i - 1); });
+  $('emiSig').addEventListener('click', () => { if (emi && emi.i < emi.lista.length - 1) emiPoner(emi, emi.i + 1); });
+  $('emiPausa').addEventListener('click', () => emiDecir({ t: 'mando', a: 'cambia' }));
+  $('emiPos').addEventListener('input', () => { if (!emi) return; emi.tocando = true; $('emiT').textContent = reloj($('emiPos').value / 1000 * (emi.dur || 0)); });
+  $('emiPos').addEventListener('change', () => { if (!emi) return; emi.tocando = false; emiDecir({ t: 'mando', a: 'ir', ms: Math.round($('emiPos').value / 1000 * (emi.dur || 0)) }); });
+
+  // ----- La pantalla del celular: lo que ya trae el sistema -----
+  // Guía: cada equipo comparte su pantalla de una forma distinta. Abre en la del que la mira.
+  const EQUIPOS = [['iphone', 'iPhone y iPad'], ['android', 'Android'], ['mac', 'Mac'], ['windows', 'Windows']];
+  const miEquipo = isAndroid ? 'android' : isIOS || esPad ? 'iphone' : /Macintosh/.test(navigator.userAgent) ? 'mac' : 'windows';
+  function emiGuia(cual) {
+    const yo = tvList().find((t) => t.id === p2pId), tv = (yo ? tvLabel(yo) : localStorage.getItem('tvName')) || '';
+    const elige = emiIphone ? [`Elige «${emiIphone}»`, 'La primera vez, la TV te pide permiso.'] : [tv ? `Elige «${tv}»` : 'Elige tu TV', 'La TV debe ser compatible con AirPlay.'];
+    const suya = [tv ? `Elige «${tv}»` : 'Elige tu TV', 'O el nombre que tenga tu TV en la lista.'];
+    // título, subtítulo, pasos [texto, detalle, icono], nota
+    const g = {
+      iphone: ['Tu iPhone o iPad en la TV', 'En el mismo wifi que la TV', [['Abre el Centro de control', 'Desliza desde la esquina de arriba a la derecha.'], ['Toca «Duplicar pantalla»', 'Es este ícono.', 'dup'], elige],
+        'Fuera de casa no se puede duplicar: usa Fotos y videos o la Cámara en vivo.'],
+      android: ['Tu Android en la TV', 'En el mismo wifi que la TV', [['Baja los ajustes rápidos', 'Desliza dos veces desde arriba.'], ['Toca «Transmitir»', 'En Samsung se llama «Smart View».', 'cast'], suya],
+        'Algunos Android no traen esta función. Fotos, videos y cámara funcionan en todos, también fuera de casa.'],
+      mac: ['Tu Mac en la TV', 'En el mismo wifi que la TV', [['Abre el Centro de control', 'Arriba a la derecha, en la barra de menús.'], ['Haz clic en «Duplicar pantalla»', 'Es este ícono.', 'dup'], elige],
+        '¿Fuera de casa? Abre calcotv.netlify.app en la Mac, entra y haz clic en «Mostrar mi pantalla».'],
+      windows: ['Tu Windows en la TV', 'En casa o fuera, sin instalar nada', [['Abre Chrome o Edge', 'Entra a calcotv.netlify.app con el ID de la TV y tu contraseña.'], ['Haz clic en «Mostrar mi pantalla»', 'Está en «Compartir en la TV».', 'cast'], ['Elige qué mostrar', 'La pantalla, una ventana o una pestaña. Activa el audio si lo quieres.']],
+        'También sirve en Linux y Chromebook.'],
+    }[cual];
+    $('emiGT').textContent = g[0]; $('emiGD').textContent = g[1]; $('emiGN').textContent = g[3];
+    $('emiGL').replaceChildren(...g[2].map(([t, d, ic], i) => {
+      const l = document.createElement('li'), n = document.createElement('span'), x = document.createElement('span'), b = document.createElement('b'), s = document.createElement('small');
+      n.className = 'n'; n.textContent = i + 1; b.textContent = t; s.textContent = d; x.append(b, s); l.append(n, x);
+      if (ic) { const m = document.createElement('i'); m.className = 'mini'; m.innerHTML = `<svg class="i"><use href="#i-${ic}"/></svg>`; l.append(m); }
+      return l;
+    }));
+    // El dibujo cambia de celular a computador.
+    const pc = cual === 'mac' || cual === 'windows';
+    for (const x of ['emiDC', 'emiTC']) $(x).classList.toggle('hidden', pc);
+    for (const x of ['emiDP', 'emiTP']) $(x).classList.toggle('hidden', !pc);
+    for (const b of $('emiEq').children) { const si = b.dataset.e === cual; b.setAttribute('aria-selected', String(si)); b.tabIndex = si ? 0 : -1; }
+    $('emiSheet').classList.remove('hidden');
+  }
+  for (const [e, n] of EQUIPOS) {
+    const b = document.createElement('button'); b.type = 'button'; b.role = 'tab'; b.dataset.e = e; b.textContent = n;
+    b.setAttribute('role', 'tab'); b.addEventListener('click', () => emiGuia(e)); $('emiEq').append(b);
+  }
+  $('emiEq').addEventListener('keydown', (ev) => {
+    const d = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
+    const l = [...$('emiEq').children], b = l[(l.indexOf(document.activeElement) + d + l.length) % l.length]; b.click(); b.focus();
+  });
+  $('emiGuia').addEventListener('click', () => emiGuia(miEquipo));
+  $('emiOtros').addEventListener('click', () => emiGuia(miEquipo));
+  // Cerrada al principio; se queda como la dejes.
+  $('emiAbre').addEventListener('click', () => {
+    emiAbierta = !emiAbierta;
+    try { localStorage.setItem('emiAbierta', emiAbierta ? '1' : ''); } catch (_) {}
+    emiUi();
+  });
+  const emiPoco = (si) => { $('emiLive').classList.toggle('poco', si); $('emiMin').setAttribute('aria-expanded', String(!si)); };
+  $('emiMin').addEventListener('click', () => emiPoco(!$('emiLive').classList.contains('poco')));
+  $('emiFin2').addEventListener('click', () => $('emiFin').click());
+  $('emiGOk').addEventListener('click', () => $('emiSheet').classList.add('hidden'));
+  $('emiSheet').addEventListener('click', (e) => { if (e.target.id === 'emiSheet') $('emiSheet').classList.add('hidden'); });
+
   // ---------- Karaoke: el micrófono suena en vivo por los parlantes de la TV ----------
   // Voz mono a 24 kHz en trozos de 20 ms; cada paquete lleva copia de los dos
   // anteriores, por si la red pierde alguno. Sin cancelación de eco ni supresión
-  // de ruido (dañan el canto): el soplo y el viento se quitan con filtros.
+  // de ruido (dañan el canto): el soplo se quita con un filtro que distingue la voz
+  // (tiene nota) del aire (no la tiene), sin agregar retraso.
   const KARA_RATE = 24000, KARA_CHUNK = 480;
   const KARA_WORKLET = `class K extends AudioWorkletProcessor {
-    constructor() { super(); this.r = sampleRate / ${KARA_RATE}; this.pos = 0; this.last = 0; this.buf = new Int16Array(${KARA_CHUNK}); this.n = 0; this.peak = 0; this.env = 0; this.g = 1; }
+    constructor() {
+      super();
+      this.r = sampleRate / ${KARA_RATE}; this.pos = 0; this.last = 0; this.buf = new Int16Array(${KARA_CHUNK}); this.n = 0; this.peak = 0; this.env = 0; this.g = 1;
+      this.dn = Math.round(sampleRate / 8000); this.fa = sampleRate / this.dn; this.h = new Float32Array(512); this.hn = 0; this.q1 = this.q2 = 0; this.dc = 0; this.ac = 0; this.pre = 0;
+      this.sal = Math.round(this.fa * 0.005); this.win = Math.round(this.fa * 0.036); this.lmin = Math.floor(this.fa / 1000); this.lmax = Math.ceil(this.fa / 75);
+      this.l1 = this.l2 = this.a1 = this.a2 = this.b1 = this.b2 = 0; this.hz = 120; this.hzq = 120; this.gv = 1; this.gvq = 1; this.voz = 0; this.eh = 0; this.et = 1e-9; this.hl = 0; this.kc();
+    }
+    kc() { const t = Math.tan(Math.PI * this.hz / sampleRate); this.t = t; this.c1 = 1 / (1 + t * (t + 0.765)); this.c2 = 1 / (1 + t * (t + 1.848)); }
+    // Cada 5 ms: ¿la señal se repite (voz, con su nota) o no (aire)?
+    mira() {
+      const h = this.h, e = this.hn, N = this.win, y = (i) => h[(e - 1 - i) & 511];
+      let e0 = 1e-9; for (let i = 0; i < N; i++) { const v = y(i); e0 += v * v; }
+      let best = 0, lag = 0, el = 1e-9; const c = this.co || (this.co = new Float32Array(this.lmax + 2));
+      for (let i = this.lmin; i < this.lmin + N; i++) { const v = y(i); el += v * v; }
+      for (let l = this.lmin; l <= this.lmax; l++) {
+        let s = 0; for (let i = 0; i < N; i++) s += h[(e - 1 - i) & 511] * h[(e - 1 - i - l) & 511];
+        const q = c[l] = s / Math.sqrt(e0 * el); if (q > best) { best = q; lag = l; }
+        const a = y(l + N), b = y(l); el += a * a - b * b; if (el < 1e-9) el = 1e-9;
+      }
+      for (let l = this.lmin + 1; l < lag; l++) if (c[l] > best * 0.88 && c[l] >= c[l - 1] && c[l] >= c[l + 1]) { lag = l; break; }
+      const agudo = this.eh / this.et, sube = Math.min(1, Math.max(0, (best - 0.3) / 0.12));
+      if (best > 0.42 || (this.voz > 0 && best > 0.3)) { this.voz = 9; this.hzq = Math.min(320, Math.max(90, this.fa / lag * 0.72)); }
+      else if (this.voz > 0) this.voz--;
+      if (this.voz > 0) this.gvq = 1;
+      else { this.hzq = 420; this.gvq = agudo > 0.35 ? 0.8 : 0.18 + 0.82 * sube * sube; } // «s», «f», «ch» pasan; el soplo no
+      this.hz *= Math.pow(this.hzq / this.hz, this.hzq > this.hz ? 0.25 : 0.6); this.kc();
+    }
     process(inputs) {
       const x = inputs[0] && inputs[0][0];
       if (!x || !x.length) return true;
+      const len = x.length, r = this.r, z = this.z && this.z.length === len ? this.z : (this.z = new Float32Array(len));
+      const k = (f) => 1 - Math.exp(-2 * Math.PI * f / sampleRate), kq = k(400), kh = k(3500), kl = k(2200), ke = 1 / (sampleRate * 0.008), ab = 1 / (sampleRate * 0.003), ci = 1 / (sampleRate * 0.03);
+      for (let i = 0; i < len; i++) {
+        const v = x[i];
+        // La nota se busca entre 400 y 2200 Hz: ahí el aire pesa poco y los armónicos se repiten igual.
+        this.q1 += (v - this.q1) * kq; const v1 = v - this.q1; this.q2 += (v1 - this.q2) * kq; const v2 = v1 - this.q2; this.l1 += (v2 - this.l1) * kl; this.l2 += (this.l1 - this.l2) * kl;
+        if (++this.dc >= this.dn) { this.dc = 0; this.h[this.hn & 511] = this.l2 - 0.3 * this.pre; this.pre = this.l2; this.hn++; if (++this.ac >= this.sal) { this.ac = 0; this.mira(); } }
+        this.hl += (v - this.hl) * kh; const hi = v - this.hl;
+        this.eh += (hi * hi - this.eh) * ke; this.et += (v * v - this.et) * ke;
+        // Corte de graves que sigue a la nota: quita el golpe de aire que queda debajo de la voz.
+        const t = this.t;
+        let hp = (v - (0.765 + t) * this.a1 - this.a2) * this.c1, bp = t * hp + this.a1, lp = t * bp + this.a2; this.a1 = t * hp + bp; this.a2 = t * bp + lp;
+        const w = hp; hp = (w - (1.848 + t) * this.b1 - this.b2) * this.c2; bp = t * hp + this.b1; lp = t * bp + this.b2; this.b1 = t * hp + bp; this.b2 = t * bp + lp;
+        this.gv += (this.gvq - this.gv) * (this.gvq > this.gv ? ab : ci);
+        z[i] = hp * this.gv;
+      }
       let pos = this.pos;
-      const len = x.length, r = this.r;
       while (pos < len - 1) {
         const i = Math.floor(pos), f = pos - i;
-        const a = i < 0 ? this.last : x[i];
-        let v = a + (x[i + 1] - a) * f;
+        const a = i < 0 ? this.last : z[i];
+        let v = a + (z[i + 1] - a) * f;
         // Entre frases baja el ruido de fondo, sin cortar de golpe.
         const m = v < 0 ? -v : v; if (m > this.peak) this.peak = m;
         this.env = m > this.env ? m : this.env * 0.9998;
@@ -1460,7 +2176,7 @@
         }
         pos += r;
       }
-      this.pos = pos - len; this.last = x[len - 1];
+      this.pos = pos - len; this.last = z[len - 1];
       return true;
     }
   }
@@ -1538,6 +2254,7 @@
     if (!on) $('karaMeter').firstElementChild.style.width = '0';
   }
   async function karaStart() {
+    if (emi) { toast('Deja de compartir en la TV antes de activar el karaoke.'); return; }
     if (!connected) { toast('Espera a que conecte con la TV.'); return; }
     if (recBusy) { toast('Termina el mensaje de voz antes de activar el karaoke.'); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -1584,12 +2301,8 @@
         const now = performance.now();
         if (now - lastMeter > 80) { lastMeter = now; $('karaMeter').firstElementChild.style.width = Math.min(100, Math.round(e.data.peak * 140)) + '%'; }
       };
-      // Filtros: fuera el golpe del aire y el viento (graves) y el siseo que no cabe en 24 kHz.
-      let last = src;
-      for (const [type, f] of [['highpass', 120], ['highpass', 120], ['lowpass', 10500]]) {
-        const q = k.ctx.createBiquadFilter(); q.type = type; q.frequency.value = f; last.connect(q); last = q;
-      }
-      last.connect(node);
+      // Fuera el siseo que no cabe en 24 kHz.
+      const q = k.ctx.createBiquadFilter(); q.type = 'lowpass'; q.frequency.value = 10500; src.connect(q); q.connect(node);
       k.node = node; k.src = src;
       if (k.ctx.state !== 'running') await k.ctx.resume();
     } catch (e) {
@@ -1604,7 +2317,7 @@
     if (kara !== k) { if (k.out) try { k.out.close(); } catch (_) {} return; }
     karaSend({ t: 'kara', on: true, vol: karaVol() });
     k.live = true;
-    toast('Karaoke activo: canta y se oye en la TV. Si hay un pitido, aléjate de la TV o baja el volumen.', true);
+    toast('Karaoke activo. Pon el celular a un palmo de la boca, un poco de lado: así no agarra el aire.', true);
   }
   function karaClose(k) {
     try { if (k.src) k.src.disconnect(); } catch (e) {}
@@ -1686,16 +2399,20 @@
   $('devClose').addEventListener('click', () => $('devSheet').classList.add('hidden'));
   $('devSheet').addEventListener('click', (e) => { if (e.target.id === 'devSheet') $('devSheet').classList.add('hidden'); });
 
-  // Quien entro con el PIN esta frente a la TV: puede cambiar el perfil sin la contrasena actual.
-  const needsOld = () => !!accountUser && authKind !== 'pin';
+  // Quien acaba de escanear el QR en el wifi de la TV está frente a ella: puede cambiar el perfil sin la contraseña actual.
+  let sinClave = false;
+  const needsOld = () => !!accountUser && !sinClave;
   function openProfile(welcome) {
     const exists = !!accountUser;
+    $('profForm').classList.toggle('hidden', CASA); $('profOk').classList.toggle('hidden', CASA); $('profSegura').classList.toggle('hidden', !CASA);
     $('profTitle').textContent = exists ? 'Cambiar perfil' : welcome ? 'Crea tu perfil' : 'Crear perfil';
-    $('profDesc').textContent = !exists
-      ? (welcome ? 'Ya estás conectado. ' : '') + 'Elige un usuario y una contraseña: este equipo entrará solo la próxima vez, aunque la TV cambie el PIN, y podrás usar la TV desde fuera de casa con el ID.'
+    $('profDesc').textContent = CASA
+      ? 'Esta dirección no va cifrada, así que aquí no se escriben contraseñas. Para ' + (exists ? 'cambiar' : 'crear') + ' tu perfil, escanea el código QR de la TV o abre la página cifrada.'
+      : !exists
+      ? (welcome ? 'Ya estás conectado. ' : '') + 'Elige un usuario y una contraseña: así podrás entrar desde otros equipos con el ID de la TV, en casa o fuera.'
       : needsOld()
-        ? 'Perfil actual: ' + accountUser + '. Para cambiarlo escribe la contraseña actual. ¿La olvidaste? Entra con el código QR de la TV y podrás poner una nueva sin la actual.'
-        : 'Perfil actual: ' + accountUser + '. Entraste con el PIN de la TV, así que puedes poner una contraseña nueva sin la actual. Los demás equipos tendrán que entrar de nuevo.';
+        ? 'Perfil actual: ' + accountUser + '. Para cambiarlo escribe la contraseña actual. ¿La olvidaste? Escanea el código QR de la TV, en su mismo wifi, y podrás poner una nueva sin la actual.'
+        : 'Perfil actual: ' + accountUser + '. Acabas de escanear el código de la TV, así que puedes poner una contraseña nueva sin la actual. Los demás equipos tendrán que entrar de nuevo.';
     $('profCancel').textContent = welcome ? 'Ahora no' : 'Cancelar';
     $('profUser').value = accountUser || savedUser || '';
     $('profOld').classList.toggle('hidden', !needsOld());
@@ -1708,10 +2425,10 @@
     if (!connected) { toast('Espera a que conecte con la TV.'); return; }
     openProfile(false);
   });
-  // Al entrar con el PIN (código QR) y sin perfil, se ofrece crearlo en seguida (una vez).
+  // Al entrar con el código QR y sin perfil, se ofrece crearlo en seguida (una vez).
   let welcomed = sessionStorage.getItem('welcomed') === '1';
   function maybeWelcome() {
-    if (welcomed || authKind !== 'pin' || accountUser || !connected) return;
+    if (welcomed || CASA || !authKind || accountUser || !connected) return;
     welcomed = true; sessionStorage.setItem('welcomed', '1');
     setTimeout(() => { if (!accountUser && $('profSheet').classList.contains('hidden')) openProfile(true); }, 700);
   }
@@ -1922,7 +2639,7 @@
       if (loggedOut) return;
       if (e instanceof P2PError) {
         if (e.code === 'gone' || goneAs) return;
-        if (e.code === 'auth' || e.code === 'noid') { logout(e.message); return; }
+        if (e.code === 'auth' || e.code === 'noid') { logout(e.code === 'auth' && p2pStore.eq ? 'Este equipo ya no tiene permiso. Escanea el código QR de la TV o entra con la contraseña.' : e.message); return; }
         if (e.code === 'off' || e.code === 'timeout') { tvGone(e.code === 'off' ? 'off' : 'lost'); return; }
         setStatus(e.code === 'locked' ? 'Bloqueado un momento' : 'Sin conexión', 'bad');
         setOverlay(e.message, false);
@@ -1964,13 +2681,20 @@
   // ---------- Tamaño de la imagen: ajustar, agrandar, achicar, pantalla completa ----------
   // 1 = la imagen entera cabe en la vista; mas grande se desplaza, mas chica queda centrada.
   const ZOOMS = [0.5, 0.75, 1, 1.5, 2, 3];
-  let zoom = 1, fullViaApi = false;
+  let zoom = 1, fullViaApi = false, miniT = 0;
   const screenEl = $('screen');
   function layoutScreen() {
     const full = document.body.classList.contains('full');
     const aspect = cv.width / cv.height || 16 / 9;
     let availW, availH;
-    if (full) { availW = innerWidth; availH = innerHeight; }
+    if (full) {
+      // De pie, el control va debajo de la imagen; acostado flota encima, pequeño y transparente.
+      const b = document.body, st = document.documentElement.style, ctl = !b.classList.contains('oculto'), lado = innerWidth > innerHeight * 1.15;
+      if (b.classList.contains('lado') !== lado) { b.classList.toggle('lado', lado); miniReloj(); }
+      const d = ctl && !lado ? $('mini').offsetHeight : 0;
+      st.setProperty('--ctlB', d + 'px');
+      availW = innerWidth; availH = innerHeight - d;
+    }
     else {
       availW = document.documentElement.clientWidth - 28;
       const headerH = document.querySelector('#app header').offsetHeight + 10;
@@ -2006,6 +2730,7 @@
   const stepZoom = (d) => { const i = ZOOMS.indexOf(zoom) + d; if (i >= 0 && i < ZOOMS.length) setZoom(ZOOMS[i]); };
   async function setFull(on) {
     document.body.classList.toggle('full', on);
+    document.body.classList.remove('oculto'); miniReloj();
     zoom = 1;
     const de = document.documentElement;
     if (on && !document.fullscreenElement && de.requestFullscreen) {
@@ -2021,6 +2746,45 @@
   $('zoomOut').addEventListener('click', () => stepZoom(-1));
   $('zoomFit').addEventListener('click', () => setZoom(1));
   $('fullBtn').addEventListener('click', () => setFull(!document.body.classList.contains('full')));
+  // ---------- Control en pantalla completa: se esconde del todo y vuelve con un gesto ----------
+  const enFull = () => document.body.classList.contains('full'), oculto = () => document.body.classList.contains('oculto');
+  function miniVer(si) {
+    if (!enFull()) return;
+    if (si === oculto()) { document.body.classList.toggle('oculto', !si); layoutScreen(); if (!si) miniAviso(); }
+    miniReloj();
+  }
+  // Acostado se esconde solo a los 3 segundos; de pie no tapa nada, así que espera a que lo escondan.
+  function miniReloj() {
+    clearTimeout(miniT);
+    if (!enFull() || oculto() || !document.body.classList.contains('lado')) return;
+    miniT = setTimeout(() => {
+      const enUso = document.querySelector('#mini .pressed') || (matchMedia('(hover:hover)').matches && document.querySelector('#mini:hover, #viewbar:hover'));
+      if (enUso) miniReloj(); else miniVer(false);
+    }, 3000);
+  }
+  // Las dos primeras veces dice cómo traerlo de vuelta.
+  function miniAviso() {
+    let n = 0; try { n = +localStorage.getItem('miniAviso') || 0; localStorage.setItem('miniAviso', n + 1); } catch (_) {}
+    if (n < 2) toast(matchMedia('(pointer:coarse)').matches ? 'Desliza hacia arriba desde abajo para volver a ver el control.' : 'Mueve el mouse para volver a ver el control.', true);
+  }
+  $('miniCierra').addEventListener('click', () => miniVer(false));
+  for (const id of ['mini', 'viewbar']) for (const ev of ['pointerdown', 'focusin']) $(id).addEventListener(ev, () => miniVer(true));
+  document.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) miniVer(true); });
+  // Gestos: subir el dedo desde la parte de abajo lo trae; bajarlo desde la flecha lo esconde.
+  let gesto = null;
+  document.addEventListener('touchstart', (e) => {
+    const t = e.touches[0]; gesto = null;
+    if (!enFull() || e.touches.length > 1) return;
+    if (oculto()) { if (t.clientY > innerHeight * 0.75) gesto = { x: t.clientX, y: t.clientY, sube: true }; }
+    else if (e.target.closest('#mini') && !e.target.closest('.key')) gesto = { x: t.clientX, y: t.clientY, sube: false };
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!gesto) return;
+    const t = e.touches[0], dy = (gesto.y - t.clientY) * (gesto.sube ? 1 : -1);
+    if (dy < 28 || dy < Math.abs(t.clientX - gesto.x)) return;
+    down = null;   // este gesto es para el control: no se manda a la TV
+    miniVer(gesto.sube); gesto = null;
+  }, { passive: true });
   document.addEventListener('fullscreenchange', () => {
     // Salio con Esc o con el gesto del sistema: tambien sale del modo grande.
     if (!document.fullscreenElement && fullViaApi) { fullViaApi = false; document.body.classList.remove('full'); zoom = 1; layoutScreen(); }
@@ -2028,6 +2792,7 @@
   document.addEventListener('keydown', (e) => {
     if (e.target.closest('input, textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'f' || e.key === 'F') setFull(!document.body.classList.contains('full'));
+    else if ((e.key === 'c' || e.key === 'C') && document.body.classList.contains('full')) miniVer(document.body.classList.contains('oculto'));
     else if (e.key === '+' || e.key === '=') stepZoom(1);
     else if (e.key === '-') stepZoom(-1);
     else if (e.key === '0') setZoom(1);
@@ -2097,14 +2862,17 @@
       if (!P2P) showP2PLink();
       maybeWelcome();
     } else if (m.t === 'auth') {
-      authKind = m.auth; accountUser = m.account;
+      authKind = m.auth; accountUser = m.account; sinClave = !!m.sinclave;
+      if (P2P && 'cerca' in m) remoteKind = m.cerca ? 'red de casa' : 'internet (directo)';
+      emiPuede = !!m.emitir; emiIphone = String(m.iphone || ''); emiUi();
+      if (m.duplica) onDup({ ...m.duplica, ya: true }); else if (dup) { dup = null; $('dup').classList.add('hidden'); emiUi(); }
       updateStatus();
       maybeWelcome();
     } else if (m.t === 'account') {
       if (!m.ok) { $('profErr').textContent = m.msg; $('profOk').disabled = false; return; }
       rememberProfile(m.token, m.user);
       $('profSheet').classList.add('hidden');
-      toast('Perfil guardado. Este equipo entrará solo, aunque la TV cambie el PIN.', true);
+      toast('Perfil guardado. Ya puedes entrar desde cualquier equipo con el ID y tu contraseña.', true);
     } else if (m.t === 'kara') {
       if (m.on && kara && m.v && kara.v !== m.v) { kara.v = m.v; kara.seq >>= 1; kara.copies = []; }
       if (!m.on && kara) { karaStop(true); if (m.msg) toast(m.msg); }
@@ -2115,6 +2883,8 @@
       if (!m.ok) { $('schedErr').textContent = m.msg || 'No se pudo programar.'; return; }
       $('schedText').value = ''; $('schedErr').textContent = '';
       toast('Mensaje programado en la TV.', true);
+    } else if (m.t === 'duplica') {
+      onDup(m);
     } else if (m.t === 'replies') {
       replies = m.items || []; renderReplies();
     } else if (m.t === 'reply') {
@@ -2130,8 +2900,8 @@
     } else if (m.t === 'logout') {
       token = ''; // la TV ya lo invalido: no hace falta avisarle
       logout({
-        pin: 'La TV cambió el PIN. Escribe el PIN nuevo o entra con tu usuario.',
-        profile: 'Se borró el perfil en la TV. Entra con el PIN.',
+        pin: 'La TV cambió el PIN. Escribe el nuevo.',
+        profile: 'Se borró el perfil en la TV. Para volver, escanea su código QR.',
         password: 'La contraseña del perfil cambió. Entra de nuevo con la nueva.',
         removed: 'Quitaron este equipo desde otro dispositivo. Para volver, entra de nuevo.',
       }[m.reason] || 'La TV cerró la sesión.');
@@ -2453,6 +3223,7 @@
   // (directo si su contraseña quedó guardada; si no, se pide).
   function switchTv(id) {
     if (P2P && id === p2pId && connected) return;
+    emiParar();
     if (kara) karaStop(true);
     clearTimeout(retryTimer);
     stopWatch(); goneAs = '';
@@ -2737,7 +3508,9 @@
     startWatch();
     if (!ws && !loggedOut && (pin || token) && !goneAs) connect();
   });
-  if (pin || token) { enterShow('Conectando con la TV…'); connect(); } else showLogin();
+  // Con la página ya abierta, escanear otro código solo cambia lo que va tras «#».
+  if (P2P) addEventListener('hashchange', () => { if (/[#&]q=/.test(location.hash)) location.reload(); });
+  if (codigoQr) entrarQr(); else if (pin || token) { enterShow('Conectando con la TV…'); connect(); } else showLogin();
 })();
 </script>
 </body>

@@ -19,14 +19,15 @@ import kotlin.concurrent.thread
  * servidor publico de encuentro a que un celular lo llame desde la pagina
  * publicada en Netlify ([Prefs.P2P_PAGE]) y se conecta directo con WebRTC.
  *
- * Solo corre mientras el paso 2 esta activo y hay perfil: la contrasena del
- * perfil es la que protege la conexion.
+ * Solo corre mientras el paso 2 esta activo. Se entra con la contrasena del
+ * perfil, con el codigo QR de la pantalla (una sola vez) o, si ya entro con el
+ * QR, con la llave propia de ese equipo. Ver tsnet/llaves.go.
  */
 object P2PAccess {
     private const val TAG = "TVEspejo"
     private const val BIN = "libtvespejo_tsnet.so"
 
-    /** state: off | noprofile | starting | online | error */
+    /** state: off | starting | online | error */
     data class State(
         val state: String,
         val key: String? = null,
@@ -61,12 +62,6 @@ object P2PAccess {
         val c = ctx.applicationContext
         app = c
         if (!Hub.running) { stopLocked(); return@synchronized }
-        val key = Auth.p2pKey(c)
-        if (key == null) {
-            stopLocked()
-            state = State("noprofile")
-            return@synchronized
-        }
         if (child?.alive == true) return@synchronized
         val bin = binary(c)
         if (!bin.exists()) {
@@ -84,7 +79,7 @@ object P2PAccess {
             put("HOME", c.filesDir.absolutePath)
             put("TMPDIR", c.cacheDir.absolutePath)
             // Por variables de entorno y no por argumentos: asi no aparecen en la lista de procesos.
-            put("TVESPEJO_P2P_KEY", key)
+            put("TVESPEJO_P2P_KEY", Auth.p2pKey(c) ?: "")
             put("TVESPEJO_BRIDGE", secret)
         }
         val p = try {
@@ -96,7 +91,9 @@ object P2PAccess {
         }
         val ch = Child(p, p.outputStream.bufferedWriter())
         child = ch
+        qr = null
         state = State("starting")
+        mandarLlaves(c)
         if (!TvPower.on) tellPower(false)
         thread(name = "p2p-out", isDaemon = true) {
             try {
@@ -122,22 +119,61 @@ object P2PAccess {
         }
     }
 
-    /** El perfil cambio (nueva contrasena = nueva clave) o se borro. */
-    fun onAccountChanged(ctx: Context) {
-        synchronized(lock) { stopLocked() }
-        startIfReady(ctx)
+    /** Cambio la contrasena, se borro el perfil o se agrego o quito un equipo: valen otras llaves. */
+    fun llavesCambiaron(ctx: Context): Unit = synchronized(lock) { mandarLlaves(ctx.applicationContext) }
+
+    private fun mandarLlaves(c: Context) {
+        escribir("clave " + (Auth.p2pKey(c) ?: "-"))
+        escribir("equipos " + Auth.llavesDeEquipos(c).joinToString(",").ifEmpty { "-" })
+    }
+
+    private fun escribir(linea: String) {
+        val c = child ?: return
+        try {
+            c.writer.write(linea + "\n")
+            c.writer.flush()
+        } catch (_: IOException) {}
+    }
+
+    // ---------------- Codigo QR ----------------
+    // Un secreto al azar que solo esta en la pantalla: sirve una vez y se cambia
+    // cada 2 minutos (el anterior aguanta otros 2, por si lo estaban escaneando).
+
+    private const val QR_NUEVO_MS = 120_000L
+    private var qr: String? = null
+    private var qrAt = 0L
+
+    /** El enlace del QR, o null si todavia no hay conexion con el servidor de encuentro. */
+    fun qrLink(ctx: Context): String? = synchronized(lock) {
+        if (child?.alive != true || state.state != "online") return@synchronized null
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (qr == null || now - qrAt > QR_NUEVO_MS) {
+            val s = android.util.Base64.encodeToString(ByteArray(16).also { SecureRandom().nextBytes(it) },
+                android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP)
+            escribir("qr ${sha256Hex("calco-qr:$s")} ${QR_NUEVO_MS * 2 / 1000}")
+            qr = s; qrAt = now
+        }
+        // Lo que va tras «#» no lo recibe ningun servidor: se queda en el celular.
+        Prefs.P2P_PAGE + "entrar#id=" + Prefs.p2pId(ctx) + "&q=" + qr
+    }
+
+    /** La pantalla ya no lo muestra: a quien lo acaba de escanear le queda 1 minuto. */
+    fun qrFin(): Unit = synchronized(lock) { if (qr != null) { qr = null; escribir("qr fin 60") } }
+
+    fun sha256Hex(s: String) = MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
+
+    /** Cada entrada con el QR da un solo token, aunque la conexion siga abierta. */
+    private val conToken = LinkedHashSet<String>()
+    fun primerToken(visita: String): Boolean = synchronized(lock) {
+        if (visita.isEmpty() || !conToken.add(visita)) return@synchronized false
+        if (conToken.size > 200) conToken.remove(conToken.first())
+        true
     }
 
     fun stop(): Unit = synchronized(lock) { stopLocked() }
 
     /** La TV se apagó o se encendió: el ayudante lo publica en el servidor de encuentro. */
-    fun tellPower(on: Boolean): Unit = synchronized(lock) {
-        val c = child ?: return@synchronized
-        try {
-            c.writer.write(if (on) "screen on\n" else "screen off\n")
-            c.writer.flush()
-        } catch (_: IOException) {}
-    }
+    fun tellPower(on: Boolean): Unit = synchronized(lock) { escribir(if (on) "screen on" else "screen off") }
 
     private fun stopLocked() {
         val c = child
@@ -153,6 +189,7 @@ object P2PAccess {
             }
             child = null
         }
+        qr = null
         state = State("off")
     }
 
@@ -162,6 +199,7 @@ object P2PAccess {
             app?.let { Auth.alertTv(it, o.optLong("secs") * 1000) }
             return
         }
+        if (o.optString("event") == "qr") { synchronized(lock) { qr = null }; return } // ya se uso: sale otro
         state = State(
             state = o.optString("state", "starting"),
             key = o.optString("key").takeIf { it.isNotEmpty() },

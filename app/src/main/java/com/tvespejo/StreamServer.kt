@@ -24,8 +24,9 @@ import java.util.concurrent.TimeUnit
  * 127.0.0.1 con la cabecera X-Tvespejo-Remote. Desde alli el PIN no sirve:
  * solo se entra con usuario y contrasena.
  *  GET  /check?pin=  o ?token=   200 si es valido, 403 si no, 429 si esta bloqueado
- *  POST /login       {"user","pass"} -> {"token","user"}
+ *  POST /login       {"user","pass"} -> {"token","user"}  (nunca por la direccion de casa)
  *  WS   /ws?pin=|token=&mode=h264|jpeg&res=720|1080   video (binario) y comandos (JSON)
+ *  WS   /ws?pin=|token=&role=emitir   lo que un equipo comparte en la TV (ver Emision)
  */
 class StreamServer(
     private val ctx: Context,
@@ -38,6 +39,7 @@ class StreamServer(
     init {
         // Respuestas y cambios en los programados: a todos los celulares conectados.
         Messages.broadcast = { text -> for (c in sessions) c.sendText(text) }
+        Iphone.cambio = { o -> val t = o.toString(); for (c in sessions) c.sendText(t) }
         Schedules.changed = { val t = schedJson(); for (c in sessions) c.sendText(t) }
     }
 
@@ -61,11 +63,13 @@ class StreamServer(
     /** Saca a quienes entraron con el PIN (al poner un PIN nuevo). Los perfiles siguen. */
     fun closePinSessions() {
         for (c in sessions) if (c.authKind == AUTH_PIN) c.kick("pin")
+        revisarEmisores()
     }
 
     /** Saca a quienes entraron con el perfil (al borrarlo o cambiar la contrasena). */
     fun closeTokenSessions(reason: String, except: Any? = null) {
         for (c in sessions) if (c.authKind == AUTH_TOKEN && c !== except) c.kick(reason)
+        revisarEmisores()
     }
 
     override fun start(timeout: Int, daemon: Boolean) {
@@ -88,10 +92,19 @@ class StreamServer(
         if (isRemote(session)) Auth.INTERNET + (session.headers["x-tvespejo-client"] ?: "?")
         else session.remoteIpAddress ?: "?"
 
+    /** Lo que cuenta el ayudante de esta visita (como entro, si esta cerca). Null si no viene de el. */
+    private fun dePuente(session: IHTTPSession, cabecera: String): String? =
+        if (isRemote(session) && P2PAccess.secretOk(session.headers["x-tvespejo-bridge"])) session.headers[cabecera] else null
+
+    /** El celular esta en el mismo wifi que la TV, aunque entre por la pagina cifrada. */
+    private fun cerca(session: IHTTPSession) = !isRemote(session) || dePuente(session, "x-tvespejo-cerca") == "1"
+
     /** Como entra esta peticion: con token de perfil, con PIN, o null si no vale. Sin efectos. */
     private fun authKindOf(session: IHTTPSession): String? {
+        // La direccion de casa (http) va sin cifrar: alguien en el mismo wifi podria leerla.
+        // Por ahi solo vale el PIN; la contrasena y los tokens, solo por las entradas cifradas.
         val token = param(session, "token")
-        if (token != null && Auth.tokenOk(ctx, token)) return AUTH_TOKEN
+        if (token != null && isRemote(session) && Auth.tokenOk(ctx, token)) return AUTH_TOKEN
         val pin = param(session, "pin")
         // El PIN es para casa: desde internet solo vale el perfil.
         if (pin != null && !isRemote(session) && pin == Prefs.pin(ctx)) return AUTH_PIN
@@ -133,7 +146,7 @@ class StreamServer(
                 .put("on", TvPower.on)
                 .put("account", Auth.hasAccount(ctx))
                 .put("remote", isRemote(session))
-                .put("p2p", if (Auth.p2pKey(ctx) != null && P2PAccess.state.key != null)
+                .put("p2p", if (P2PAccess.state.key != null)
                     JSONObject().put("id", Prefs.p2pId(ctx)).put("link", P2PAccess.link(ctx))
                     else JSONObject.NULL))
             "/p2p-token" -> p2pToken(session)
@@ -146,8 +159,8 @@ class StreamServer(
     }
 
     /**
-     * Entrada con ID y contrasena: el ayudante p2p ya comprobo la contrasena
-     * (sin ella no se puede descifrar la oferta), asi que aqui solo se
+     * Entrada cifrada: el ayudante p2p ya comprobo la contrasena o el codigo QR
+     * (sin ellos no se puede descifrar la oferta), asi que aqui solo se
      * verifica que la peticion venga de el y se entrega un token de dispositivo.
      */
     private fun p2pToken(session: IHTTPSession): Response {
@@ -156,13 +169,43 @@ class StreamServer(
         if (!loopback || !P2PAccess.secretOk(session.headers["x-tvespejo-bridge"])) {
             return text(Response.Status.FORBIDDEN, "Acceso no válido")
         }
-        if (Auth.p2pKey(ctx) == null) {
-            return text(Response.Status.FORBIDDEN, "La TV no tiene perfil. Créalo en casa, desde el celular.")
-        }
         val body = readJson(session) ?: JSONObject()
+        val didh = Approvals.didHash(body.optString("did"))
+        val dev = cleanName(body.optString("dev"))
+        val cerca = cerca(session)
+        when (dePuente(session, "x-tvespejo-modo")) {
+            "clave" -> {}
+            "qr" -> {
+                if (!P2PAccess.primerToken(session.headers["x-tvespejo-visita"].orEmpty()))
+                    return text(Response.Status.FORBIDDEN, "Ese código ya se usó. Escanea el que se ve ahora en la TV.")
+                body.optString("old").takeIf { it.isNotEmpty() }?.let { Auth.revokeToken(ctx, it) } // el mismo equipo no sale dos veces
+                // En el wifi de la TV y con su codigo en la mano: esta frente a ella.
+                if (cerca) return equipoDelQr(didh, dev)
+                // De lejos (alguien le mando una foto del codigo): que lo acepten en la TV.
+                return pedirPermiso(didh, dev, "qr", "", "Falta que te acepten en la TV.")
+            }
+            else -> return text(Response.Status.FORBIDDEN, "Este equipo ya no tiene permiso. Escanea el código QR de la TV o entra con la contraseña.")
+        }
         // Por el canal P2P todos llegan desde 127.0.0.1: la espera tras un rechazo va por equipo.
-        return grant(Approvals.didHash(body.optString("did")), cleanName(body.optString("dev")), "internet", "")
+        return grant(didh, dev, if (cerca) "casa" else "internet", "")
     }
+
+    private fun equipoDelQr(didh: String, dev: String): Response {
+        Approvals.trust(ctx, didh)
+        val t = Auth.newToken(ctx, dev, didh, qr = true)
+        Auth.marcarFrente(t)
+        return tokenJson(t)
+    }
+
+    private fun tokenJson(token: String) = json(Response.Status.OK, JSONObject()
+        .put("token", token).put("user", Auth.accountUser(ctx) ?: JSONObject.NULL))
+
+    private fun pedirPermiso(didh: String, dev: String, via: String, ipKey: String, msg: String): Response =
+        when (val r = Approvals.request(ctx, didh, dev, via, ipKey)) {
+            is Approvals.Result.Refused -> text(Response.Status.TOO_MANY_REQUESTS, r.msg)
+            is Approvals.Result.Pending -> json(Response.Status.ACCEPTED, JSONObject()
+                .put("pending", r.req.id).put("key", r.req.key).put("msg", msg))
+        }
 
     private fun readJson(session: IHTTPSession): JSONObject? = try {
         val files = HashMap<String, String>()
@@ -179,16 +222,9 @@ class StreamServer(
     private fun grant(didh: String, dev: String, via: String, ipKey: String): Response {
         if (!Approvals.needs(ctx, didh)) {
             Approvals.trust(ctx, didh)
-            return json(Response.Status.OK, JSONObject()
-                .put("token", Auth.newToken(ctx, dev, didh))
-                .put("user", Auth.accountUser(ctx)))
+            return tokenJson(Auth.newToken(ctx, dev, didh))
         }
-        return when (val r = Approvals.request(ctx, didh, dev, via, ipKey)) {
-            is Approvals.Result.Refused -> text(Response.Status.TOO_MANY_REQUESTS, r.msg)
-            is Approvals.Result.Pending -> json(Response.Status.ACCEPTED, JSONObject()
-                .put("pending", r.req.id).put("key", r.req.key)
-                .put("msg", "La contraseña es correcta. Falta que alguien te acepte en la TV."))
-        }
+        return pedirPermiso(didh, dev, via, ipKey, "La contraseña es correcta. Falta que alguien te acepte en la TV.")
     }
 
     /** El celular pregunta si ya lo aceptaron en la TV. */
@@ -196,9 +232,7 @@ class StreamServer(
         val r = Approvals.poll(param(session, "id") ?: "", param(session, "key") ?: "")
             ?: return text(Response.Status.GONE, "La solicitud ya no existe. Vuelve a entrar.")
         return when (r.state) {
-            "ok" -> json(Response.Status.OK, JSONObject()
-                .put("token", Auth.newToken(ctx, r.name, r.didh))
-                .put("user", Auth.accountUser(ctx)))
+            "ok" -> tokenJson(Auth.newToken(ctx, r.name, r.didh, qr = r.via == "qr"))
             "denied" -> text(Response.Status.FORBIDDEN, "La TV rechazó la entrada.")
             "expired" -> text(Response.Status.GONE, "Nadie contestó en la TV. Vuelve a intentarlo en un rato.")
             else -> json(Response.Status.ACCEPTED, JSONObject().put("wait", true))
@@ -207,6 +241,7 @@ class StreamServer(
 
     private fun login(session: IHTTPSession): Response {
         if (session.method != Method.POST) return text(Response.Status.METHOD_NOT_ALLOWED, "Usa POST")
+        if (!isRemote(session)) return text(Response.Status.FORBIDDEN, SOLO_CIFRADA)
         val ip = ipOf(session)
         val locked = Auth.lockedSeconds(ip)
         if (locked > 0) return tooMany(locked)
@@ -247,6 +282,9 @@ class StreamServer(
             .put("online", online).put("saved", saved).toString()
     }
 
+    /** Hay alguien mirando con el PIN, por la direccion sin cifrar. */
+    fun hayConPin() = sessions.any { it.authKind == AUTH_PIN }
+
     /** Equipos conectados ahora, para la pantalla de la TV: id guardado (o null si entró con PIN) y nombre. */
     fun onlineNow(): List<Pair<String?, String>> = sessions.map { it.tokenId() to it.devName }
 
@@ -271,7 +309,71 @@ class StreamServer(
         return super.createClientHandler(finalAccept, inputStream)
     }
 
-    override fun openWebSocket(handshake: IHTTPSession): WebSocket = Client(handshake)
+    override fun openWebSocket(handshake: IHTTPSession): WebSocket =
+        if (param(handshake, "role") == "emitir") EmisorClient(handshake) else Client(handshake)
+
+    private val emisores = java.util.concurrent.CopyOnWriteArrayList<EmisorClient>()
+
+    /** Tras quitar un equipo o cambiar una clave: quien ya no tiene permiso deja de compartir. */
+    private fun revisarEmisores() {
+        for (e in emisores) if (authKindOf(e.entrada) == null) e.despedir("Este equipo ya no tiene permiso en la TV.")
+    }
+
+    /** Un equipo que comparte su pantalla, su camara, fotos o videos en la TV (ver Emision). */
+    private inner class EmisorClient(val entrada: IHTTPSession) : WebSocket(entrada), Emision.Emisor {
+        override val quien: String = cleanName(param(entrada, "dev")).ifEmpty { "Equipo sin nombre" }
+        private val salida = LinkedBlockingQueue<String>()
+        @Volatile private var abierto = false
+
+        override fun onOpen() {
+            abierto = true
+            emisores.add(this)
+            Thread({
+                try {
+                    while (abierto) {
+                        val t = salida.poll(1, TimeUnit.SECONDS) ?: continue
+                        if (t.isEmpty()) break
+                        send(t)
+                    }
+                } catch (_: Exception) {}
+                try { close(WebSocketFrame.CloseCode.NormalClosure, "", false) } catch (_: Exception) {}
+            }, "emisor-ws").start()
+        }
+
+        override fun decir(o: JSONObject) { if (abierto) salida.offer(o.toString()) }
+
+        override fun despedir(msg: String?) {
+            decir(JSONObject().put("t", "fin").put("msg", msg ?: ""))
+            salida.offer("") // despues de avisar, se cierra
+        }
+
+        override fun onMessage(message: WebSocketFrame) {
+            if (message.opCode == WebSocketFrame.OpCode.Binary) { message.binaryPayload?.let { Emision.datos(this, it) }; return }
+            val raw = message.textPayload ?: return
+            if (raw.length > 4096) return
+            val m = try { JSONObject(raw) } catch (_: Exception) { return }
+            when (m.optString("t")) {
+                "inicio" -> when (m.optString("modo")) {
+                    "pantalla" -> Emision.empezar(ctx, this, Emision.Modo.PANTALLA)
+                    "camara" -> Emision.empezar(ctx, this, Emision.Modo.CAMARA)
+                    "medios" -> Emision.empezar(ctx, this, Emision.Modo.FOTO)
+                }
+                "medio" -> Emision.medio(this, m)
+                "mando" -> Emision.mando(this, m)
+                "fin" -> Emision.soltar(this)
+            }
+        }
+
+        override fun onClose(code: WebSocketFrame.CloseCode?, reason: String?, initiatedByRemote: Boolean) = acabo()
+        override fun onException(exception: IOException?) = acabo()
+        override fun onPong(pong: WebSocketFrame?) {}
+
+        private fun acabo() {
+            abierto = false
+            emisores.remove(this)
+            Emision.soltar(this)
+        }
+    }
 
     private inner class Client(handshake: IHTTPSession) : WebSocket(handshake), FrameSink {
 
@@ -289,7 +391,10 @@ class StreamServer(
         /** Para la lista de dispositivos. */
         val sid: String = java.util.UUID.randomUUID().toString().take(8)
         val devName: String = cleanName(param(handshake, "dev")).ifEmpty { "Equipo sin nombre" }
-        val via: String = if (isRemote(handshake) || param(handshake, "via") == "id") "internet" else "casa"
+        private val cerca = cerca(handshake)
+        /** Por la direccion de casa nada va cifrado: ni contrasenas ni perfiles por ahi. */
+        private val cifrada = isRemote(handshake)
+        val via: String = if (cerca) "casa" else "internet"
         val since: Long = System.currentTimeMillis()
         /** Conexion solo para el microfono del karaoke: no recibe imagen ni aparece en la lista. */
         val micOnly: Boolean = param(handshake, "role") == "mic"
@@ -372,15 +477,19 @@ class StreamServer(
         private fun sendAuth() {
             sendText(JSONObject().put("t", "auth")
                 .put("auth", authKind)
+                .put("iphone", Iphone.nombre) // como sale en «Duplicar pantalla»; vacio si esta apagado
+                .apply { Iphone.estado()?.let { put("duplica", it) } } // un iPhone, iPad o Mac ya esta en la TV
+                .put("cerca", cerca) // en el mismo wifi, aunque la pagina sea la de internet
+                .put("sinclave", cerca && Auth.enFrente(token)) // acaba de escanear el QR
+                .put("emitir", 1) // esta TV sabe mostrar pantalla, camara, fotos y videos
                 .put("account", Auth.accountUser(ctx) ?: JSONObject.NULL)
                 .toString())
         }
 
         /**
-         * Crear el perfil, o cambiarlo. Para cambiarlo hace falta la contrasena actual,
-         * salvo si entro con el PIN: el PIN solo se ve en la pantalla de la TV y solo
-         * vale en casa, asi que quien lo tiene esta frente a la TV (y puede haber
-         * olvidado la contrasena).
+         * Crear el perfil, o cambiarlo: solo por la conexion cifrada. Para cambiarlo hace
+         * falta la contrasena actual, salvo si acaba de escanear el codigo QR en el wifi de
+         * la TV: esta frente a ella (y puede haber olvidado la contrasena).
          */
         private fun saveAccount(msg: JSONObject) {
             val user = msg.optString("user").trim()
@@ -388,9 +497,10 @@ class StreamServer(
             val reply = JSONObject().put("t", "account")
             fun fail(m: String) = sendText(reply.put("ok", false).put("msg", m).toString())
 
+            if (!cifrada) return fail(SOLO_CIFRADA)
             Auth.validate(user, pass)?.let { return fail(it) }
             val existing = Auth.accountUser(ctx)
-            if (existing != null && authKind != AUTH_PIN) {
+            if (existing != null && !(cerca && Auth.enFrente(token))) {
                 val locked = Auth.lockedSeconds(ip)
                 if (locked > 0) return fail("Demasiados intentos. Espera $locked segundos.")
                 if (!Auth.checkPassword(ctx, existing, msg.optString("old"))) {
@@ -399,12 +509,13 @@ class StreamServer(
                 }
                 Auth.succeeded(ip)
             }
-            Auth.setAccount(ctx, user, pass)          // invalida los tokens anteriores
-            val newToken = Auth.newToken(ctx)
+            Auth.setAccount(ctx, user, pass)          // si ya habia, invalida los tokens anteriores
+            token?.let { Auth.revokeToken(ctx, it) }
+            val newToken = Auth.newToken(ctx, devName, didh)
             token = newToken
             authKind = AUTH_TOKEN
             // Los demas equipos que entraban con la contrasena anterior deben entrar de nuevo.
-            closeTokenSessions("password", except = this)
+            if (existing != null) closeTokenSessions("password", except = this)
             sendText(reply.put("ok", true).put("user", user).put("token", newToken).toString())
             sendAuth()
         }
@@ -480,6 +591,7 @@ class StreamServer(
                 "forget" -> token?.let { Auth.revokeToken(ctx, it); token = null }
                 "devices" -> sendText(devicesJson(this))
                 "voice" -> receiveVoice(msg)
+                "duplica" -> if (msg.optString("op") == "quitar") Iphone.cortar()
                 "msg" -> {
                     val text = msg.optString("s").trim().take(300)
                     val err = if (text.isEmpty()) "Escribe un mensaje primero."
@@ -556,6 +668,7 @@ class StreamServer(
                         // El equipo quitado pudo guardar el PIN (va en el enlace del QR): se cambia.
                         Prefs.newPin(ctx)
                         for (c in sessions) if (c !== this && c.authKind == AUTH_PIN) c.kick("pin")
+                        revisarEmisores()
                     }
                     sendText(devicesJson(this))
                 }
@@ -617,6 +730,7 @@ class StreamServer(
         private const val MAX_VIDEO = 10
         /** ~0,2 s de sonido en trozos de 20 ms. */
         private const val MAX_AUDIO = 10
+        const val SOLO_CIFRADA = "Por seguridad, la contraseña solo se usa en la página cifrada. Escanea el código QR de la TV o abre calcotv.netlify.app."
         const val AUTH_PIN = "pin"
         const val AUTH_TOKEN = "token"
 

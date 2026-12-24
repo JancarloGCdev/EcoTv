@@ -14,12 +14,14 @@ package main
 //     K = PBKDF2-SHA256(contraseña, "tvespejo-p2p:"+ID, 100000).
 //     Quien solo mire el servidor público no puede ni intentar adivinar la
 //     contraseña sin conexión: le falta la clave privada de la TV.
+//     En vez de K también vale el secreto del código QR de la pantalla (una
+//     sola vez) o el de un equipo recordado: ver llaves.go.
 //   - La respuesta va cifrada igual; dentro viajan las huellas DTLS, así que
 //     nadie puede meterse en medio sin saber la contraseña.
 //   - Muchos intentos fallidos seguidos bloquean el acceso un rato.
 //
 // Uso: tvespejo_tsnet p2p -dir <carpeta> -id <ID> [-target 127.0.0.1:8080]
-// Variables: TVESPEJO_P2P_KEY (K en hexadecimal), TVESPEJO_BRIDGE (secreto
+// Variables: TVESPEJO_P2P_KEY (K en hexadecimal; vacía si no hay perfil), TVESPEJO_BRIDGE (secreto
 // compartido con el servidor de la TV).
 
 import (
@@ -86,7 +88,9 @@ type p2pEstado struct {
 type p2pServer struct {
 	id      string
 	topic   string
-	k       []byte // K derivada de la contraseña
+	k       []byte   // K derivada de la contraseña (nil si no hay perfil)
+	qrs     []llave  // códigos QR vigentes
+	equipos [][]byte // llaves de los equipos recordados que entraron con el QR
 	priv    *ecdh.PrivateKey
 	pubB64  string
 	target  string
@@ -120,9 +124,9 @@ func runP2P(args []string) {
 	log.SetFlags(log.Ltime)
 	log.SetPrefix("p2p: ")
 
-	k, err := hex.DecodeString(os.Getenv("TVESPEJO_P2P_KEY"))
-	if *dir == "" || *id == "" || len(k) != 32 {
-		log.Fatal("faltan -dir, -id o TVESPEJO_P2P_KEY")
+	k := llaveDe(os.Getenv("TVESPEJO_P2P_KEY"))
+	if *dir == "" || *id == "" {
+		log.Fatal("faltan -dir o -id")
 	}
 	priv, err := cargarClave(filepath.Join(*dir, "p2p.key"))
 	if err != nil {
@@ -149,6 +153,7 @@ func runP2P(args []string) {
 	go func() {
 		// stdin: "screen on|off" = la TV se encendió o se apagó;
 		// "quit" o fin de la entrada = salir.
+		// Lo demás son llaves (ver orden).
 		sc := bufio.NewScanner(os.Stdin)
 	leer:
 		for sc.Scan() {
@@ -159,6 +164,8 @@ func runP2P(args []string) {
 				s.setScreen(true)
 			case "screen off":
 				s.setScreen(false)
+			default:
+				s.orden(sc.Text())
 			}
 		}
 		cancel()
@@ -343,20 +350,20 @@ type contenido struct {
 	S   string `json:"s"`
 }
 
-func (s *p2pServer) sessionKey(eph []byte) ([]byte, error) {
+func (s *p2pServer) compartido(eph []byte) ([]byte, error) {
 	pub, err := ecdh.P256().NewPublicKey(eph)
 	if err != nil {
 		return nil, err
 	}
-	shared, err := s.priv.ECDH(pub)
-	if err != nil {
-		return nil, err
-	}
+	return s.priv.ECDH(pub)
+}
+
+func mezclar(shared, k, eph []byte) []byte {
 	h := sha256.New()
 	h.Write(shared)
-	h.Write(s.k)
+	h.Write(k)
 	h.Write(eph)
-	return h.Sum(nil), nil
+	return h.Sum(nil)
 }
 
 func sellar(key, plain []byte) (nonce, ct []byte, err error) {
@@ -405,10 +412,17 @@ func (s *p2pServer) handleOffer(ctx context.Context, c *mqttClient, payload []by
 	if json.Unmarshal(payload, &env) != nil || env.V != 1 || !validSession(env.S) {
 		return
 	}
-	reply := func(o sobre) {
+	s.atender(ctx, payload, func(o sobre) {
 		o.V = 1
 		b, _ := json.Marshal(o)
 		c.Publish(s.topic+"/"+env.S, b, false)
+	})
+}
+
+func (s *p2pServer) atender(ctx context.Context, payload []byte, reply func(sobre)) {
+	var env sobre
+	if json.Unmarshal(payload, &env) != nil || env.V != 1 || !validSession(env.S) {
+		return
 	}
 
 	s.mu.Lock()
@@ -437,11 +451,20 @@ func (s *p2pServer) handleOffer(ctx context.Context, c *mqttClient, payload []by
 	if err1 != nil || err2 != nil || err3 != nil {
 		return
 	}
-	key, err := s.sessionKey(eph)
+	shared, err := s.compartido(eph)
 	if err != nil {
 		return
 	}
-	plain, err := abrir(key, nonce, ct)
+	var key, plain []byte
+	var con llave
+	err = errors.New("ninguna llave abre")
+	for _, l := range s.llaves() {
+		k := mezclar(shared, l.k, eph)
+		if p, e := abrir(k, nonce, ct); e == nil {
+			key, plain, con, err = k, p, l, nil
+			break
+		}
+	}
 	var off contenido
 	if err != nil || json.Unmarshal(plain, &off) != nil || off.S != env.S {
 		s.fallo()
@@ -457,7 +480,7 @@ func (s *p2pServer) handleOffer(ctx context.Context, c *mqttClient, payload []by
 		return
 	}
 
-	answer, err := s.newPeer(ctx, off.SDP)
+	answer, err := s.newPeer(ctx, off.SDP, nuevaVisita(con))
 	if err != nil {
 		log.Printf("webrtc: %v", err)
 		reply(sobre{Err: "webrtc"})
@@ -505,6 +528,13 @@ func avisarBloqueo(d time.Duration) {
 	fmt.Fprintln(os.Stdout, string(b))
 }
 
+// avisarQR: el código ya se usó; la app pone otro en la pantalla.
+func avisarQR() {
+	outMu.Lock()
+	defer outMu.Unlock()
+	fmt.Fprintln(os.Stdout, `{"event":"qr"}`)
+}
+
 func (s *p2pServer) addPeer(d int) {
 	s.mu.Lock()
 	s.peers += d
@@ -513,7 +543,7 @@ func (s *p2pServer) addPeer(d int) {
 }
 
 // newPeer acepta la oferta WebRTC y devuelve la respuesta (con todos los candidatos).
-func (s *p2pServer) newPeer(ctx context.Context, offer string) (string, error) {
+func (s *p2pServer) newPeer(ctx context.Context, offer string, v *visita) (string, error) {
 	se := webrtc.SettingEngine{}
 	se.SetICEMulticastDNSMode(ice.MulticastDNSModeDisabled)
 	if n := p2pNet(); n != nil {
@@ -526,6 +556,7 @@ func (s *p2pServer) newPeer(ctx context.Context, offer string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	v.pc = pc
 	s.addPeer(1)
 	var once sync.Once
 	cerrar := func() {
@@ -548,7 +579,17 @@ func (s *p2pServer) newPeer(ctx context.Context, offer string) (string, error) {
 		log.Printf("conexión: %s", st)
 		switch st {
 		case webrtc.PeerConnectionStateConnected:
-			conOnce.Do(func() { close(conectado) })
+			conOnce.Do(func() {
+				close(conectado)
+				// El código QR sirve una sola vez: el segundo que llegue con él se queda fuera.
+				if v.llave.modo == modoQR {
+					if !s.gastarQR(v.llave.k) {
+						go cerrar()
+						return
+					}
+					avisarQR()
+				}
+			})
 		case webrtc.PeerConnectionStateFailed, webrtc.PeerConnectionStateClosed, webrtc.PeerConnectionStateDisconnected:
 			if st != webrtc.PeerConnectionStateDisconnected {
 				cerrar()
@@ -558,9 +599,11 @@ func (s *p2pServer) newPeer(ctx context.Context, offer string) (string, error) {
 	pc.OnDataChannel(func(dc *webrtc.DataChannel) {
 		switch {
 		case dc.Label() == "api":
-			s.serveAPI(ctx, dc)
+			s.serveAPI(ctx, dc, v)
+		case strings.HasPrefix(dc.Label(), "emitir?"):
+			s.serveEmision(ctx, dc, v, strings.TrimPrefix(dc.Label(), "emitir?"))
 		case strings.HasPrefix(dc.Label(), "ws?"):
-			s.serveWS(ctx, dc, strings.TrimPrefix(dc.Label(), "ws?"))
+			s.serveWS(ctx, dc, v, strings.TrimPrefix(dc.Label(), "ws?"))
 		default:
 			dc.Close()
 		}
@@ -575,24 +618,43 @@ func (s *p2pServer) newPeer(ctx context.Context, offer string) (string, error) {
 		cerrar()
 		return "", err
 	}
+	// No hace falta esperar todas las direcciones: con la de internet basta (en casa se usa la del wifi).
 	gathered := webrtc.GatheringCompletePromise(pc)
+	publica := make(chan struct{})
+	var pubOnce sync.Once
+	pc.OnICECandidate(func(c *webrtc.ICECandidate) {
+		if c != nil && c.Typ == webrtc.ICECandidateTypeSrflx {
+			pubOnce.Do(func() { time.AfterFunc(100*time.Millisecond, func() { close(publica) }) })
+		}
+	})
 	if err := pc.SetLocalDescription(ans); err != nil {
 		cerrar()
 		return "", err
 	}
 	select {
 	case <-gathered:
+	case <-publica:
 	case <-time.After(4 * time.Second):
 	}
 	return pc.LocalDescription().SDP, nil
 }
 
-func (s *p2pServer) headers() http.Header {
+// headers: quién llega y cómo entró. La app solo las cree si traen el secreto.
+func (s *p2pServer) headers(v *visita) http.Header {
 	h := http.Header{}
 	h.Set("X-Tvespejo-Remote", "1")
 	h.Set("X-Tvespejo-Client", "p2p")
 	if s.secret != "" {
 		h.Set("X-Tvespejo-Bridge", s.secret)
+	}
+	h.Set("X-Tvespejo-Visita", v.id)
+	if s.vigente(v.llave) {
+		h.Set("X-Tvespejo-Modo", v.llave.modo)
+	} else {
+		h.Set("X-Tvespejo-Modo", "vencida")
+	}
+	if v.cerca() {
+		h.Set("X-Tvespejo-Cerca", "1")
 	}
 	return h
 }
@@ -611,7 +673,7 @@ type apiResp struct {
 }
 
 // serveAPI: peticiones HTTP sencillas (/check, /info, /p2p-token…) por el canal "api".
-func (s *p2pServer) serveAPI(ctx context.Context, dc *webrtc.DataChannel) {
+func (s *p2pServer) serveAPI(ctx context.Context, dc *webrtc.DataChannel, v *visita) {
 	client := &http.Client{Timeout: 20 * time.Second}
 	dc.OnMessage(func(m webrtc.DataChannelMessage) {
 		var r apiReq
@@ -626,7 +688,7 @@ func (s *p2pServer) serveAPI(ctx context.Context, dc *webrtc.DataChannel) {
 			}
 			req, err := http.NewRequestWithContext(ctx, method, "http://"+s.target+r.P, strings.NewReader(r.B))
 			if err == nil {
-				req.Header = s.headers()
+				req.Header = s.headers(v)
 				if r.B != "" {
 					req.Header.Set("Content-Type", "application/json")
 				}
@@ -645,10 +707,10 @@ func (s *p2pServer) serveAPI(ctx context.Context, dc *webrtc.DataChannel) {
 // serveWS une un canal "ws?<consulta>" con el WebSocket local del video y el control.
 // Si la conexión al celular se atrasa, descarta aquí (no en la TV), igual que el
 // servidor: sonido y cuadros intermedios primero, y luego pide un cuadro clave.
-func (s *p2pServer) serveWS(ctx context.Context, dc *webrtc.DataChannel, query string) {
+func (s *p2pServer) serveWS(ctx context.Context, dc *webrtc.DataChannel, v *visita, query string) {
 	dc.OnOpen(func() {
 		wctx, cancel := context.WithCancel(ctx)
-		ws, _, err := websocket.Dial(wctx, "ws://"+s.target+"/ws?"+query, &websocket.DialOptions{HTTPHeader: s.headers()})
+		ws, _, err := websocket.Dial(wctx, "ws://"+s.target+"/ws?"+query, &websocket.DialOptions{HTTPHeader: s.headers(v)})
 		if err != nil {
 			log.Printf("ws local: %v", err)
 			cancel()

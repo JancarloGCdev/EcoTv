@@ -88,6 +88,7 @@ class ReplyActivity : Activity() {
         val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val input = EditText(ctx).apply {
             hint = "Escribir otra respuesta…"
+            typeface = Ui.brand(ctx)
             setHintTextColor(Ui.DIM)
             setTextColor(Ui.TEXT)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)

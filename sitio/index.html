@@ -9,7 +9,7 @@
 (function () {
   var h = location.hash, q = location.search;
   var app = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-  if (app || /(^#|&)(id|k)=|^#replies/.test(h) || /[?&](pin|p2p)\b/.test(q)) location.replace('/entrar' + q + h);
+  if (app || /(^#|&)(id|k|q)=|^#replies/.test(h) || /[?&](pin|p2p)\b/.test(q)) location.replace('/entrar' + q + h);
 })();
 </script>
 <title>Calco: tu TV en el celular, estés donde estés</title>
@@ -88,6 +88,15 @@ p { color:var(--suave); text-wrap:pretty; }
 .mas { display:grid; grid-template-columns:repeat(4,1fr); gap:36px 32px; margin-top:52px; }
 .mas img { width:44px; height:44px; margin-bottom:16px; }
 .mas p { font-size:17px; margin-top:6px; }
+.equipos { display:grid; grid-template-columns:repeat(4,1fr); margin-top:34px; border-radius:28px; background:radial-gradient(90% 130% at 85% 0, #1f63ff66, transparent 60%), linear-gradient(180deg, #14213c, #0f1829); overflow:hidden; }
+.equipos > div { padding:32px 26px 28px; display:flex; flex-direction:column; }
+.equipos > div + div { border-left:1px solid #ffffff14; }
+.equipos svg { width:52px; height:52px; margin-bottom:18px; fill:none; stroke:#8db8ff; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
+.equipos p { font-size:17px; margin:6px 0 18px; }
+.equipos span { margin-top:auto; font-size:15px; font-weight:600; color:#a9c8ff; }
+.tarj { gap:18px; margin-top:18px; grid-template-columns:repeat(2,1fr); }
+.tarj > div { background:var(--panel); border-radius:24px; padding:26px 24px 28px; }
+.tarj img { width:52px; height:52px; margin-bottom:20px; }
 
 /* Instalar */
 .instalar { background:#0b1322; margin-top:clamp(80px,11vw,150px); padding-bottom:clamp(72px,9vw,120px); }
@@ -140,6 +149,9 @@ dd { margin:0; color:var(--suave); }
   .cine { margin-left:calc(-1*var(--margen)); margin-right:calc(-1*var(--margen)); border-radius:0; }
   .dos figcaption { padding:26px 24px 24px; }
 }
+@media (max-width:900px) { .equipos { grid-template-columns:repeat(2,1fr); } .equipos > div:nth-child(3) { border-left:0; } .equipos > div:nth-child(n+3) { border-top:1px solid #ffffff14; } }
+@media (max-width:640px) { .equipos > div { padding:22px 18px 20px; } .equipos svg { width:44px; height:44px; margin-bottom:12px; } .equipos p { font-size:16px; margin-bottom:12px; } }
+@media (max-width:640px) { .tarj { grid-template-columns:minmax(0,1fr); gap:12px; } .tarj > div { padding:20px; display:grid; grid-template-columns:52px 1fr; column-gap:16px; } .tarj img { margin:0; grid-row:span 2; } }
 @media (max-width:400px) { .mas { grid-template-columns:minmax(0,1fr); } }
 @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
 </style>
@@ -197,6 +209,21 @@ dd { margin:0; color:var(--suave); }
   <div class="tv"><img src="img/tv-responde.webp" width="1400" height="788" loading="lazy" alt="La TV muestra «Hoy toca sacar la basura» con respuestas para elegir: Listo, Ya voy, Ahora no, Llámame y Gracias"></div>
 </section>
 
+<section id="compartir">
+  <h2>Comparte tu pantalla en la TV</h2>
+  <p>Desde el equipo que tengas, sin cables. Va directo a la TV.</p>
+  <div class="equipos">
+    <div><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="8" width="17" height="32" rx="4"/><rect x="28" y="14" width="15" height="26" rx="3.500"/><path d="M13 35.500h5M33.500 36h4"/></svg><h3>iPhone y iPad</h3><p>Con «Duplicar pantalla», directo a Calco.</p><span>En el mismo wifi</span></div>
+    <div><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="11" width="30" height="21" rx="3"/><path d="M4 37.500h40"/></svg><h3>Mac</h3><p>Con «Duplicar pantalla» o desde la página de Calco.</p><span>En casa y fuera</span></div>
+    <div><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="9" width="38" height="24" rx="3"/><path d="M24 33v6M15 39.500h18"/></svg><h3>Windows</h3><p>Desde la página de Calco, en Chrome o Edge, con sonido.</p><span>En casa y fuera</span></div>
+    <div><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="15" y="6" width="18" height="36" rx="4"/><path d="M21.500 11h5"/></svg><h3>Android</h3><p>Con «Transmitir» o «Smart View», si tu celular lo trae.</p><span>En el mismo wifi</span></div>
+  </div>
+  <div class="mas tarj">
+    <div><img src="img/fotos.svg" alt=""><h3>Fotos y videos</h3><p>Desde cualquier equipo y desde donde estés. Cámbialos en tu celular o con el control de la TV.</p></div>
+    <div><img src="img/camara.svg" alt=""><h3>Tu cámara en vivo</h3><p>Saluda desde lejos o muestra lo que tienes enfrente, con tu voz si quieres.</p></div>
+  </div>
+</section>
+
 <section>
   <div class="dos">
     <figure>
@@ -224,7 +251,7 @@ dd { margin:0; color:var(--suave); }
       <li><h3>Dale permiso para instalar</h3><p>En la TV: <b>Configuración → Apps → Seguridad y restricciones → Fuentes desconocidas</b>, y activa Downloader. En algunas TVs cambia un poco el nombre.</p></li>
       <li><h3>Escribe el código de Calco</h3><p>Abre Downloader, escribe <b>5981925</b> y pulsa <b>Go</b>. Al terminar la descarga, elige <b>Instalar</b>.</p></li>
       <li><h3>Abre Calco y sigue los pasos</h3><p>La TV te guía para activar el control y compartir la pantalla.</p></li>
-      <li><h3>Apunta la cámara al código QR</h3><p>Tu celular se conecta solo. Crea ahí tu perfil para poder entrar desde fuera de casa.</p></li>
+      <li><h3>Apunta la cámara al código QR</h3><p>Tu celular se conecta solo. Si creas tu perfil, podrás entrar también desde otros equipos, sin el código.</p></li>
     </ol>
     <div class="lado">
       <div class="codigo">
@@ -243,7 +270,8 @@ dd { margin:0; color:var(--suave); }
     <div><dt>¿Funciona en mi TV?</dt><dd>En las que traen Google TV o Android TV. En Samsung, LG, Roku y Apple TV no, porque no usan Android. <a href="https://github.com/JancarloGCdev/EcoTv#en-qué-televisores-funciona">Ver la lista</a>.</dd></div>
     <div><dt>¿Cuánto cuesta?</dt><dd>Nada. Calco es software libre: no tiene anuncios ni cobros, y su <a href="https://github.com/JancarloGCdev/EcoTv">código está en GitHub</a>.</dd></div>
     <div><dt>¿Puedo ver películas de las apps de streaming en el celular?</dt><dd>Muchas se ven en negro, porque Android protege ese contenido. El control y los mensajes siguen funcionando.</dd></div>
-    <div><dt>¿Alguien más puede ver mi TV?</dt><dd>Solo quien tenga tu PIN o tu contraseña. Al entrar desde fuera, la imagen va cifrada y directo de la TV a tu celular. <a href="/legal.html">Lee la política de privacidad</a>.</dd></div>
+    <div><dt>¿Puedo ver la pantalla de mi celular o mi computador en la TV?</dt><dd>Sí. iPhone, iPad y Mac usan «Duplicar pantalla» y eligen Calco. Windows y Mac también la comparten desde la página de Calco, incluso fuera de casa. En Android se hace con «Transmitir» o «Smart View», porque su navegador no deja que una página comparta la pantalla. Calco te muestra los pasos de cada uno.</dd></div>
+    <div><dt>¿Alguien más puede ver mi TV?</dt><dd>Solo quien tenga tu contraseña o esté frente a la TV con su código. La imagen va cifrada y directo de la TV a tu celular, en casa y fuera. <a href="/legal.html">Lee la política de privacidad</a>.</dd></div>
     <div><dt>¿Qué necesito en el celular?</dt><dd>Un iPhone o un Android con el navegador actualizado. Para recibir notificaciones en el iPhone hace falta iOS 16.4 o superior.</dd></div>
     <div><dt>¿Por qué no está en la tienda de la TV?</dt><dd>Por ahora se instala desde esta página. Si la TV muestra una advertencia, es la que Android pone a toda app que no viene de su tienda.</dd></div>
   </dl>
