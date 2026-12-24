@@ -1,6 +1,6 @@
 # Cada vez que se sube una APK nueva a esta rama, se publica como Release.
 # Enlace fijo a la última versión (sirve para Downloader en la TV):
-# https://github.com/JancarloGCdev/TVMirrorToIphone/releases/latest/download/TV-Espejo.apk
+# https://github.com/JancarloGCdev/EcoTv/releases/latest/download/TV-Espejo.apk
 name: Publicar APK
 
 on:

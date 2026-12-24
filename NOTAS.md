@@ -5,7 +5,7 @@
    restricciones → Fuentes desconocidas → Downloader* (activado).
 3. Abre Downloader y escribe esta dirección:
    `ecotv.netlify.app/descargar`
-   (o la directa: `https://github.com/JancarloGCdev/TVMirrorToIphone/releases/latest/download/TV-Espejo.apk`).
+   (o la directa: `https://github.com/JancarloGCdev/EcoTv/releases/latest/download/TV-Espejo.apk`).
 4. Instala **Eco** y ábrela. Sigue los pasos de la pantalla:
    - **Paso 1:** *Abrir Accesibilidad* y activa «Eco (control remoto)».
    - **Paso 2:** *Iniciar* y acepta el aviso para compartir la pantalla
