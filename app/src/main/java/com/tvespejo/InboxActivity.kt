@@ -3,7 +3,6 @@ package com.tvespejo
 import android.app.Activity
 import android.app.AlertDialog
 import android.graphics.Color
-import android.graphics.drawable.StateListDrawable
 import android.os.Bundle
 import android.text.format.DateFormat
 import android.view.Gravity
@@ -29,6 +28,8 @@ class InboxActivity : Activity() {
         super.onCreate(savedInstanceState)
         val ctx = this
         val padH = Ui.dp(ctx, 48f); val padV = Ui.dp(ctx, 32f)
+        // Espacio para la luz del foco dentro de las listas (se compensa con márgenes negativos).
+        val glow = Ui.dp(ctx, Glow.SPREAD_DP)
         val root = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             setBackgroundColor(Ui.BG)
@@ -40,8 +41,10 @@ class InboxActivity : Activity() {
         left.addView(Ui.text(ctx, 15f, Ui.DIM).apply { text = "Lo que te mandaron a esta TV" },
             LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = Ui.dp(ctx, 16f) })
         devCol = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-        left.addView(ScrollView(ctx).apply { isVerticalScrollBarEnabled = false; addView(devCol) },
-            LinearLayout.LayoutParams(-1, 0, 1f))
+        left.addView(ScrollView(ctx).apply {
+            isVerticalScrollBarEnabled = false; clipToPadding = false
+            setPadding(glow, glow, glow, glow); addView(devCol)
+        }, LinearLayout.LayoutParams(-1, 0, 1f).apply { setMargins(-glow, -glow, -glow, -glow) })
         clearBtn = Ui.button(ctx, "Borrar") { confirmClear() }
         left.addView(clearBtn, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(ctx, 12f) })
         root.addView(left, LinearLayout.LayoutParams(Ui.dp(ctx, 330f), -1).apply { marginEnd = Ui.dp(ctx, 28f) })
@@ -51,8 +54,10 @@ class InboxActivity : Activity() {
         header = Ui.text(ctx, 20f, Ui.DIM, bold = true)
         right.addView(header, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = Ui.dp(ctx, 12f) })
         list = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-        right.addView(ScrollView(ctx).apply { isVerticalScrollBarEnabled = false; addView(list) },
-            LinearLayout.LayoutParams(-1, 0, 1f))
+        right.addView(ScrollView(ctx).apply {
+            isVerticalScrollBarEnabled = false; clipToPadding = false
+            setPadding(glow, glow, glow, glow); addView(list)
+        }, LinearLayout.LayoutParams(-1, 0, 1f).apply { setMargins(-glow, -glow, -glow, -glow) })
         root.addView(right, LinearLayout.LayoutParams(0, -1, 1f))
         setContentView(root)
         render()
@@ -109,10 +114,7 @@ class InboxActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             val p = Ui.dp(ctx, 16f); setPadding(p, p, p, p)
             isFocusable = true
-            background = StateListDrawable().apply {
-                addState(intArrayOf(android.R.attr.state_focused), Ui.rounded(ctx, Ui.CARD_ACTIVE, 16f, Ui.ACCENT, 2f))
-                addState(intArrayOf(), Ui.rounded(ctx, Ui.CARD, 16f))
-            }
+            Ui.focusable(this, Ui.CARD, 16f)
         }
         val kind = when (m.optString("kind")) {
             "voice" -> "🎤 Nota de voz"

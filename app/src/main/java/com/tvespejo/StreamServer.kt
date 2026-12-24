@@ -231,6 +231,9 @@ class StreamServer(
             .put("online", online).put("saved", saved).toString()
     }
 
+    /** Equipos conectados ahora, para la pantalla de la TV: id guardado (o null si entró con PIN) y nombre. */
+    fun onlineNow(): List<Pair<String?, String>> = sessions.map { it.tokenId() to it.devName }
+
     private fun json(status: Response.Status, o: JSONObject): Response =
         NanoHTTPD.newFixedLengthResponse(status, "application/json; charset=utf-8", o.toString())
             .apply { addHeader("Cache-Control", "no-store") }

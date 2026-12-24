@@ -60,6 +60,8 @@ class MainActivity : Activity() {
     private lateinit var urlRemote: TextView
     private lateinit var pinView: TextView
     private lateinit var profileView: TextView
+    private lateinit var accessList: LinearLayout
+    private var accessShown: String? = null
     private var qrFor: String? = null
     private var lastFocusTarget: View? = null
 
@@ -149,11 +151,13 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         val padH = Ui.dp(this, 44f)
         val padV = Ui.dp(this, 26f)
+        val glow = Ui.dp(this, Glow.SPREAD_DP)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundColor(Ui.BG)
-            setPadding(padH, padV, padH, padV)
+            // La columna izquierda pone su propio margen, para que quepa la luz del foco.
+            setPadding(padH - glow, padV, padH, padV)
         }
 
         // ----- Columna izquierda: pasos -----
@@ -216,11 +220,7 @@ class MainActivity : Activity() {
             isChecked = Prefs.autoStart(this@MainActivity)
             setOnCheckedChangeListener { _, on -> Prefs.setAutoStart(this@MainActivity, on) }
             val p = Ui.dp(context, 12f); setPadding(p, p, p, p)
-            background = android.graphics.drawable.StateListDrawable().apply {
-                addState(intArrayOf(android.R.attr.state_focused),
-                    Ui.rounded(this@MainActivity, Ui.CARD_ACTIVE, 14f, Ui.ACCENT, 2f))
-                addState(intArrayOf(), Ui.rounded(this@MainActivity, Color.TRANSPARENT, 14f))
-            }
+            Ui.focusable(this, Color.TRANSPARENT, 14f)
         }
         // Bandeja de mensajes y aprobación de equipos nuevos.
         val extras = LinearLayout(this).apply {
@@ -239,11 +239,7 @@ class MainActivity : Activity() {
             isChecked = Approvals.requireNew(this@MainActivity)
             setOnCheckedChangeListener { _, on -> Approvals.setRequireNew(this@MainActivity, on) }
             val p = Ui.dp(context, 12f); setPadding(p, p, p, p)
-            background = android.graphics.drawable.StateListDrawable().apply {
-                addState(intArrayOf(android.R.attr.state_focused),
-                    Ui.rounded(this@MainActivity, Ui.CARD_ACTIVE, 14f, Ui.ACCENT, 2f))
-                addState(intArrayOf(), Ui.rounded(this@MainActivity, Color.TRANSPARENT, 14f))
-            }
+            Ui.focusable(this, Color.TRANSPARENT, 14f)
         }
         left.addView(approveNew, LinearLayout.LayoutParams(-2, -2))
 
@@ -251,10 +247,16 @@ class MainActivity : Activity() {
         val leftScroll = ScrollView(this).apply {
             isVerticalScrollBarEnabled = false
             isFillViewport = true
+            clipToPadding = false
+            setPadding(glow, 0, glow, 0)
+            left.setPadding(0, 0, 0, glow)
+            // Al bajar, lo enfocado queda con aire y los bordes se desvanecen.
+            isVerticalFadingEdgeEnabled = true
+            setFadingEdgeLength(Ui.dp(context, 28f))
             addView(left)
         }
-        root.addView(leftScroll, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.45f).apply {
-            marginEnd = Ui.dp(this@MainActivity, 32f)
+        root.addView(leftScroll, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.55f).apply {
+            marginEnd = Ui.dp(this@MainActivity, 32f) - glow
         })
 
         // ----- Columna derecha: QR, PIN y direcciones -----
@@ -268,21 +270,23 @@ class MainActivity : Activity() {
             text = "Conecta tu iPhone"; gravity = Gravity.CENTER
         }
         right.addView(rightTitle)
-        val qrSize = Ui.dp(this, 150f)
+        val qrSize = Ui.dp(this, 122f)
         qr = ImageView(this).apply {
             background = Ui.rounded(this@MainActivity, Color.WHITE, 14f)
             val p = Ui.dp(context, 8f); setPadding(p, p, p, p)
         }
-        right.addView(qr, LinearLayout.LayoutParams(qrSize, qrSize).apply {
-            topMargin = Ui.dp(this@MainActivity, 12f)
-        })
-        qrHint = Ui.text(this, 14f, Ui.DIM).apply { gravity = Gravity.CENTER }
-        right.addView(qrHint, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 8f) })
+        // El QR y el PIN van lado a lado: deja sitio para la lista de equipos.
+        val qrRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        qrRow.addView(qr, LinearLayout.LayoutParams(qrSize, qrSize))
+        val pinCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        pinCol.addView(Ui.text(this, 13f, Ui.DIM).apply { text = "PIN"; letterSpacing = 0.1f })
+        pinView = Ui.text(this, 32f, Ui.TEXT, bold = true).apply { letterSpacing = 0.1f; isSingleLine = true }
+        pinCol.addView(pinView)
+        qrHint = Ui.text(this, 14f, Ui.DIM)
+        pinCol.addView(qrHint, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 4f) })
+        qrRow.addView(pinCol, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = Ui.dp(this@MainActivity, 18f) })
+        right.addView(qrRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 12f) })
 
-        right.addView(Ui.text(this, 13f, Ui.DIM).apply { text = "PIN"; letterSpacing = 0.1f },
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 12f) })
-        pinView = Ui.text(this, 34f, Ui.TEXT, bold = true).apply { letterSpacing = 0.25f }
-        right.addView(pinView)
         right.addView(Ui.text(this, 13f, Ui.DIM).apply { text = "EN CASA"; letterSpacing = 0.1f },
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 8f) })
         urlLocal = Ui.text(this, 18f, Ui.TEXT, bold = true)
@@ -291,10 +295,10 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 8f) })
         urlRemote = Ui.text(this, 16f, Ui.TEXT)
         right.addView(urlRemote)
-        right.addView(Ui.text(this, 13f, Ui.DIM).apply { text = "PERFIL (USUARIO Y CONTRASEÑA)"; letterSpacing = 0.1f },
-            LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 8f) })
-        profileView = Ui.text(this, 16f, Ui.TEXT)
-        right.addView(profileView)
+        profileView = Ui.text(this, 13f, Ui.DIM).apply { letterSpacing = 0.1f; isSingleLine = true }
+        right.addView(profileView, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 8f) })
+        accessList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        right.addView(accessList, LinearLayout.LayoutParams(-1, -2))
 
         root.addView(right, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         setContentView(root)
@@ -321,6 +325,55 @@ class MainActivity : Activity() {
     override fun onPause() {
         handler.removeCallbacks(refresher)
         super.onPause()
+    }
+
+    private class Access(val name: String, var count: Int, var online: Boolean, var last: Long)
+
+    /** Equipos que pueden entrar (los guardados con el perfil) y los que están dentro ahora con el PIN. */
+    private fun renderAccess(hasProfile: Boolean) {
+        val now = StreamServer.current?.onlineNow().orEmpty()
+        val onlineIds = now.mapNotNull { it.first }.toSet()
+        val byName = LinkedHashMap<String, Access>()
+        fun add(name: String, online: Boolean, last: Long) {
+            val a = byName.getOrPut(name.ifEmpty { "Equipo sin nombre" }) { Access(name.ifEmpty { "Equipo sin nombre" }, 0, false, 0) }
+            a.count++; a.online = a.online || online; a.last = maxOf(a.last, last)
+        }
+        for (d in Auth.devices(this)) add(d.optString("n"), d.optString("id") in onlineIds, d.optLong("l"))
+        for ((id, name) in now) if (id == null) add("$name (con PIN)", true, System.currentTimeMillis())
+        val all = byName.values.sortedWith(compareByDescending<Access> { it.online }.thenByDescending { it.last })
+        val rows = all.take(if (all.size > MAX_ACCESS) MAX_ACCESS - 1 else MAX_ACCESS)
+            .map { Triple(if (it.count > 1) "${it.name}  ×${it.count}" else it.name, it.online, if (it.online) "ahora" else ago(it.last)) }
+        val rest = all.size - rows.size
+
+        val key = "$hasProfile|$rest|$rows"
+        if (key == accessShown) return
+        accessShown = key
+        accessList.removeAllViews()
+        fun line(text: String, online: Boolean?, right: String) {
+            val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, Ui.dp(context, 4f), 0, 0) }
+            if (online != null) row.addView(View(this).apply { background = Ui.circle(if (online) Ui.OK else Ui.LINE) },
+                LinearLayout.LayoutParams(Ui.dp(this, 8f), Ui.dp(this, 8f)).apply { marginEnd = Ui.dp(this@MainActivity, 9f) })
+            row.addView(Ui.text(this, 15f, if (online == null) Ui.DIM else Ui.TEXT).apply {
+                this.text = text; maxLines = if (online == null) 2 else 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            if (right.isNotEmpty()) row.addView(Ui.text(this, 13f, if (online == true) Ui.OK else Ui.DIM).apply { this.text = right },
+                LinearLayout.LayoutParams(-2, -2).apply { marginStart = Ui.dp(this@MainActivity, 8f) })
+            accessList.addView(row)
+        }
+        for ((n, on, t) in rows) line(n, on, t)
+        if (rest > 0) line("y $rest más: míralos todos desde el celular", null, "")
+        if (all.isEmpty()) line(if (hasProfile) "Todavía ningún equipo guardado" else "Sin perfil: créalo desde el iPhone", null, "")
+    }
+
+    private fun ago(at: Long): String {
+        val m = (System.currentTimeMillis() - at) / 60_000
+        return when {
+            m < 2 -> "hace un momento"
+            m < 60 -> "hace $m min"
+            m < 60 * 24 -> "hace ${m / 60} h"
+            m < 60 * 24 * 2 -> "ayer"
+            else -> "hace ${m / (60 * 24)} días"
+        }
     }
 
     private fun refresh() {
@@ -386,8 +439,8 @@ class MainActivity : Activity() {
 
         // Panel derecho
         pinView.text = pin
-        profileView.text = account ?: "Sin perfil: créalo desde el iPhone"
-        profileView.setTextColor(if (account != null) Ui.TEXT else Ui.DIM)
+        profileView.text = if (account != null) "TIENEN ACCESO · PERFIL «$account»" else "TIENEN ACCESO"
+        renderAccess(account != null)
         urlLocal.text = localIp?.let { "http://$it:$PORT" } ?: "Sin red"
         val page = Prefs.P2P_PAGE.removePrefix("https://").removeSuffix("/")
         val ready = p2p.state == "online"
@@ -458,5 +511,10 @@ class MainActivity : Activity() {
             px[y * size + x] = if (m[x, y]) Color.BLACK else Color.WHITE
         }
         return Bitmap.createBitmap(px, size, size, Bitmap.Config.RGB_565)
+    }
+
+    private companion object {
+        /** Renglones de la lista de equipos que caben en la tarjeta. */
+        const val MAX_ACCESS = 5
     }
 }

@@ -86,7 +86,6 @@ class ReplyActivity : Activity() {
             imeOptions = EditorInfo.IME_ACTION_SEND
             maxLines = 1
             filters = arrayOf(android.text.InputFilter.LengthFilter(200))
-            background = Ui.rounded(ctx, Ui.BTN, 14f, Ui.LINE, 2f)
             setPadding(Ui.dp(ctx, 18f), Ui.dp(ctx, 12f), Ui.dp(ctx, 18f), Ui.dp(ctx, 12f))
             setOnEditorActionListener { v, action, _ ->
                 if (action == EditorInfo.IME_ACTION_SEND || action == EditorInfo.IME_ACTION_DONE) {
@@ -95,7 +94,7 @@ class ReplyActivity : Activity() {
                     true
                 } else false
             }
-            setOnFocusChangeListener { _, has -> background = Ui.rounded(ctx, Ui.BTN, 14f, if (has) Ui.ACCENT else Ui.LINE, 2f) }
+            Ui.focusable(this, Ui.BTN, 14f)
         }
         row.addView(input, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         row.addView(Ui.button(ctx, "Enviar") {

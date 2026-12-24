@@ -61,9 +61,11 @@ object Ui {
         val normal = if (primary) ACCENT else BTN
         background = StateListDrawable().apply {
             addState(intArrayOf(-android.R.attr.state_enabled), rounded(ctx, BTN_OFF, 14f))
-            addState(intArrayOf(android.R.attr.state_focused), rounded(ctx, ACCENT, 14f, Color.WHITE, 3f))
+            addState(intArrayOf(android.R.attr.state_focused), Glow.button(ctx))
             addState(intArrayOf(android.R.attr.state_pressed), rounded(ctx, ACCENT, 14f))
             addState(intArrayOf(), rounded(ctx, normal, 14f))
+            setEnterFadeDuration(140)
+            setExitFadeDuration(140)
         }
         setTextColor(
             ColorStateList(
@@ -74,9 +76,21 @@ object Ui {
         gravity = Gravity.CENTER
         stateListAnimator = null
         setOnFocusChangeListener { v, has ->
-            v.animate().scaleX(if (has) 1.06f else 1f).scaleY(if (has) 1.06f else 1f).setDuration(120).start()
+            if (has) Glow.release(v)
+            v.animate().scaleX(if (has) 1.04f else 1f).scaleY(if (has) 1.04f else 1f).setDuration(120).start()
         }
         setOnClickListener { onClick() }
+    }
+
+    /** Fondo de interruptores y mensajes: se enciende con el foco, sin contorno. */
+    fun focusable(v: View, normal: Int, radiusDp: Float) {
+        v.background = StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_focused), Glow.card(v.context, radiusDp))
+            addState(intArrayOf(), rounded(v.context, normal, radiusDp))
+            setEnterFadeDuration(140)
+            setExitFadeDuration(140)
+        }
+        v.setOnFocusChangeListener { x, has -> if (has) Glow.release(x) }
     }
 
     fun setUsable(v: View, usable: Boolean) {
