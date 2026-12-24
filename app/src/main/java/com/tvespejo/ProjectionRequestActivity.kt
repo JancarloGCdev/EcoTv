@@ -3,6 +3,7 @@ package com.tvespejo
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Bundle
@@ -24,8 +25,12 @@ class ProjectionRequestActivity : Activity() {
         }
         val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         try {
+            // Desde Android 14 se pide la pantalla completa, sin elegir "una sola app".
+            val ask = if (Build.VERSION.SDK_INT >= 34)
+                mpm.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
+            else mpm.createScreenCaptureIntent()
             @Suppress("DEPRECATION")
-            startActivityForResult(mpm.createScreenCaptureIntent(), REQ)
+            startActivityForResult(ask, REQ)
         } catch (e: Exception) {
             Log.e(TAG, "No se pudo pedir la captura", e)
             finish()

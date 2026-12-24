@@ -51,6 +51,39 @@ object Ui {
      * Boton grande para manejar con el control: se ilumina con el foco y se
      * ve apagado cuando no se puede usar.
      */
+    /** Interruptor de Eco: azul encendido, gris apagado, con la bolita blanca. */
+    fun styleSwitch(s: android.widget.Switch) {
+        val c = s.context
+        fun pill(color: Int) = GradientDrawable().apply {
+            setColor(color); cornerRadius = dp(c, 14f).toFloat(); setSize(dp(c, 48f), dp(c, 28f))
+        }
+        val on = intArrayOf(android.R.attr.state_checked)
+        s.trackTintList = null
+        s.thumbTintList = null
+        s.trackDrawable = StateListDrawable().apply {
+            addState(on, pill(ACCENT))
+            addState(intArrayOf(), pill(Color.parseColor("#46536E")))
+            setEnterFadeDuration(140); setExitFadeDuration(140)
+        }
+        // El borde transparente deja aire entre la bolita y la pista.
+        s.thumbDrawable = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(Color.WHITE)
+            setSize(dp(c, 28f), dp(c, 28f))
+            setStroke(dp(c, 4f), Color.TRANSPARENT)
+        }
+        s.switchMinWidth = dp(c, 48f)
+    }
+
+    /** Botón pequeño, para ir al lado del dato que cambia. */
+    fun smallButton(ctx: Context, label: String, onClick: () -> Unit) = button(ctx, label, onClick = onClick).apply {
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+        minHeight = dp(ctx, 36f); minimumHeight = dp(ctx, 36f)
+        minWidth = 0; minimumWidth = 0
+        setPadding(dp(ctx, 14f), 0, dp(ctx, 14f), 0)
+        isSingleLine = true
+    }
+
     fun button(ctx: Context, label: String, primary: Boolean = false, onClick: () -> Unit) = Button(ctx).apply {
         text = label
         isAllCaps = false

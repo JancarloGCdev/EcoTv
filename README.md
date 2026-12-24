@@ -105,14 +105,15 @@ Play):
    [última versión](../../releases/latest).
 3. Instala y abre **Eco**. Activa el control en Accesibilidad (paso 1), pulsa
    *Iniciar* y acepta el aviso para compartir la pantalla (paso 2), y escanea el
-   código QR con el celular (paso 3).
+   código QR con el celular.
 
 La APK **es** el instalador: un solo archivo. Al terminar puedes borrarlo
 (Downloader lo ofrece) y la app queda instalada. Para actualizar se repite lo
 mismo: se instala encima y conserva tus datos.
 
-Instalada así, Android pide aceptar el aviso de compartir pantalla al iniciar y
-tras reiniciar la TV; la captura queda activa mientras tanto. Con la
+Instalada así, cada vez que la TV se reinicia Android pide aceptar una vez el
+aviso de compartir pantalla (es una protección del sistema y no se puede quitar
+desde la app). La captura queda activa hasta el siguiente reinicio. Con la
 [instalación desde un PC](#para-desarrolladores) no hace falta aceptar nada.
 
 ## Cómo se usa

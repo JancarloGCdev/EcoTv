@@ -141,7 +141,7 @@ class StreamServer(
             return text(Response.Status.FORBIDDEN, "Acceso no válido")
         }
         if (Auth.p2pKey(ctx) == null) {
-            return text(Response.Status.FORBIDDEN, "La TV no tiene perfil. Créalo en casa (paso 3).")
+            return text(Response.Status.FORBIDDEN, "La TV no tiene perfil. Créalo en casa, desde el celular.")
         }
         val body = readJson(session) ?: JSONObject()
         // Por el canal P2P todos llegan desde 127.0.0.1: la espera tras un rechazo va por equipo.

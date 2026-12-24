@@ -35,18 +35,18 @@ class MainActivity : Activity() {
     private val refresher = object : Runnable {
         override fun run() {
             refresh()
-            handler.postDelayed(this, 1_500)
+            handler.postDelayed(this, 800)
         }
     }
 
     private lateinit var step1: Step
     private lateinit var step2: Step
     private lateinit var step3: Step
-    private lateinit var step4: Step
 
     private lateinit var btnA11y: View
     private lateinit var btnStart: View
     private lateinit var btnStop: View
+    private lateinit var btnForever: android.widget.Button
     private lateinit var btnPin: View
     private lateinit var btnProfile: View
     private lateinit var rightTitle: TextView
@@ -64,6 +64,15 @@ class MainActivity : Activity() {
     private var accessShown: String? = null
     private var qrFor: String? = null
     private var lastFocusTarget: View? = null
+
+    /**
+     * Pantalla con poco espacio (TV con otra densidad o letra grande en Ajustes):
+     * los botones de cada paso van debajo del texto y todo se puede desplazar.
+     */
+    private val compact by lazy {
+        val c = resources.configuration
+        c.screenWidthDp / maxOf(c.fontScale, 1f) < 900
+    }
 
     /** Una tarjeta de paso: numero (o visto bueno), titulo, explicacion, estado y botones. */
     private inner class Step(number: Int, title: String, desc: String, val optional: Boolean = false,
@@ -95,19 +104,31 @@ class MainActivity : Activity() {
             val size = Ui.dp(this@MainActivity, 40f)
             badge.addView(badgeNum, FrameLayout.LayoutParams(size, size))
             badge.addView(badgeCheck, FrameLayout.LayoutParams(size, size))
-            root.addView(badge, LinearLayout.LayoutParams(size, size).apply {
-                marginEnd = Ui.dp(this@MainActivity, 16f)
-            })
             val texts = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
             texts.addView(titleView)
             texts.addView(descView, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 2f) })
             texts.addView(status, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 4f) })
-            root.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
-            root.addView(actions)
+            if (compact) {
+                // Poco espacio: número y texto arriba, botones en fila debajo.
+                root.orientation = LinearLayout.VERTICAL
+                root.gravity = Gravity.START
+                actions.orientation = LinearLayout.HORIZONTAL
+                val head = LinearLayout(this@MainActivity).apply { gravity = Gravity.CENTER_VERTICAL }
+                head.addView(badge, LinearLayout.LayoutParams(size, size).apply { marginEnd = Ui.dp(this@MainActivity, 14f) })
+                head.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
+                root.addView(head, LinearLayout.LayoutParams(-1, -2))
+                root.addView(actions, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 10f) })
+            } else {
+                root.addView(badge, LinearLayout.LayoutParams(size, size).apply {
+                    marginEnd = Ui.dp(this@MainActivity, 16f)
+                })
+                root.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
+                root.addView(actions)
+            }
         }
 
         fun addAction(v: View) {
-            if (stacked) {
+            if (stacked && !compact) {
                 // Botones uno debajo del otro, del mismo ancho.
                 actions.addView(v, LinearLayout.LayoutParams(-1, -2).apply {
                     marginStart = Ui.dp(this@MainActivity, 12f)
@@ -176,11 +197,15 @@ class MainActivity : Activity() {
         btnA11y = Ui.button(this, "Abrir Accesibilidad", primary = true) {
             ControlService.setupUntil = System.currentTimeMillis() + 10 * 60_000L
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            // La TV no deja abrir directamente el interruptor de Eco: se indica dónde está.
+            val hint = "Baja hasta casi el final de la lista y entra a «Eco (control remoto)»"
+            android.widget.Toast.makeText(this, hint, android.widget.Toast.LENGTH_LONG).show()
+            handler.postDelayed({ android.widget.Toast.makeText(applicationContext, hint, android.widget.Toast.LENGTH_LONG).show() }, 3_600)
         }
         step1.addAction(btnA11y)
 
         step2 = Step(2, "Compartir pantalla",
-            "Deja la TV lista. La imagen solo se captura mientras la miras desde el celular.")
+            "Deja la TV lista. La imagen solo se captura mientras la miras desde el celular.", stacked = true)
         btnStart = Ui.button(this, "Iniciar", primary = true) {
             Hub.start(this)
             handler.postDelayed({ refresh() }, 300)
@@ -189,28 +214,28 @@ class MainActivity : Activity() {
             Hub.stop(this)
             handler.postDelayed({ refresh() }, 400)
         }
+        // Instalada sin PC: deja el permiso fijo para que no vuelva a preguntar al encender.
+        btnForever = Ui.button(this, "No preguntar más", primary = true) { askForever() }
         step2.addAction(btnStart)
+        step2.addAction(btnForever)
         step2.addAction(btnStop)
 
-        step3 = Step(3, "Conectar el celular",
-            "Escanea el código QR o abre la dirección en el navegador. Entra con el PIN o con tu perfil.", stacked = true)
-        btnPin = Ui.button(this, "Nuevo PIN") {
+        btnPin = Ui.smallButton(this, "Nuevo PIN") {
             Prefs.newPin(this)
             // Solo salen quienes entraron con el PIN; los que usan su perfil siguen conectados.
             StreamServer.current?.closePinSessions()
             qrFor = null
             refresh()
         }
-        btnProfile = Ui.button(this, "Borrar perfil") { confirmDeleteProfile() }
-        step3.addAction(btnPin)
-        step3.addAction(btnProfile)
+        btnProfile = Ui.smallButton(this, "Borrar") { confirmDeleteProfile() }
+            .apply { contentDescription = "Borrar perfil" }
 
-        step4 = Step(4, "Usar fuera de casa",
+        step3 = Step(3, "Usar fuera de casa",
             "Desde cualquier lugar, sin registros: abre la página de Eco en el celular y escribe el ID de la TV y tu contraseña.",
             optional = true, stacked = true)
 
         val gap = Ui.dp(this, 10f)
-        for (s in listOf(step1, step2, step3, step4)) {
+        for (s in listOf(step1, step2, step3)) {
             left.addView(s.root, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = gap })
         }
 
@@ -219,6 +244,7 @@ class MainActivity : Activity() {
             setTextColor(Ui.TEXT)
             textSize = 15f
             isSingleLine = true
+            Ui.styleSwitch(this)
             isChecked = Prefs.autoStart(this@MainActivity)
             setOnCheckedChangeListener { _, on -> Prefs.setAutoStart(this@MainActivity, on) }
             val p = Ui.dp(context, 12f); setPadding(p, p, p, p)
@@ -231,12 +257,23 @@ class MainActivity : Activity() {
             clipChildren = false
         }
         btnInbox = Ui.button(this, "Mensajes") { startActivity(Intent(this, InboxActivity::class.java)) }
-            .apply { isSingleLine = true }
+            .apply {
+                maxLines = 1; setHorizontallyScrolling(false)
+                if (Build.VERSION.SDK_INT >= 26) setAutoSizeTextTypeUniformWithConfiguration(12, 18, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+            }
         btnInbox.setPadding(Ui.dp(this, 8f), btnInbox.paddingTop, Ui.dp(this, 8f), btnInbox.paddingBottom)
-        extras.addView(btnInbox, LinearLayout.LayoutParams(0, -2, 1f))
-        extras.addView(autoStart, LinearLayout.LayoutParams(-2, -2).apply { marginStart = Ui.dp(this@MainActivity, 10f) })
+        if (compact) {
+            extras.orientation = LinearLayout.VERTICAL
+            extras.gravity = Gravity.START
+            extras.addView(btnInbox, LinearLayout.LayoutParams(-1, -2))
+            extras.addView(autoStart, LinearLayout.LayoutParams(-2, -2).apply { topMargin = Ui.dp(this@MainActivity, 6f) })
+        } else {
+            extras.addView(btnInbox, LinearLayout.LayoutParams(0, -2, 1f))
+            extras.addView(autoStart, LinearLayout.LayoutParams(-2, -2).apply { marginStart = Ui.dp(this@MainActivity, 10f) })
+        }
         approveNew = Switch(this).apply {
-            text = "  Aprobar en la TV los equipos nuevos (aunque sepan la contraseña)"
+            Ui.styleSwitch(this)
+            text = "Aprobar en la TV los equipos nuevos (aunque sepan la contraseña)"
             setTextColor(Ui.TEXT)
             textSize = 16f
             isChecked = Approvals.requireNew(this@MainActivity)
@@ -273,7 +310,9 @@ class MainActivity : Activity() {
             text = "Conecta tu celular"; gravity = Gravity.CENTER
         }
         right.addView(rightTitle)
-        val qrSize = Ui.dp(this, 112f)
+        qrHint = Ui.text(this, 14f, Ui.DIM).apply { gravity = Gravity.CENTER }
+        right.addView(qrHint, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 2f) })
+        val qrSize = Ui.dp(this, if (compact) 92f else 112f)
         qr = ImageView(this).apply {
             background = Ui.rounded(this@MainActivity, Color.WHITE, 14f)
             val p = Ui.dp(context, 8f); setPadding(p, p, p, p)
@@ -283,37 +322,65 @@ class MainActivity : Activity() {
         qrRow.addView(qr, LinearLayout.LayoutParams(qrSize, qrSize))
         val pinCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         pinCol.addView(Ui.text(this, 13f, Ui.DIM).apply { text = "PIN"; letterSpacing = 0.1f })
-        pinView = Ui.text(this, 32f, Ui.TEXT, bold = true).apply { letterSpacing = 0.1f; isSingleLine = true }
+        pinView = Ui.text(this, 32f, Ui.TEXT, bold = true).apply {
+            // Una línea sin desplazamiento horizontal: así el tamaño se ajusta solo si no cabe.
+            letterSpacing = 0.1f; maxLines = 1; setHorizontallyScrolling(false)
+            if (Build.VERSION.SDK_INT >= 26) setAutoSizeTextTypeUniformWithConfiguration(16, 32, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+        }
         pinCol.addView(pinView)
-        qrHint = Ui.text(this, 14f, Ui.DIM)
-        pinCol.addView(qrHint, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 4f) })
+        pinCol.addView(btnPin, LinearLayout.LayoutParams(-2, -2).apply { topMargin = Ui.dp(this@MainActivity, 6f) })
         qrRow.addView(pinCol, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = Ui.dp(this@MainActivity, 18f) })
         right.addView(qrRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 12f) })
 
         right.addView(Ui.text(this, 13f, Ui.DIM).apply { text = "EN CASA"; letterSpacing = 0.1f },
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 8f) })
-        urlLocal = Ui.text(this, 18f, Ui.TEXT, bold = true)
+        urlLocal = Ui.text(this, 18f, Ui.TEXT, bold = true).apply {
+            maxLines = 1; setHorizontallyScrolling(false)
+            if (Build.VERSION.SDK_INT >= 26) setAutoSizeTextTypeUniformWithConfiguration(11, 18, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+        }
         right.addView(urlLocal)
         right.addView(Ui.text(this, 13f, Ui.DIM).apply { text = "FUERA DE CASA"; letterSpacing = 0.1f },
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 8f) })
         urlRemote = Ui.text(this, 16f, Ui.TEXT)
         right.addView(urlRemote)
-        profileView = Ui.text(this, 13f, Ui.DIM).apply { letterSpacing = 0.1f; isSingleLine = true }
-        right.addView(profileView, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 8f) })
+        profileView = Ui.text(this, 13f, Ui.DIM).apply {
+            letterSpacing = 0.1f; isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        val profileRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; clipChildren = false }
+        profileRow.addView(profileView, LinearLayout.LayoutParams(0, -2, 1f))
+        profileRow.addView(btnProfile, LinearLayout.LayoutParams(-2, -2).apply { marginStart = Ui.dp(this@MainActivity, 10f) })
+        right.addView(profileRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 4f) })
+        // El brillo del foco no se recorta dentro de la tarjeta.
+        for (g in listOf(right, qrRow, pinCol)) { g.clipChildren = false; g.clipToPadding = false }
         accessList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         right.addView(accessList, LinearLayout.LayoutParams(-1, -2))
 
-        val rightCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; clipChildren = false }
+        val rightCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; clipChildren = false; gravity = Gravity.CENTER_VERTICAL
+        }
         rightCol.addView(right, LinearLayout.LayoutParams(-1, -2))
         rightCol.addView(extras, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 14f) })
         root.clipChildren = false
-        root.addView(rightCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        // Si no cabe (pantalla pequeña o letra grande), la columna se desplaza con el foco.
+        val rightScroll = ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
+            isFillViewport = true
+            clipToPadding = false
+            clipChildren = false
+            setPadding(glow, 0, glow, glow)
+            isVerticalFadingEdgeEnabled = true
+            setFadingEdgeLength(Ui.dp(context, 24f))
+            addView(rightCol)
+        }
+        root.setPadding(root.paddingLeft, root.paddingTop, padH - glow, root.paddingBottom)
+        root.addView(rightScroll, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
         setContentView(root)
     }
 
     override fun onResume() {
         super.onResume()
         lastFocusTarget = null
+        if (!Hub.running && ControlService.instance != null && Prefs.autoStart(this)) Hub.start(this)
         handler.post(refresher)
         askAudioOnce()
     }
@@ -400,7 +467,6 @@ class MainActivity : Activity() {
         val current = when {
             !control -> 1
             !running -> 2
-            clients == 0 -> 3
             else -> 0
         }
 
@@ -411,32 +477,32 @@ class MainActivity : Activity() {
 
         step2.render(running, current == 2,
             when {
+                running && SelfGrant.working -> "Acepta en la TV «Permitir depuración» (marca «Permitir siempre»)"
+                running && !Hub.captureAutoAllowed(this) && CaptureService.capturing ->
+                    "Lista, pero al apagar la TV pedirá permiso otra vez. Pulsa «No preguntar más»"
+                running && !Hub.captureAutoAllowed(this) -> "Acepta en la TV el aviso para compartir la pantalla"
                 CaptureService.capturing && Hub.watching() -> "Alguien está mirando ahora"
-                CaptureService.capturing -> "Lista: la captura queda activa para no pedir permiso cada vez"
-                running && Hub.captureAutoAllowed(this) -> "Lista: se captura solo cuando miras desde el celular"
-                running -> "Acepta en la TV el aviso para compartir la pantalla"
+                running -> "Lista: se captura solo cuando miras desde el celular"
                 else -> "Detenida"
             })
         Ui.setUsable(btnStart, !running)
+        // «Que no pregunte más» ocupa el sitio de «Iniciar» mientras el permiso no sea fijo.
+        val needForever = running && !Hub.captureAutoAllowed(this)
+        btnForever.visibility = if (needForever) View.VISIBLE else View.GONE
+        btnStart.visibility = if (needForever) View.GONE else View.VISIBLE
+        Ui.setUsable(btnForever, !SelfGrant.working)
         Ui.setUsable(btnStop, running)
 
-        step3.render(clients > 0, current == 3,
-            when {
-                !running -> "Primero comparte la pantalla (paso 2)"
-                clients == 1 -> "1 dispositivo conectado"
-                clients > 1 -> "$clients dispositivos conectados"
-                else -> "Esperando conexión"
-            })
         Ui.setUsable(btnPin, running)
         val account = Auth.accountUser(this)
-        Ui.setUsable(btnProfile, account != null)
+        btnProfile.visibility = if (account != null) View.VISIBLE else View.GONE
 
         val p2p = P2PAccess.state
         val p2pId = Prefs.formatId(Prefs.p2pId(this))
-        step4.render(p2p.state == "online", false,
+        step3.render(p2p.state == "online", false,
             when {
                 !running -> "Primero comparte la pantalla (paso 2)"
-                account == null -> "Crea tu perfil (paso 3): su contraseña protege la entrada desde fuera"
+                account == null -> "Crea tu perfil desde el celular: su contraseña protege la entrada desde fuera"
                 Auth.p2pKey(this) == null -> "Vuelve a guardar tu perfil desde el celular para activar el ID"
                 p2p.state == "online" -> "Listo. ID de esta TV: $p2pId" +
                     (if (p2p.peers > 0) " · conectado ahora" else "")
@@ -446,14 +512,14 @@ class MainActivity : Activity() {
 
         // Panel derecho
         pinView.text = pin
-        profileView.text = if (account != null) "TIENEN ACCESO · PERFIL «$account»" else "TIENEN ACCESO"
+        profileView.text = if (account != null) "PERFIL «$account»" else "TIENEN ACCESO"
         renderAccess(account != null)
         urlLocal.text = localIp?.let { "http://$it:$PORT" } ?: "Sin red"
         val page = Prefs.P2P_PAGE.removePrefix("https://").removeSuffix("/")
         val ready = p2p.state == "online"
         urlRemote.text = when {
             ready -> "ID $p2pId\n$page"
-            account == null -> "ID $p2pId · crea tu perfil (paso 3)"
+            account == null -> "ID $p2pId · crea tu perfil desde el celular"
             else -> "ID $p2pId · conectando…"
         }
         urlRemote.setTextColor(if (ready) Ui.TEXT else Ui.DIM)
@@ -467,12 +533,18 @@ class MainActivity : Activity() {
                 qrFor = url
             }
             qr.alpha = 1f
-            qrHint.text = "Apunta la cámara del celular a este código"
+            qrHint.text = when (clients) {
+                0 -> "Apunta la cámara del celular al código"
+                1 -> "1 dispositivo conectado"
+                else -> "$clients dispositivos conectados"
+            }
+            qrHint.setTextColor(if (clients > 0) Ui.OK else Ui.DIM)
         } else {
             rightTitle.text = "Conecta tu celular"
             qr.setImageDrawable(null)
             qrFor = null
             qr.alpha = 0.25f
+            qrHint.setTextColor(Ui.DIM)
             qrHint.text = if (!running) "Comparte la pantalla (paso 2) para ver el código" else "Conecta la TV a la red"
         }
 
@@ -481,15 +553,61 @@ class MainActivity : Activity() {
         val target = when {
             current == 1 -> btnA11y
             current == 2 -> btnStart
-            current == 3 -> btnPin
-            else -> autoStart
+            running && !Hub.captureAutoAllowed(this) && !SelfGrant.working -> btnForever
+            else -> btnInbox
         }
         if (target != null && target !== lastFocusTarget) {
             target.requestFocus()
             lastFocusTarget = target
         } else if (currentFocus == null || currentFocus?.isEnabled == false) {
-            listOf(btnA11y, btnStart, btnPin, autoStart, btnStop)
+            listOf(btnA11y, btnStart, btnInbox, btnStop)
                 .firstOrNull { it.isEnabled }?.requestFocus()
+        }
+    }
+
+    private fun askForever() {
+        AlertDialog.Builder(this)
+            .setTitle("Que no vuelva a preguntar")
+            .setMessage("Android pide «Empezar ahora» cada vez que la TV se apaga o se desenchufa. " +
+                "Eco puede dejar el permiso fijo usando la depuración de esta TV.\n\n" +
+                "Saldrá el aviso «¿Permitir depuración por USB?»: marca «Permitir siempre» y acepta. Solo se hace una vez.")
+            .setNegativeButton("Ahora no", null)
+            .setPositiveButton("Continuar") { _, _ ->
+                SelfGrant.run(this) { r -> onForever(r) }
+                refresh()
+            }
+            .show()
+            .getButton(AlertDialog.BUTTON_POSITIVE)?.requestFocus()
+    }
+
+    private fun onForever(r: SelfGrant.Result) {
+        refresh()
+        when (r) {
+            is SelfGrant.Result.Done -> AlertDialog.Builder(this)
+                .setTitle("Listo")
+                .setMessage("Ya no hará falta aceptar nada al encender la TV.\n\n" +
+                    "Por seguridad, puedes apagar ahora la «Depuración por USB» en las opciones para desarrolladores: el permiso se queda.")
+                .setPositiveButton("Entendido", null).show()
+            is SelfGrant.Result.NoDebugging -> AlertDialog.Builder(this)
+                .setTitle("Falta activar la depuración")
+                .setMessage("Se hace una sola vez:\n\n" +
+                    "1. Ajustes › Sistema › Acerca de: pulsa 7 veces «Compilación del SO de Android TV».\n" +
+                    "2. Vuelve a Sistema › Opciones para desarrolladores y activa «Depuración por USB».\n" +
+                    "3. Regresa a Eco y pulsa otra vez «No preguntar más».")
+                .setPositiveButton("Abrir Ajustes") { _, _ ->
+                    try { startActivity(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)) } catch (_: Exception) {
+                        startActivity(Intent(Settings.ACTION_SETTINGS))
+                    }
+                }
+                .setNegativeButton("Cerrar", null).show()
+            is SelfGrant.Result.Refused -> AlertDialog.Builder(this)
+                .setTitle("No se aceptó el aviso")
+                .setMessage("La TV no dio permiso de depuración. Pulsa otra vez «No preguntar más» y, en el aviso, marca «Permitir siempre» y acepta.")
+                .setPositiveButton("Entendido", null).show()
+            is SelfGrant.Result.Failed -> AlertDialog.Builder(this)
+                .setTitle("No se pudo")
+                .setMessage("La TV no dejó guardar el permiso (${r.why}). Puedes hacerlo una vez desde un PC con INSTALAR-EN-TV.bat.")
+                .setPositiveButton("Entendido", null).show()
         }
     }
 

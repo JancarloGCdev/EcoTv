@@ -11,8 +11,8 @@ android {
         applicationId = "com.tvespejo"
         minSdk = 24
         targetSdk = 34
-        versionCode = 27
-        versionName = "0.11.4"
+        versionCode = 28
+        versionName = "0.11.5"
     }
 
     buildTypes {
@@ -44,5 +44,11 @@ android {
 dependencies {
     implementation("org.nanohttpd:nanohttpd-websocket:2.3.1")
     implementation("com.google.zxing:core:3.5.3")
+    // Para que Eco deje fijo el permiso de pantalla usando la depuración de la propia TV.
+    implementation("dev.mobile:dadb:1.2.9") {
+        // La librería trae por error sus herramientas de pruebas: no van en la app.
+        exclude(group = "org.junit.jupiter"); exclude(group = "org.junit.platform"); exclude(group = "junit")
+        exclude(group = "org.opentest4j"); exclude(group = "org.apiguardian"); exclude(group = "com.google.truth")
+    }
     testImplementation("junit:junit:4.13.2")
 }
