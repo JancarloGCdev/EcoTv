@@ -1,4 +1,4 @@
-// Eco: muestra los avisos que manda la TV (respuestas a tus mensajes),
+// Calco: muestra los avisos que manda la TV (respuestas a tus mensajes),
 // aunque la página esté cerrada. No guarda nada en caché.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
@@ -6,7 +6,7 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(suenaEnLaPagina().then((silent) => self.registration.showNotification(d.title || 'Eco', {
+  e.waitUntil(suenaEnLaPagina().then((silent) => self.registration.showNotification(d.title || 'Calco', {
     body: d.body || '',
     silent,
     tag: d.tag || 'tvespejo',
@@ -16,7 +16,7 @@ self.addEventListener('push', (e) => {
   })));
 });
 
-// Con Eco a la vista y listo para sonar, el timbre lo pone la página y este
+// Con Calco a la vista y listo para sonar, el timbre lo pone la página y este
 // aviso va en silencio. Si la página no contesta enseguida, suena el del sistema.
 async function suenaEnLaPagina() {
   try {
