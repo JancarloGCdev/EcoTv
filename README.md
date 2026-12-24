@@ -55,11 +55,15 @@ propios.
 
 ### Desde cualquier lugar
 
-1. Abre **https://jancarlogcdev.github.io/TVMirrorToIphone/** (o toca, en
+1. Abre **https://ecotv.netlify.app** (o toca, en
    casa, el enlace "Fuera de casa" que aparece en el control).
 2. Escribe el **ID de la TV** (paso 4 de la app en la TV) y la **contraseña
    de tu perfil**.
 3. *Agregar a pantalla de inicio*: la próxima vez entra directo.
+
+Hay una copia de respaldo en
+<https://jancarlogcdev.github.io/TVMirrorToIphone/>. Cada dirección recuerda sus
+propios datos: si cambias de una a otra, tienes que entrar de nuevo.
 
 La calidad **Alta** (H.264) necesita iOS 16.4 o superior y se usa
 automáticamente fuera de casa. En casa, Safari solo permite la calidad
@@ -74,7 +78,7 @@ automáticamente fuera de casa. En casa, Safari solo permite la calidad
   ├─ audio (AudioPlaybackCapture → PCM 24 kHz)
   ├─ control (servicio de accesibilidad)
   └─ libtvespejo_tsnet.so (Go)
-       └─ p2p: ID + contraseña ── WebRTC directo, cifrado ──►  página en GitHub Pages
+       └─ p2p: ID + contraseña ── WebRTC directo, cifrado ──►  página en Netlify
 ```
 
 ### El acceso con ID (P2P)
@@ -155,7 +159,7 @@ En la TV, con la app **Downloader** (de AFTVnews, en Google Play):
 1. Permite que Downloader instale apps: *Configuración → Apps → Seguridad
    y restricciones → Fuentes desconocidas → Downloader*.
 2. En Downloader escribe el código **`1566089`** (o la dirección
-   `jancarlogcdev.github.io/TVMirrorToIphone/descargar`). Los dos llevan a la
+   `ecotv.netlify.app/descargar`). Los dos llevan a la
    última versión publicada en
    [Releases](https://github.com/JancarloGCdev/TVMirrorToIphone/releases/latest).
 3. Instala y abre **Eco**: activa el control en Accesibilidad (paso 1),
@@ -216,7 +220,7 @@ Después puedes apagar la depuración: los permisos quedan guardados.
 | `MessageOverlay.kt` | Mensajes en la pantalla de la TV |
 | `MainActivity.kt` | Pantalla de la app en la TV (pasos 1 a 4) |
 | `tsnet/` | Ayudante en Go: `p2p` (MQTT + WebRTC con Pion) y `tailscale` (tsnet) |
-| `app/src/main/assets/web/` | La página del iPhone (también se publica en GitHub Pages) |
+| `app/src/main/assets/web/` | La página del iPhone (también se publica en Netlify y GitHub Pages) |
 
 ## Licencia
 

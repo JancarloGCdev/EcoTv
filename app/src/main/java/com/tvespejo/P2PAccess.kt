@@ -17,7 +17,7 @@ import kotlin.concurrent.thread
  *
  * Arranca el ayudante en Go en modo "p2p" (tsnet/p2p.go): espera en un
  * servidor publico de encuentro a que un iPhone lo llame desde la pagina
- * publicada en GitHub Pages ([Prefs.P2P_PAGE]) y se conecta directo con WebRTC.
+ * publicada en Netlify ([Prefs.P2P_PAGE]) y se conecta directo con WebRTC.
  *
  * Solo corre mientras el paso 2 esta activo y hay perfil: la contrasena del
  * perfil es la que protege la conexion.
