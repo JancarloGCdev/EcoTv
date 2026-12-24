@@ -1,17 +1,12 @@
-## Ahora puedes compartir tu pantalla en la TV
+## Mejoras al escribir, a los mensajes y a la cámara
 
-- **iPhone, iPad y Mac:** abre «Duplicar pantalla» y elige tu TV, sin instalar
-  nada en el celular.
-- **Windows, Android y los demás:** desde `calcotv.netlify.app` puedes mostrar la
-  pantalla del computador, la cámara en vivo, fotos y videos.
-- **Entrada más segura:** el código QR abre la página cifrada y entras sin
-  escribir nada. Cada código sirve una sola vez.
-- **La dirección de casa** (`http://…:8080`) queda para cuando no hay internet y
-  solo acepta el PIN. Si la tenías guardada en el celular, usa mejor
-  `calcotv.netlify.app/entrar`.
-- **Pantalla completa** con un control pequeño que aparece y desaparece.
-- **Karaoke** con menos ruido de aire.
-- Calco pasa a la licencia libre **GPL-3.0**.
+- **Escribir en la TV** se activa solo cuando la TV pide un texto, y ahora también
+  puedes **dictarlo**.
+- **Mensajes:** hasta 160 letras. Los largos salen en una franja a todo lo ancho,
+  y entre uno y otro se espera lo que se tarda en leerlo.
+- **Cámara en vivo con zoom**, con botones o con dos dedos, y la voz con menos eco.
+- Al duplicar un iPhone, su pantalla ya se ve también en la página.
+- Corregido: un mensaje muy largo podía verse mal en la TV.
 
 **¿Ya la tienes?** Pulsa **Actualizar** en la TV o en el celular. Android siempre
 pide confirmar.
