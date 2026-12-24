@@ -4,21 +4,23 @@
 
 *(antes «TV Espejo»)*
 
-Mira y controla tu Google TV / Android TV desde el iPhone (o cualquier
-navegador), en casa o desde cualquier lugar. Es como RustDesk, pero hecho
+Mira y controla tu Google TV / Android TV desde el celular, **iPhone o
+Android** (o cualquier navegador), en casa o desde cualquier lugar. Es como RustDesk, pero hecho
 para la TV: sin cuentas, sin instalar nada en el celular y sin servidores
 propios.
 
-- **Pantalla en vivo** en Safari, con **sonido** (Android 10 o superior).
+- **Pantalla en vivo** en el navegador, con **sonido** (TV con Android 10 o
+  superior).
 - **Control completo:** flechas, OK, atrás, inicio, apps, volumen,
   reproducción, toques y deslizamientos sobre la imagen, escribir texto y
   mandar mensajes que aparecen en la TV.
 - **Tu voz en la TV:** mensajes de voz (mantén pulsado el micrófono) y
   **modo karaoke**, que hace sonar tu voz en vivo por los parlantes de la TV,
-  encima de la música de otra app. Solo funcionan en la página de GitHub
-  Pages (https), porque Safari no deja usar el micrófono en páginas http.
+  encima de la música de otra app. Solo funcionan en
+  `ecotv.netlify.app` (https), porque los navegadores no dejan usar el
+  micrófono en páginas http.
 - **Desde cualquier lugar con ID y contraseña**, como RustDesk: la TV
-  muestra un ID de 9 cifras; en el iPhone abres la página, escribes el ID y
+  muestra un ID de 9 cifras; en el celular abres la página, escribes el ID y
   la contraseña de tu perfil, y listo. Sin registrarte en ningún servicio.
 - **Mensajes programados** (una vez o ciertos días) que salen en la TV
   aunque el celular esté apagado, y mensajes que **piden respuesta**: en la
@@ -45,13 +47,14 @@ propios.
 
 ### En casa
 
-1. En el iPhone, abre Safari en `http://IP-DE-LA-TV:8080` (la TV la muestra
+1. En el celular, abre el navegador en `http://IP-DE-LA-TV:8080` (la TV la muestra
    en pantalla, con un código QR).
 2. Escribe el PIN de 6 números que aparece en la TV.
 3. Toca el botón de persona (arriba a la derecha) y **crea tu perfil**
-   (usuario y contraseña). Con eso el iPhone queda recordado y ya puedes
+   (usuario y contraseña). Con eso el celular queda recordado y ya puedes
    entrar desde fuera.
-4. *Compartir → Agregar a pantalla de inicio* para tenerla como una app.
+4. Para tenerla como una app: en iPhone, *Compartir → Agregar a inicio*; en
+   Android (Chrome), *menú ⋮ → Agregar a la pantalla principal*.
 
 ### Desde cualquier lugar
 
@@ -65,14 +68,14 @@ Hay una copia de respaldo en
 <https://jancarlogcdev.github.io/TVMirrorToIphone/>. Cada dirección recuerda sus
 propios datos: si cambias de una a otra, tienes que entrar de nuevo.
 
-La calidad **Alta** (H.264) necesita iOS 16.4 o superior y se usa
-automáticamente fuera de casa. En casa, Safari solo permite la calidad
-**Ligera** (JPEG), porque la página de la TV no es HTTPS.
+La calidad **Alta** (H.264) necesita un navegador actualizado (en iPhone, iOS
+16.4 o superior) y se usa automáticamente fuera de casa. En casa solo se
+permite la calidad **Ligera** (JPEG), porque la página de la TV no es HTTPS.
 
 ## Cómo funciona
 
 ```
- TV (app Eco)                                              iPhone (Safari)
+ TV (app Eco)                                              Celular (navegador)
   ├─ servidor web :8080 (página + WebSocket)  ◄── en casa ──►  control
   ├─ captura bajo demanda (MediaProjection → H.264/JPEG)
   ├─ audio (AudioPlaybackCapture → PCM 24 kHz)
@@ -83,7 +86,7 @@ automáticamente fuera de casa. En casa, Safari solo permite la calidad
 
 ### El acceso con ID (P2P)
 
-Para encontrarse, la TV y el iPhone usan un **servidor MQTT público**
+Para encontrarse, la TV y el celular usan un **servidor MQTT público**
 (`broker.emqx.io`, con `broker.hivemq.com` de respaldo) solo como buzón para
 intercambiar los datos de conexión. Después hablan **directo por WebRTC**
 (DTLS), sin pasar la imagen por ningún servidor.
@@ -93,8 +96,8 @@ Lo que se deja en el buzón va cifrado y autenticado:
 - La TV tiene una clave propia (ECDH P-256) y publica su parte pública.
 - Al guardar el perfil, la TV calcula `K = PBKDF2-SHA256(contraseña, ID,
   100 000 vueltas)`; la contraseña no sale nunca de los equipos.
-- El iPhone cifra su oferta con AES-GCM usando una clave que mezcla ECDH
-  (clave temporal del iPhone + clave de la TV) y `K`. Solo quien sabe la
+- El celular cifra su oferta con AES-GCM usando una clave que mezcla ECDH
+  (clave temporal del celular + clave de la TV) y `K`. Solo quien sabe la
   contraseña puede generar una oferta que la TV acepte, y solo la TV puede
   leerla y contestar.
 - Contra repeticiones: hora con margen de 2 minutos y sesiones de un solo
@@ -164,7 +167,7 @@ En la TV, con la app **Downloader** (de AFTVnews, en Google Play):
    [Releases](https://github.com/JancarloGCdev/TVMirrorToIphone/releases/latest).
 3. Instala y abre **Eco**: activa el control en Accesibilidad (paso 1),
    pulsa *Iniciar* y acepta el aviso para compartir la pantalla (paso 2), y
-   escanea el código QR con el iPhone (paso 3).
+   escanea el código QR con el celular (paso 3).
 
 Instalada así, Android pide aceptar el aviso de compartir pantalla al
 iniciar y tras reiniciar la TV; la captura queda activa mientras tanto. Con
@@ -220,7 +223,7 @@ Después puedes apagar la depuración: los permisos quedan guardados.
 | `MessageOverlay.kt` | Mensajes en la pantalla de la TV |
 | `MainActivity.kt` | Pantalla de la app en la TV (pasos 1 a 4) |
 | `tsnet/` | Ayudante en Go: `p2p` (MQTT + WebRTC con Pion) y `tailscale` (tsnet) |
-| `app/src/main/assets/web/` | La página del iPhone (también se publica en Netlify y GitHub Pages) |
+| `app/src/main/assets/web/` | La página del celular (también se publica en Netlify y GitHub Pages) |
 
 ## Licencia
 

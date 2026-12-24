@@ -13,7 +13,7 @@ import javax.crypto.spec.PBEKeySpec
  * Perfil con usuario y contrasena (como la "contrasena permanente" de RustDesk).
  *
  * - La contrasena nunca se guarda: solo un hash PBKDF2 con sal aleatoria.
- * - Al entrar con la contrasena, el iPhone recibe un "token" de dispositivo para
+ * - Al entrar con la contrasena, el celular recibe un "token" de dispositivo para
  *   reconectarse solo, aunque la TV cambie el PIN. En la TV solo se guarda el
  *   hash SHA-256 de cada token.
  * - Tras 5 intentos fallidos desde una misma direccion se bloquea 1 minuto; si
@@ -127,7 +127,7 @@ object Auth {
 
     /**
      * Clave del acceso con ID (ver tsnet/p2p.go): PBKDF2-SHA256 de la
-     * contrasena con el ID como sal. La pagina del iPhone calcula la misma a
+     * contrasena con el ID como sal. La pagina del celular calcula la misma a
      * partir del ID y la contrasena que escribe la persona.
      */
     private const val P2P_ITERATIONS = 100_000
@@ -155,7 +155,7 @@ object Auth {
         return MessageDigest.isEqual(calc, unb64(hash)) && sameUser
     }
 
-    /** Borra el perfil y desconecta para siempre a los iPhone que entraban con el. */
+    /** Borra el perfil y desconecta para siempre a los celulares que entraban con el. */
     @Synchronized
     fun clearAccount(ctx: Context) {
         sp(ctx).edit().clear().commit()

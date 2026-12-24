@@ -278,7 +278,7 @@
       <div class="status"><span id="dot" class="dot"></span><span id="statusText">Conectando…</span></div>
     </div>
     <button id="qualityBtn" class="chip" aria-label="Calidad de imagen"><svg class="i"><use href="#i-hd"/></svg><span>Alta</span></button>
-    <button id="audioBtn" class="iconbtn" aria-label="Sonido de la TV en el iPhone" aria-pressed="false"><svg class="i"><use href="#i-mute"/></svg></button>
+    <button id="audioBtn" class="iconbtn" aria-label="Sonido de la TV en el celular" aria-pressed="false"><svg class="i"><use href="#i-mute"/></svg></button>
     <button id="profileBtn" class="iconbtn" aria-label="Perfil"><svg class="i"><use href="#i-user"/></svg></button>
     <button id="logoutBtn" class="iconbtn" aria-label="Cerrar sesión"><svg class="i"><use href="#i-logout"/></svg></button>
   </header>
@@ -440,7 +440,7 @@
 <div id="profSheet" class="sheet hidden">
   <form class="panel" onsubmit="return false">
     <h3 id="profTitle">Crear perfil</h3>
-    <p id="profDesc">Con un perfil entras con usuario y contraseña, aunque la TV cambie el PIN. Este iPhone quedará recordado.</p>
+    <p id="profDesc">Con un perfil entras con usuario y contraseña, aunque la TV cambie el PIN. Este equipo quedará recordado.</p>
     <div class="form">
       <input id="profUser" class="field" placeholder="Usuario" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="32">
       <input id="profOld" class="field hidden" type="password" placeholder="Contraseña actual" autocomplete="current-password">
@@ -481,7 +481,7 @@
     history.replaceState(null, '', location.pathname);   // no dejar el PIN en la barra de direcciones
   }
   let pin = localStorage.getItem('pin') || '';
-  let token = localStorage.getItem('token') || '';      // iPhone recordado por el perfil
+  let token = localStorage.getItem('token') || '';      // celular recordado por el perfil
   let savedUser = localStorage.getItem('user') || '';
   let authKind = '', accountUser = null;
   const hasWebCodecs = 'VideoDecoder' in window && 'EncodedVideoChunk' in window;
@@ -495,6 +495,7 @@
   let actx = null, audioRate = 24000, nextT = 0;
   let loggedOut = false, hasControl = false, connected = false;
   const cred = () => token ? 'token=' + encodeURIComponent(token) : 'pin=' + encodeURIComponent(pin);
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
   // Nombre del equipo para la lista de dispositivos (no se usa para nada mas).
   const devName = (() => {
     const ua = navigator.userAgent;
@@ -511,7 +512,7 @@
     : /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(location.hostname) ? 'Tailscale' : 'red de casa';
 
   // ==================== Acceso con ID (P2P) ====================
-  // La TV y el iPhone se encuentran en un servidor MQTT público y luego se
+  // La TV y el celular se encuentran en un servidor MQTT público y luego se
   // conectan directo con WebRTC. Lo que se publica ahí va cifrado: la clave
   // sale de ECDH con la clave pública de la TV y de la contraseña del perfil
   // (ver tsnet/p2p.go). Por el canal de datos viaja lo mismo que en casa.
@@ -656,7 +657,7 @@
     auth: ['ID o contraseña incorrectos.', 'auth'],
     locked: ['Demasiados intentos fallidos. La TV bloqueó el acceso por unos minutos; cada nuevo bloqueo dura más.', 'locked'],
     busy: ['La TV ya tiene el máximo de conexiones. Cierra otra y vuelve a intentar.', 'busy'],
-    clock: ['La hora de este iPhone no coincide con la de la TV. Revisa la fecha y hora.', 'clock'],
+    clock: ['La hora de este equipo no coincide con la de la TV. Revisa la fecha y hora.', 'clock'],
     webrtc: ['La TV no pudo preparar la conexión. Inténtalo de nuevo.', 'net'],
   };
 
@@ -734,7 +735,7 @@
       if (link) break;
     }
     if (!link) {
-      if (!reached) throw new P2PError('No hay conexión con el servidor de encuentro. Revisa el internet del iPhone.', 'net');
+      if (!reached) throw new P2PError('No hay conexión con el servidor de encuentro. Revisa el internet del celular.', 'net');
       throw last;
     }
     const c = { ...link, pending: new Map(), seq: 0, sockets: new Set() };
@@ -824,7 +825,7 @@
     $('tabUser').classList.toggle('hidden', t !== 'user');
     $('tabP2P').classList.toggle('hidden', t !== 'p2p');
     $('loginHelp').textContent = t === 'pin'
-      ? 'También puedes escanear con la cámara del iPhone el código QR que muestra la TV.'
+      ? 'También puedes escanear con la cámara del celular el código QR que muestra la TV.'
       : t === 'p2p'
       ? '¿Aún no tienes perfil? Créalo en casa: abre Eco en la misma red de la TV, entra con el PIN y toca el botón de persona.'
       : '¿Aún no tienes perfil? Entra una vez con el PIN y créalo con el botón de persona, arriba a la derecha.';
@@ -996,7 +997,7 @@
   }
   updateQuality();
   $('qualityBtn').addEventListener('click', () => {
-    if (!hasWebCodecs) { toast('Este iPhone solo admite la calidad ligera. Actualiza iOS para la alta.'); return; }
+    if (!hasWebCodecs) { toast('Este navegador solo admite la calidad ligera. Actualízalo para tener la alta.'); return; }
     mode = mode === 'h264' ? 'jpeg' : 'h264';
     localStorage.setItem('mode', mode);
     realMode = ''; warnedShared = false;
@@ -1008,7 +1009,7 @@
   // ---------- Cerrar sesión ----------
   $('logoutBtn').addEventListener('click', () => {
     $('logoutDesc').textContent = authKind === 'token'
-      ? 'Este iPhone dejará de estar recordado. Para volver, entra con tu usuario y contraseña.'
+      ? 'Este equipo dejará de estar recordado. Para volver, entra con tu usuario y contraseña.'
       : 'Se desconectará de la TV y tendrás que escribir el PIN otra vez.';
     $('sheet').classList.remove('hidden');
   });
@@ -1021,7 +1022,7 @@
   function logout(msg) {
     loggedOut = true;
     clearTimeout(retryTimer);
-    // Al salir a proposito, la TV olvida este iPhone.
+    // Al salir a proposito, la TV olvida este equipo.
     if (token) send({ t: 'forget' });
     localStorage.removeItem('pin'); pin = '';
     localStorage.removeItem('token'); token = '';
@@ -1045,7 +1046,8 @@
   function micError(e) {
     const n = e && e.name;
     if (n === 'NotAllowedError' || n === 'SecurityError')
-      return 'Safari no dejó usar el micrófono. Toca «aA» en la barra de direcciones → Ajustes del sitio web → Micrófono → Permitir, y vuelve a intentarlo.';
+      return isIOS ? 'No hay permiso para el micrófono. Toca «aA» en la barra de direcciones → Ajustes del sitio web → Micrófono → Permitir, y vuelve a intentarlo.'
+        : 'No hay permiso para el micrófono. Toca el ícono a la izquierda de la dirección → Permisos → Micrófono → Permitir, y vuelve a intentarlo.';
     if (n === 'NotReadableError' || n === 'AbortError' || n === 'InvalidStateError')
       return 'El micrófono está ocupado (¿una llamada u otra app lo usa?). Ciérrala y vuelve a intentarlo.';
     if (n === 'NotFoundError') return 'Este equipo no tiene micrófono.';
@@ -1061,7 +1063,7 @@
     if (!connected) { toast('Espera a que conecte con la TV.'); return; }
     if (!canRecord) {
       toast(isSecureContext ? 'Este navegador no permite grabar audio.'
-        : 'Para mensajes de voz abre ecotv.netlify.app (también funciona en casa): Safari solo deja usar el micrófono en páginas seguras.');
+        : 'Para mensajes de voz abre ecotv.netlify.app (también funciona en casa): el navegador solo deja usar el micrófono en páginas seguras.');
       return;
     }
     if (kara) { toast('Detén el karaoke para grabar un mensaje de voz.'); return; }
@@ -1203,7 +1205,7 @@
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !AC || !window.AudioWorkletNode) {
       toast(isSecureContext ? 'Este navegador no permite el karaoke.'
-        : 'Para el karaoke abre ecotv.netlify.app (también funciona en casa): Safari solo deja usar el micrófono en páginas seguras.');
+        : 'Para el karaoke abre ecotv.netlify.app (también funciona en casa): el navegador solo deja usar el micrófono en páginas seguras.');
       return;
     }
     const k = kara = { stream: null, ctx: null };
@@ -1341,10 +1343,10 @@
     const exists = !!accountUser;
     $('profTitle').textContent = exists ? 'Cambiar perfil' : welcome ? 'Crea tu perfil' : 'Crear perfil';
     $('profDesc').textContent = !exists
-      ? (welcome ? 'Ya estás conectado. ' : '') + 'Elige un usuario y una contraseña: este iPhone entrará solo la próxima vez, aunque la TV cambie el PIN, y podrás usar la TV desde fuera de casa con el ID.'
+      ? (welcome ? 'Ya estás conectado. ' : '') + 'Elige un usuario y una contraseña: este equipo entrará solo la próxima vez, aunque la TV cambie el PIN, y podrás usar la TV desde fuera de casa con el ID.'
       : needsOld()
         ? 'Perfil actual: ' + accountUser + '. Para cambiarlo escribe la contraseña actual. ¿La olvidaste? Entra con el código QR de la TV y podrás poner una nueva sin la actual.'
-        : 'Perfil actual: ' + accountUser + '. Entraste con el PIN de la TV, así que puedes poner una contraseña nueva sin la actual. Los demás iPhone tendrán que entrar de nuevo.';
+        : 'Perfil actual: ' + accountUser + '. Entraste con el PIN de la TV, así que puedes poner una contraseña nueva sin la actual. Los demás equipos tendrán que entrar de nuevo.';
     $('profCancel').textContent = welcome ? 'Ahora no' : 'Cancelar';
     $('profUser').value = accountUser || savedUser || '';
     $('profOld').classList.toggle('hidden', !needsOld());
@@ -1398,7 +1400,7 @@
     try {
       const r = await apiFetch('/check?' + cred(), { cache: 'no-store' });
       if (r.status === 403) {
-        logout(token ? 'Este iPhone ya no está recordado en la TV. Entra con tu usuario y contraseña.'
+        logout(token ? 'Este equipo ya no está recordado en la TV. Entra con tu usuario y contraseña.'
              : viaInternet ? await r.text()
              : 'El PIN no coincide. Revisa el que aparece en la TV.');
         return;
@@ -1504,7 +1506,7 @@
       fullViaApi = false;
     }
     layoutScreen();
-    if (on && !fullViaApi && innerHeight > innerWidth) toast('Gira el iPhone para ver la imagen más grande.');
+    if (on && !fullViaApi && innerHeight > innerWidth) toast('Gira el celular para ver la imagen más grande.');
   }
   $('zoomIn').addEventListener('click', () => stepZoom(1));
   $('zoomOut').addEventListener('click', () => stepZoom(-1));
@@ -1569,7 +1571,7 @@
       updateQuality();
       if (realMode === 'jpeg' && mode === 'h264' && !warnedShared) {
         warnedShared = true;
-        toast('Hay otro equipo conectado en calidad ligera (por ejemplo un iPhone en la red de casa), así que por ahora todos ven en ligera.');
+        toast('Hay otro equipo conectado en calidad ligera (por ejemplo un celular en la red de casa), así que por ahora todos ven en ligera.');
       }
       closeDecoder();
       gotFrame = false;
@@ -1588,7 +1590,7 @@
       if (!m.ok) { $('profErr').textContent = m.msg; $('profOk').disabled = false; return; }
       rememberProfile(m.token, m.user);
       $('profSheet').classList.add('hidden');
-      toast('Perfil guardado. Este iPhone entrará solo, aunque la TV cambie el PIN.', true);
+      toast('Perfil guardado. Este equipo entrará solo, aunque la TV cambie el PIN.', true);
     } else if (m.t === 'kara') {
       if (!m.on && kara) { karaStop(true); if (m.msg) toast(m.msg); }
     } else if (m.t === 'sched') {
@@ -1650,7 +1652,7 @@
     if (!actx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return false;
-      // Que suene aunque el iPhone esté en silencio (como un video).
+      // Que suene aunque el celular esté en silencio (como un video).
       if (!kara && !recStream) { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} }
       actx = new AC({ latencyHint: 'interactive' });
     }
@@ -1743,7 +1745,7 @@
         output: (frame) => { sizeTo(frame.displayWidth, frame.displayHeight); ctx.drawImage(frame, 0, 0, cv.width, cv.height); frame.close(); frameShown(); },
         error: (e) => {
           console.warn('decoder', e);
-          toast('Este iPhone no pudo mostrar la calidad alta. Cambié a calidad ligera.');
+          toast('Este equipo no pudo mostrar la calidad alta. Cambié a calidad ligera.');
           mode = 'jpeg'; localStorage.setItem('mode', mode); updateQuality();
           closeDecoder();
           if (ws) ws.close();
@@ -2069,7 +2071,6 @@
   // La TV cifra cada aviso para este equipo y lo manda por el servicio de avisos
   // del celular (Apple, Google…). En el iPhone solo funciona con la página
   // agregada a la pantalla de inicio (iOS 16.4 o superior).
-  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
   const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   let swReg = null, pushKey = '', pushOn = false;
   const canPush = () => !!(swReg && window.PushManager && window.Notification);

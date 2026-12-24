@@ -27,7 +27,7 @@ object MessageOverlay {
     fun show(
         appCtx: Context,
         text: String,
-        title: String = "Mensaje desde el iPhone",
+        title: String = "Mensaje desde el celular",
         showMs: Long? = null,
     ): Boolean {
         val svc = ControlService.instance

@@ -68,7 +68,7 @@ echo  6/6  Abriendo Eco en la TV ...
 
 echo.
 echo  LISTO. En la TV veras la direccion y el PIN.
-echo  En el iPhone abre Safari en  http://%TV::5555=%:8080
+echo  En el celular abre el navegador en  http://%TV::5555=%:8080
 echo  Ya puedes apagar "Depuracion por USB" si quieres: los permisos quedan guardados.
 echo.
 if not defined INSTALAR_SIN_PAUSA pause

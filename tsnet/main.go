@@ -51,7 +51,7 @@ type estado struct {
 	AuthURL string `json:"authURL,omitempty"`
 	// Enlace para activar Funnel/HTTPS en la red de Tailscale (state = enable).
 	EnableURL string `json:"enableURL,omitempty"`
-	// Dirección pública para abrir desde el iPhone (state = running).
+	// Dirección pública para abrir desde el celular (state = running).
 	URL string `json:"url,omitempty"`
 	// Explicación para la persona (en español).
 	Msg string `json:"msg,omitempty"`
@@ -129,7 +129,7 @@ func runTailscale() {
 			case ipn.NeedsLogin.String():
 				if st.AuthURL != "" {
 					publish(estado{State: "login", AuthURL: st.AuthURL,
-						Msg: "Escanea el código con el iPhone e inicia sesión en Tailscale."})
+						Msg: "Escanea el código con el celular e inicia sesión en Tailscale."})
 				}
 			case ipn.NeedsMachineAuth.String():
 				publish(estado{State: "login",

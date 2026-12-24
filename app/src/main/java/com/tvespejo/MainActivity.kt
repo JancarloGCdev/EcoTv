@@ -168,11 +168,11 @@ class MainActivity : Activity() {
             adjustViewBounds = true
         }, LinearLayout.LayoutParams(-2, Ui.dp(this, 32f)).apply { bottomMargin = Ui.dp(this@MainActivity, 8f) })
         left.addView(Ui.text(this, 15f, Ui.DIM).apply {
-            text = "Mira y controla esta TV desde tu iPhone. Sigue los pasos en orden."
+            text = "Mira y controla esta TV desde tu celular. Sigue los pasos en orden."
         }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = Ui.dp(this@MainActivity, 14f) })
 
         step1 = Step(1, "Activar el control",
-            "Permite manejar la TV desde el iPhone: flechas, OK, atrás, inicio y texto.")
+            "Permite manejar la TV desde el celular: flechas, OK, atrás, inicio y texto.")
         btnA11y = Ui.button(this, "Abrir Accesibilidad", primary = true) {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
@@ -191,8 +191,8 @@ class MainActivity : Activity() {
         step2.addAction(btnStart)
         step2.addAction(btnStop)
 
-        step3 = Step(3, "Conectar el iPhone",
-            "Escanea el código QR o abre la dirección en Safari. Entra con el PIN o con tu perfil.", stacked = true)
+        step3 = Step(3, "Conectar el celular",
+            "Escanea el código QR o abre la dirección en el navegador. Entra con el PIN o con tu perfil.", stacked = true)
         btnPin = Ui.button(this, "Nuevo PIN") {
             Prefs.newPin(this)
             // Solo salen quienes entraron con el PIN; los que usan su perfil siguen conectados.
@@ -205,7 +205,7 @@ class MainActivity : Activity() {
         step3.addAction(btnProfile)
 
         step4 = Step(4, "Usar fuera de casa",
-            "Desde cualquier lugar, sin registros: abre la página de Eco en el iPhone y escribe el ID de la TV y tu contraseña.",
+            "Desde cualquier lugar, sin registros: abre la página de Eco en el celular y escribe el ID de la TV y tu contraseña.",
             optional = true, stacked = true)
 
         val gap = Ui.dp(this, 10f)
@@ -267,7 +267,7 @@ class MainActivity : Activity() {
             val p = Ui.dp(context, 22f); setPadding(p, p, p, p)
         }
         rightTitle = Ui.text(this, 20f, Ui.TEXT, bold = true).apply {
-            text = "Conecta tu iPhone"; gravity = Gravity.CENTER
+            text = "Conecta tu celular"; gravity = Gravity.CENTER
         }
         right.addView(rightTitle)
         val qrSize = Ui.dp(this, 122f)
@@ -362,7 +362,7 @@ class MainActivity : Activity() {
         }
         for ((n, on, t) in rows) line(n, on, t)
         if (rest > 0) line("y $rest más: míralos todos desde el celular", null, "")
-        if (all.isEmpty()) line(if (hasProfile) "Todavía ningún equipo guardado" else "Sin perfil: créalo desde el iPhone", null, "")
+        if (all.isEmpty()) line(if (hasProfile) "Todavía ningún equipo guardado" else "Sin perfil: créalo desde el celular", null, "")
     }
 
     private fun ago(at: Long): String {
@@ -430,7 +430,7 @@ class MainActivity : Activity() {
             when {
                 !running -> "Primero comparte la pantalla (paso 2)"
                 account == null -> "Crea tu perfil (paso 3): su contraseña protege la entrada desde fuera"
-                Auth.p2pKey(this) == null -> "Vuelve a guardar tu perfil desde el iPhone para activar el ID"
+                Auth.p2pKey(this) == null -> "Vuelve a guardar tu perfil desde el celular para activar el ID"
                 p2p.state == "online" -> "Listo. ID de esta TV: $p2pId" +
                     (if (p2p.peers > 0) " · conectado ahora" else "")
                 p2p.state == "error" -> p2p.msg ?: "Error"
@@ -453,16 +453,16 @@ class MainActivity : Activity() {
 
         val qrIp = localIp ?: tsIp
         if (running && qrIp != null) {
-            rightTitle.text = "Conecta tu iPhone"
+            rightTitle.text = "Conecta tu celular"
             val url = "http://$qrIp:$PORT/?pin=$pin"
             if (url != qrFor) {
                 qr.setImageBitmap(makeQr(url))
                 qrFor = url
             }
             qr.alpha = 1f
-            qrHint.text = "Apunta la cámara del iPhone a este código"
+            qrHint.text = "Apunta la cámara del celular a este código"
         } else {
-            rightTitle.text = "Conecta tu iPhone"
+            rightTitle.text = "Conecta tu celular"
             qr.setImageDrawable(null)
             qrFor = null
             qr.alpha = 0.25f
@@ -490,7 +490,7 @@ class MainActivity : Activity() {
         val user = Auth.accountUser(this) ?: return
         AlertDialog.Builder(this)
             .setTitle("¿Borrar el perfil «$user»?")
-            .setMessage("Los iPhone que entraban con usuario y contraseña se desconectarán y tendrán que usar el PIN.")
+            .setMessage("Los celulares que entraban con usuario y contraseña se desconectarán y tendrán que usar el PIN.")
             .setNegativeButton("Cancelar", null)
             .setPositiveButton("Borrar") { _, _ ->
                 Auth.clearAccount(this)

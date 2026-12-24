@@ -16,7 +16,7 @@ import kotlin.concurrent.thread
  * Acceso desde cualquier lugar con ID y contrasena, sin cuentas (como RustDesk).
  *
  * Arranca el ayudante en Go en modo "p2p" (tsnet/p2p.go): espera en un
- * servidor publico de encuentro a que un iPhone lo llame desde la pagina
+ * servidor publico de encuentro a que un celular lo llame desde la pagina
  * publicada en Netlify ([Prefs.P2P_PAGE]) y se conecta directo con WebRTC.
  *
  * Solo corre mientras el paso 2 esta activo y hay perfil: la contrasena del
@@ -160,7 +160,7 @@ object P2PAccess {
         )
     }
 
-    /** Enlace para abrir desde el iPhone (con el ID y la clave publica de la TV). */
+    /** Enlace para abrir desde el celular (con el ID y la clave publica de la TV). */
     fun link(ctx: Context): String {
         val k = state.key
         return Prefs.P2P_PAGE + "#id=" + Prefs.p2pId(ctx) + (if (k != null) "&k=$k" else "")

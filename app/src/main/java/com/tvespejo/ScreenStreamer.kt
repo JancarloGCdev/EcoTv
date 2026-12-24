@@ -18,7 +18,7 @@ interface FrameSink {
     val wantsJpeg: Boolean
     /** Pantalla grande (computador): pide la imagen a 1920 en vez de 1280. */
     val wantsHd: Boolean
-    /** Pidio el sonido (boton de altavoz en el iPhone). */
+    /** Pidio el sonido (boton de altavoz en el celular). */
     val wantsAudio: Boolean
     fun offerFrame(type: Int, packet: ByteArray)
     fun offerAudio(packet: ByteArray)

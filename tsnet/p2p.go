@@ -2,15 +2,15 @@ package main
 
 // Acceso con ID y contraseña, sin cuentas (modo "p2p"), parecido a RustDesk.
 //
-// La TV y el iPhone se encuentran en un servidor MQTT público (solo para
+// La TV y el celular se encuentran en un servidor MQTT público (solo para
 // presentarse) y luego se conectan directo con WebRTC. Por el canal de datos
 // viaja lo mismo que por la red de casa: las peticiones a la página y el
 // WebSocket del video, el sonido y el control.
 //
 // Seguridad:
 //   - La TV tiene un par de claves propio (P-256) y publica la pública.
-//   - El iPhone cifra su oferta con AES-GCM usando una clave que sale de
-//     ECDH(efímera del iPhone, clave de la TV) + K, donde
+//   - El celular cifra su oferta con AES-GCM usando una clave que sale de
+//     ECDH(efímera del celular, clave de la TV) + K, donde
 //     K = PBKDF2-SHA256(contraseña, "tvespejo-p2p:"+ID, 100000).
 //     Quien solo mire el servidor público no puede ni intentar adivinar la
 //     contraseña sin conexión: le falta la clave privada de la TV.
@@ -573,7 +573,7 @@ func (s *p2pServer) serveAPI(ctx context.Context, dc *webrtc.DataChannel) {
 }
 
 // serveWS une un canal "ws?<consulta>" con el WebSocket local del video y el control.
-// Si la conexión al iPhone se atrasa, descarta aquí (no en la TV), igual que el
+// Si la conexión al celular se atrasa, descarta aquí (no en la TV), igual que el
 // servidor: sonido y cuadros intermedios primero, y luego pide un cuadro clave.
 func (s *p2pServer) serveWS(ctx context.Context, dc *webrtc.DataChannel, query string) {
 	dc.OnOpen(func() {

@@ -386,7 +386,7 @@ class StreamServer(
             val newToken = Auth.newToken(ctx)
             token = newToken
             authKind = AUTH_TOKEN
-            // Los demas iPhone que entraban con la contrasena anterior deben entrar de nuevo.
+            // Los demas equipos que entraban con la contrasena anterior deben entrar de nuevo.
             closeTokenSessions("password", except = this)
             sendText(reply.put("ok", true).put("user", user).put("token", newToken).toString())
             sendAuth()
@@ -435,7 +435,7 @@ class StreamServer(
         }
 
         /**
-         * Todo lo que se manda al iPhone sale por el hilo "ws-send" de esta
+         * Todo lo que se manda al celular sale por el hilo "ws-send" de esta
          * conexion: puede llamarse desde cualquier hilo, tambien el principal
          * (Android cierra la app si se usa la red desde el hilo principal).
          */
@@ -457,7 +457,7 @@ class StreamServer(
                     streamer.audioChanged()
                 }
                 "account" -> saveAccount(msg)
-                // Cerrar sesion en el iPhone: este dispositivo deja de quedar recordado.
+                // Cerrar sesion en el celular: este dispositivo deja de quedar recordado.
                 "forget" -> token?.let { Auth.revokeToken(ctx, it); token = null }
                 "devices" -> sendText(devicesJson(this))
                 "voice" -> receiveVoice(msg)
@@ -561,7 +561,7 @@ class StreamServer(
             streamer.removeClient(this)
         }
 
-        /** Avisa al iPhone y cierra la conexion cuando el aviso ya salio. */
+        /** Avisa al celular y cierra la conexion cuando el aviso ya salio. */
         fun kick(reason: String) {
             if (!open) return
             sendText(JSONObject().put("t", "logout").put("reason", reason).toString())
@@ -577,8 +577,8 @@ class StreamServer(
     }
 
     override fun stop() {
-        // Al detener la transmision no se cierra la sesion del iPhone: solo se corta,
-        // y el iPhone vuelve a conectarse cuando la TV transmita otra vez.
+        // Al detener la transmision no se cierra la sesion del celular: solo se corta,
+        // y el celular vuelve a conectarse cuando la TV transmita otra vez.
         for (c in sessions) c.closeQuietly()
         if (current === this) current = null
         clientCount = 0
