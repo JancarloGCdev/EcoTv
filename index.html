@@ -40,6 +40,7 @@
   #loginBtn { width:100%; max-width:300px; height:54px; border:0; border-radius:16px; background:var(--acc); color:#fff; font-size:17px; font-weight:600; }
   #loginBtn:disabled { opacity:.45; }
   #loginErr { color:var(--bad); min-height:20px; font-size:14px; }
+  .legal { display:block; text-align:center; padding:10px; font-size:13px; color:var(--dim); text-decoration:underline; }
   #login .help { font-size:13px; color:var(--dim); max-width:320px; }
   .seg { display:flex; width:100%; max-width:300px; background:var(--card); border-radius:14px; padding:4px; gap:4px; }
   .seg button { flex:1; height:40px; border:0; border-radius:10px; background:transparent; color:var(--dim); font-size:15px; font-weight:600;
@@ -276,6 +277,7 @@
   <div id="loginErr" class="err"></div>
   <button id="loginBtn" disabled>Conectar</button>
   <div class="help" id="loginHelp"></div>
+  <a class="legal" href="legal.html">Privacidad y condiciones</a>
 </section>
 
 <!-- ================= Control ================= -->
@@ -459,6 +461,7 @@
     </div>
     <div id="profErr" class="err"></div>
     <button type="button" id="devOpen" class="devopen"><svg class="i"><use href="#i-devices"/></svg>Ver dispositivos conectados y recordados</button>
+    <a class="legal" href="legal.html">Privacidad, condiciones y licencias</a>
     <div class="actions">
       <button type="button" id="profCancel">Cancelar</button>
       <button type="button" id="profOk" class="primary" disabled>Guardar</button>
