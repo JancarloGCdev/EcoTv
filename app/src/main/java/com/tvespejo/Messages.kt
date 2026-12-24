@@ -25,7 +25,7 @@ object Messages {
     private const val TAG = "TVEspejo"
     private const val MAX_REPLIES = 40
     private const val MAX_SUBS = 20
-    const val PUSH_SUBJECT = "https://jancarlogcdev.github.io/TVMirrorToIphone/"
+    const val PUSH_SUBJECT = "https://ecotv.netlify.app/"
 
     /** Solo se mandan avisos a servicios de notificaciones conocidos (no a cualquier dirección). */
     private val PUSH_HOSTS = listOf(".push.apple.com", "fcm.googleapis.com", ".push.services.mozilla.com", ".notify.windows.com")

@@ -11,6 +11,6 @@
 # Dirección corta para instalar en la TV: siempre baja la última APK publicada.
 [[redirects]]
   from = "/apk"
-  to = "https://github.com/JancarloGCdev/TVMirrorToIphone/releases/latest/download/TV-Espejo.apk"
+  to = "https://github.com/JancarloGCdev/EcoTv/releases/latest/download/TV-Espejo.apk"
   status = 302
   force = true

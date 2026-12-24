@@ -100,7 +100,7 @@ Play):
 
 1. Permite que Downloader instale apps: *Configuración → Apps → Seguridad y
    restricciones → Fuentes desconocidas → Downloader*.
-2. En Downloader escribe el código **`1566089`** o la dirección
+2. En Downloader escribe el código **`4185321`** o la dirección
    **`ecotv.netlify.app/apk`**. Los dos bajan la
    [última versión](../../releases/latest).
 3. Instala y abre **Eco**. Activa el control en Accesibilidad (paso 1), pulsa
@@ -143,7 +143,7 @@ La calidad **Alta** (H.264) necesita un navegador actualizado y se usa sola fuer
 de casa. En la dirección de casa solo hay calidad **Ligera** (JPEG), porque la
 página de la TV no es https.
 
-Hay una copia de respaldo en <https://jancarlogcdev.github.io/TVMirrorToIphone/>. Cada
+Hay una copia de respaldo en <https://jancarlogcdev.github.io/EcoTv/>. Cada
 dirección recuerda sus propios datos: si cambias de una a otra, tienes que entrar
 de nuevo.
 
