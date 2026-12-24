@@ -73,7 +73,7 @@ object Hub {
             Speaker.warmUp(c)
             // Mensajes programados: se revisan cada pocos segundos mientras la TV esta encendida.
             Schedules.start(c)
-            // Una vez al dia mira si hay una version nueva de Eco.
+            // Una vez al dia mira si hay una version nueva de Calco.
             Updater.start(c)
         } catch (e: Exception) {
             Log.e(TAG, "No se pudo iniciar el servidor", e)

@@ -14,7 +14,7 @@ object Prefs {
      * Pagina publica para entrar con ID y contrasena desde cualquier lugar
      * (GitHub Pages del repositorio). Si haces un fork, cambia esta direccion.
      */
-    const val P2P_PAGE = "https://ecotv.netlify.app/"
+    const val P2P_PAGE = "https://calcotv.netlify.app/"
 
     private fun sp(ctx: Context) = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 

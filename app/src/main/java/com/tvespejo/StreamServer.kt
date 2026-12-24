@@ -52,7 +52,7 @@ class StreamServer(
         for (c in sessions) c.sendText(t)
     }
 
-    /** Hay (o ya no hay) una version nueva de Eco: se avisa a los celulares conectados. */
+    /** Hay (o ya no hay) una version nueva de Calco: se avisa a los celulares conectados. */
     fun tellUpdate() {
         val t = Updater.json(ctx)
         for (c in sessions) c.sendText(t)
@@ -486,7 +486,7 @@ class StreamServer(
                     if (err != null) sendText(JSONObject().put("t", "error").put("msg", err).toString())
                     else if (msg.optBoolean("ask")) sendText(JSONObject().put("t", "asked").toString())
                 }
-                // «Actualizar» desde el celular: abre Eco en la TV; la instalacion se confirma alla.
+                // «Actualizar» desde el celular: abre Calco en la TV; la instalacion se confirma alla.
                 "update" -> if (Updater.available(ctx) != null) Updater.open(ctx, begin = true) else sendText(Updater.json(ctx))
                 // Mensajes programados.
                 "sched" -> when (msg.optString("op")) {

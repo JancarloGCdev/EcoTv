@@ -51,7 +51,7 @@ object Ui {
      * Boton grande para manejar con el control: se ilumina con el foco y se
      * ve apagado cuando no se puede usar.
      */
-    /** Interruptor de Eco: azul encendido, gris apagado, con la bolita blanca. */
+    /** Interruptor de Calco: azul encendido, gris apagado, con la bolita blanca. */
     fun styleSwitch(s: android.widget.Switch) {
         val c = s.context
         fun pill(color: Int) = GradientDrawable().apply {

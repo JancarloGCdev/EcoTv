@@ -105,7 +105,7 @@ class ScreenStreamer(ctx: Context, private val onDemand: (Boolean) -> Unit) {
         val problem = if (android.os.Build.VERSION.SDK_INT < 29) {
             "Esta TV no permite capturar el sonido (necesita Android 10 o mayor)."
         } else if (!audioAllowed()) {
-            "La TV no tiene permiso para el sonido. Abre Eco en la TV y toca Iniciar (paso 2)."
+            "La TV no tiene permiso para el sonido. Abre Calco en la TV y toca Iniciar (paso 2)."
         } else try {
             audio = AudioCapture(proj!!) { pts, pcm ->
                 val p = packet(TYPE_AUDIO, pts, pcm)

@@ -190,10 +190,10 @@ class MainActivity : Activity() {
         val left = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val head = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; clipChildren = false; clipToPadding = false }
         head.addView(ImageView(this).apply {
-            setImageResource(R.drawable.logo_eco)
-            contentDescription = "Eco"
+            setImageResource(R.drawable.logo_calco)
+            contentDescription = "Calco"
             adjustViewBounds = true
-        }, LinearLayout.LayoutParams(-2, Ui.dp(this, 32f)))
+        }, LinearLayout.LayoutParams(-2, Ui.dp(this, 54f)).apply { bottomMargin = Ui.dp(this@MainActivity, 2f) })
         head.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         head.addView(Ui.text(this, 14f, Ui.DIM).apply { text = "Versión ${BuildInfo.version(context)}"; isSingleLine = true },
             LinearLayout.LayoutParams(-2, -2).apply { marginEnd = Ui.dp(this@MainActivity, 14f) })
@@ -208,7 +208,7 @@ class MainActivity : Activity() {
         left.addView(updateRow(), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = Ui.dp(this@MainActivity, 10f) })
 
         step1 = Step(1, "Activar el control",
-            "Pulsa el botón, baja casi al final de la lista, entra a «Eco (control remoto)» y actívalo. Eco vuelve sola.")
+            "Pulsa el botón, baja casi al final de la lista, entra a «Calco (control remoto)» y actívalo. Calco vuelve automáticamente.")
         btnA11y = Ui.button(this, "Abrir Accesibilidad", primary = true) { explainControl() }
         step1.addAction(btnA11y)
 
@@ -239,7 +239,7 @@ class MainActivity : Activity() {
             .apply { contentDescription = "Borrar perfil" }
 
         step3 = Step(3, "Usar fuera de casa",
-            "Desde cualquier lugar, sin registros: abre la página de Eco en el celular y escribe el ID de la TV y tu contraseña.",
+            "Desde cualquier lugar, sin registros: abre la página de Calco en el celular y escribe el ID de la TV y tu contraseña.",
             optional = true, stacked = true)
 
         val gap = Ui.dp(this, 10f)
@@ -412,24 +412,24 @@ class MainActivity : Activity() {
         btnUpdate.visibility = if (v != null) View.VISIBLE else View.GONE
         updateText.setTextColor(Ui.DIM)
         if (v == null) {
-            updateTitle.text = "Eco está actualizada"
-            updateText.text = "Ya tienes la versión ${BuildInfo.version(this)}. Tu perfil y tus datos siguen igual."
+            updateTitle.text = "Calco está al día"
+            updateText.text = "Eco ahora se llama Calco. Tienes la versión ${BuildInfo.version(this)}; tu perfil y tus datos siguen igual."
             return
         }
         val error = Updater.error
         when (Updater.step) {
             Updater.Step.DOWNLOADING -> {
-                updateTitle.text = "Descargando Eco $v"
+                updateTitle.text = "Descargando Calco $v"
                 updateText.text = "Al terminar, en el aviso de Android elige «Actualizar»."
                 btnUpdate.text = "${Updater.percent} %"
             }
             Updater.Step.INSTALLING -> {
-                updateTitle.text = "Instalando Eco $v"
-                updateText.text = "En el aviso de Android elige «Actualizar». Eco se cierra y vuelve sola."
+                updateTitle.text = "Instalando Calco $v"
+                updateText.text = "En el aviso de Android elige «Actualizar». Se cierra y vuelve automáticamente."
                 btnUpdate.text = "Espera…"
             }
             Updater.Step.IDLE -> {
-                updateTitle.text = "Hay una versión nueva: Eco $v"
+                updateTitle.text = "Hay una versión nueva: Calco $v"
                 updateText.text = error ?: "Conservas tu perfil y tus datos."
                 if (error != null) updateText.setTextColor(Ui.WARN)
                 btnUpdate.text = if (error != null) "Reintentar" else "Actualizar"
@@ -444,12 +444,12 @@ class MainActivity : Activity() {
             return
         }
         AlertDialog.Builder(this)
-            .setTitle("Deja que Eco se actualice")
-            .setMessage("Android pide un permiso para que Eco pueda instalar su versión nueva. Solo se da una vez:\n\n" +
+            .setTitle("Deja que Calco se actualice")
+            .setMessage("Android pide un permiso para que Calco pueda instalar su versión nueva. Solo se da una vez:\n\n" +
                 "1. Pulsa «Continuar».\n" +
-                "2. Activa el interruptor de Eco.\n" +
+                "2. Activa el interruptor de Calco.\n" +
                 "3. Pulsa Atrás para volver: la actualización empieza sola.\n\n" +
-                "Eco solo lo usa para actualizarse, y siempre cuando tú lo pides.")
+                "Calco solo lo usa para actualizarse, y siempre cuando tú lo pides.")
             .setNegativeButton("Ahora no", null)
             .setPositiveButton("Continuar") { _, _ ->
                 Updater.setWaitingPermission(this, true)
@@ -580,7 +580,7 @@ class MainActivity : Activity() {
 
         step1.render(control, current == 1,
             if (control) "Listo: el control está activo"
-            else "Pendiente: activa «Eco (control remoto)» en Accesibilidad")
+            else "Pendiente: activa «Calco (control remoto)» en Accesibilidad")
         Ui.setUsable(btnA11y, !control)
 
         step2.render(running, current == 2,
@@ -678,7 +678,7 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle("Que no vuelva a preguntar")
             .setMessage("Android pide «Empezar ahora» cada vez que la TV se apaga o se desenchufa. " +
-                "Eco puede dejar el permiso fijo usando la depuración de esta TV.\n\n" +
+                "Calco puede dejar el permiso fijo usando la depuración de esta TV.\n\n" +
                 "Saldrá el aviso «¿Permitir depuración por USB?»: marca «Permitir siempre» y acepta. Solo se hace una vez.")
             .setNegativeButton("Ahora no", null)
             .setPositiveButton("Continuar") { _, _ ->
@@ -702,7 +702,7 @@ class MainActivity : Activity() {
                 .setMessage("Se hace una sola vez:\n\n" +
                     "1. Ajustes › Sistema › Acerca de: pulsa 7 veces «Compilación del SO de Android TV».\n" +
                     "2. Vuelve a Sistema › Opciones para desarrolladores y activa «Depuración por USB».\n" +
-                    "3. Regresa a Eco y pulsa otra vez «No preguntar más».")
+                    "3. Regresa a Calco y pulsa otra vez «No preguntar más».")
                 .setPositiveButton("Abrir Ajustes") { _, _ ->
                     try { startActivity(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)) } catch (_: Exception) {
                         startActivity(Intent(Settings.ACTION_SETTINGS))
@@ -723,8 +723,8 @@ class MainActivity : Activity() {
     /** Antes de activar el permiso de accesibilidad se explica para qué se usa, y la persona decide. */
     private fun explainControl() {
         AlertDialog.Builder(this)
-            .setTitle("Para qué usa Eco este permiso")
-            .setMessage("Eco usa el permiso de accesibilidad para:\n\n" +
+            .setTitle("Para qué usa Calco este permiso")
+            .setMessage("Calco usa el permiso de accesibilidad para:\n\n" +
                 "•  Obedecer el control de tu celular: moverse, pulsar, volver, ir al inicio y apagar la TV.\n" +
                 "•  Escribir en la TV el texto que mandes.\n" +
                 "•  Mostrar tus mensajes sobre lo que estés viendo.\n\n" +
@@ -739,8 +739,8 @@ class MainActivity : Activity() {
     private fun openAccessibility() {
         ControlService.setupUntil = System.currentTimeMillis() + 10 * 60_000L
         startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        // La TV no deja abrir directamente el interruptor de Eco: se indica dónde está.
-        val hint = "Baja hasta casi el final de la lista y entra a «Eco (control remoto)»"
+        // La TV no deja abrir directamente el interruptor de Calco: se indica dónde está.
+        val hint = "Baja hasta casi el final de la lista y entra a «Calco (control remoto)»"
         android.widget.Toast.makeText(this, hint, android.widget.Toast.LENGTH_LONG).show()
         handler.postDelayed({ android.widget.Toast.makeText(applicationContext, hint, android.widget.Toast.LENGTH_LONG).show() }, 3_600)
     }

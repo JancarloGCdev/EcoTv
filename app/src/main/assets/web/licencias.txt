@@ -1,10 +1,10 @@
-LICENCIAS DE ECO Y DE LAS LIBRERÍAS QUE USA
+LICENCIAS DE CALCO Y DE LAS LIBRERÍAS QUE USA
 
 Cada grupo muestra las librerías y, debajo, el texto completo de su licencia.
 
 
 ======================================================================
-* Eco (este proyecto)
+* Calco (este proyecto)
 ======================================================================
 
 MIT License

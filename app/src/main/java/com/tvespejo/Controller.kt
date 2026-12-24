@@ -17,7 +17,7 @@ import org.json.JSONObject
 object Controller {
 
     private const val NO_A11Y =
-        "El control está desactivado: activa \"Eco\" en Accesibilidad de la TV (o corre INSTALAR-EN-TV.bat)."
+        "El control está desactivado: activa \"Calco\" en Accesibilidad de la TV (o corre INSTALAR-EN-TV.bat)."
 
     /** Devuelve un mensaje de error para el celular, o null si salio bien. */
     fun handle(ctx: Context, msg: JSONObject): String? {

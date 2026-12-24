@@ -1,6 +1,6 @@
 @echo off
 rem ===========================================================================
-rem  GENERAR-APK.bat  -  Compila la APK de Eco (doble clic y listo).
+rem  GENERAR-APK.bat  -  Compila la APK de Calco (doble clic y listo).
 rem  Usa el JDK, SDK y Go de %USERPROFILE%\android-tools (o
 rem  las variables ANDROID_TOOLS / JAVA_HOME / ANDROID_HOME si ya existen).
 rem  Resultado:  APK\TV-Espejo.apk  (+ copia con fecha)  y  APK\ultimo-build.log
@@ -17,10 +17,10 @@ if not defined ANDROID_SDK_ROOT set "ANDROID_SDK_ROOT=%ANDROID_HOME%"
 
 if not exist "%RAIZ%\APK" mkdir "%RAIZ%\APK"
 set "LOG=%RAIZ%\APK\ultimo-build.log"
-> "%LOG%" echo GENERAR-APK Eco  %DATE% %TIME%
+> "%LOG%" echo GENERAR-APK Calco  %DATE% %TIME%
 
 echo.
-echo  Eco - generar APK
+echo  Calco - generar APK
 echo  JDK: %JAVA_HOME%
 echo  SDK: %ANDROID_HOME%
 echo  Registro: %LOG%

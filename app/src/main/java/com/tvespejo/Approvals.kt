@@ -221,7 +221,7 @@ object Approvals {
                 .putExtra("id", r.id))
         } catch (e: Exception) {
             Log.w(TAG, "No se pudo mostrar la solicitud", e)
-            MessageOverlay.show(ctx, "${r.name} quiere entrar. Abre Eco para aceptarlo.", title = "Solicitud de entrada")
+            MessageOverlay.show(ctx, "${r.name} quiere entrar. Abre Calco para aceptarlo.", title = "Solicitud de entrada")
         }
     }
 

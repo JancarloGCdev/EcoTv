@@ -11,10 +11,10 @@ import java.io.File
  * preguntar tras apagar o desenchufar la TV.
  *
  * Usa la depuración de la propia TV (la misma que usa INSTALAR-EN-TV.bat
- * desde un PC): Eco se conecta a sí misma y la TV muestra una sola vez
+ * desde un PC): Calco se conecta a sí misma y la TV muestra una sola vez
  * «¿Permitir la depuración?». Quien está frente a la TV decide; si acepta,
- * Eco se da el permiso PROJECT_MEDIA y ya no hace falta nada más. Solo se
- * ejecuta ese comando, sobre la propia Eco.
+ * Calco se da el permiso PROJECT_MEDIA y ya no hace falta nada más. Solo se
+ * ejecuta ese comando, sobre la propia app.
  */
 object SelfGrant {
     private const val TAG = "TVEspejo"

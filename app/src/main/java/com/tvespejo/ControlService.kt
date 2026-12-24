@@ -29,7 +29,7 @@ class ControlService : AccessibilityService() {
         super.onServiceConnected()
         instance = this
         // Primera instalación: se acaba de activar desde el paso 1. Se vuelve a
-        // Eco y se sigue con el paso 2, sin que haya que buscar la app otra vez.
+        // Calco y se sigue con el paso 2, sin que haya que buscar la app otra vez.
         val setup = System.currentTimeMillis() < setupUntil
         setupUntil = 0
         if (setup) {
@@ -157,7 +157,7 @@ class ControlService : AccessibilityService() {
     }
 
     companion object {
-        /** Hasta cuándo volver a Eco al activarse (lo pone el paso 1). */
+        /** Hasta cuándo volver a Calco al activarse (lo pone el paso 1). */
         @Volatile var setupUntil = 0L
         @Volatile
         var instance: ControlService? = null

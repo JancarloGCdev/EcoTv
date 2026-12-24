@@ -19,12 +19,12 @@ import java.net.URL
 import java.util.concurrent.Executors
 
 /**
- * Actualiza Eco desde la propia TV, sin Downloader.
+ * Actualiza Calco desde la propia TV, sin Downloader.
  *
  * Una vez al dia pregunta a GitHub cual es la ultima version publicada. Nunca
  * baja ni instala nada por su cuenta: eso empieza cuando alguien pulsa
  * «Actualizar», y Android siempre pide confirmar la instalacion. Solo se acepta
- * una APK de Eco, mas nueva y firmada con la misma clave (ademas, Android
+ * una APK de Calco, mas nueva y firmada con la misma clave (ademas, Android
  * rechaza cualquier otra).
  */
 object Updater {
@@ -101,16 +101,26 @@ object Updater {
 
     /** GitHub responde con la direccion de la ultima version: de ahi se lee el numero, sin bajar nada. */
     private fun latest(): String {
-        val c = URL("$REPO/releases/latest/download/TV-Espejo.apk").openConnection() as HttpURLConnection
-        try {
-            c.instanceFollowRedirects = false
-            c.requestMethod = "HEAD"
-            c.connectTimeout = 10_000; c.readTimeout = 10_000
-            return versionIn(c.getHeaderField("Location")) ?: throw IOException("respuesta ${c.responseCode}")
-        } finally {
-            c.disconnect()
+        var url = URL("$REPO/releases/latest/download/TV-Espejo.apk")
+        repeat(4) {
+            val c = url.openConnection() as HttpURLConnection
+            try {
+                c.instanceFollowRedirects = false
+                c.requestMethod = "HEAD"
+                c.connectTimeout = 10_000; c.readTimeout = 10_000
+                val to = c.getHeaderField("Location")
+                versionIn(to)?.let { return it }
+                url = moved(url, to) ?: throw IOException("respuesta ${c.responseCode}")
+            } finally {
+                c.disconnect()
+            }
         }
+        throw IOException("demasiadas redirecciones")
     }
+
+    /** Si el repositorio cambia de nombre, GitHub manda a la direccion nueva: se sigue solo dentro de github.com. */
+    internal fun moved(from: URL, location: String?): URL? =
+        location?.let { runCatching { URL(from, it) }.getOrNull() }?.takeIf { it.protocol == "https" && it.host == "github.com" }
 
     internal fun versionIn(location: String?): String? =
         location?.let { Regex("/releases/download/v(\\d{1,5}(?:\\.\\d{1,5}){1,3})/").find(it)?.groupValues?.get(1) }
@@ -172,7 +182,7 @@ object Updater {
 
     private class Refused(m: String) : Exception(m)
 
-    private fun file(c: Context) = File(c.cacheDir, "eco-nueva.apk")
+    private fun file(c: Context) = File(c.cacheDir, "calco-nueva.apk")
 
     private fun fail(c: Context, why: String) {
         Log.w(TAG, "Actualizacion: $why")
@@ -208,16 +218,16 @@ object Updater {
         }
     }
 
-    /** La APK debe ser Eco, mas nueva y con la misma firma que la instalada. */
+    /** La APK debe ser Calco, mas nueva y con la misma firma que la instalada. */
     private fun verify(c: Context, f: File) {
         val pm = c.packageManager
         val new = pm.getPackageArchiveInfo(f.path, signatureFlag()) ?: throw Refused("El archivo descargado está dañado. Prueba otra vez.")
-        if (new.packageName != c.packageName) throw Refused("El archivo descargado no es Eco. No se instaló.")
+        if (new.packageName != c.packageName) throw Refused("El archivo descargado no es Calco. No se instaló.")
         val mine = pm.getPackageInfo(c.packageName, signatureFlag())
         if (code(new) <= code(mine)) throw Refused("Esta TV ya tiene la última versión.")
         // Si Android no deja leer la firma del archivo, la comprueba el mismo al instalar.
         val sig = signatures(new)
-        if (sig.isNotEmpty() && sig != signatures(mine)) throw Refused("La versión nueva no tiene la firma de Eco. No se instaló.")
+        if (sig.isNotEmpty() && sig != signatures(mine)) throw Refused("La versión nueva no tiene la firma de Calco. No se instaló.")
     }
 
     @Suppress("DEPRECATION")
@@ -239,7 +249,7 @@ object Updater {
         params.setSize(f.length())
         val id = pi.createSession(params)
         pi.openSession(id).use { s ->
-            s.openWrite("eco", 0, f.length()).use { out ->
+            s.openWrite("calco", 0, f.length()).use { out ->
                 f.inputStream().use { it.copyTo(out, 64 * 1024) }
                 s.fsync(out)
             }
@@ -286,7 +296,7 @@ object Updater {
     }
 
     /**
-     * Eco volvio a la pantalla mientras se esperaba la confirmacion. Si se salio
+     * Calco volvio a la pantalla mientras se esperaba la confirmacion. Si se salio
      * del aviso de Android con Atras, algunas TVs no avisan: se deja reintentar.
      */
     fun backFromInstaller() {
@@ -294,7 +304,7 @@ object Updater {
         main.postDelayed({ if (step == Step.INSTALLING) step = Step.IDLE }, 20_000)
     }
 
-    /** Recien actualizada: si se pidio desde Eco, se vuelve a abrir. */
+    /** Recien actualizada: si se pidio desde Calco, se vuelve a abrir. */
     fun afterReplace(c: Context) {
         file(c).delete()
         val reopen = sp(c).getBoolean("reopen", false)
@@ -302,19 +312,19 @@ object Updater {
         if (reopen) open(c)
     }
 
-    /** true una sola vez, la primera que se abre Eco tras actualizarse. */
+    /** true una sola vez, la primera que se abre Calco tras actualizarse. */
     fun justUpdated(c: Context): Boolean {
         val d = sp(c).getBoolean("done", false)
         if (d) sp(c).edit().remove("done").apply()
         return d
     }
 
-    /** Abre Eco en la TV; con [begin], como si se hubiera pulsado «Actualizar». */
+    /** Abre Calco en la TV; con [begin], como si se hubiera pulsado «Actualizar». */
     fun open(c: Context, begin: Boolean = false) {
         try {
             c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("update", begin))
         } catch (e: Exception) {
-            Log.w(TAG, "No se pudo abrir Eco", e)
+            Log.w(TAG, "No se pudo abrir Calco", e)
         }
     }
 }

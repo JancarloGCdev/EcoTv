@@ -1,6 +1,6 @@
 {
-  "name": "Eco",
-  "short_name": "Eco",
+  "name": "Calco",
+  "short_name": "Calco",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

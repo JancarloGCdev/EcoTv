@@ -17,6 +17,15 @@ class UpdaterTest {
         assertFalse(Updater.newer("0.11.9", "0.11.10"))
     }
 
+    @Test fun sigueElCambioDeNombreDelRepositorio() {
+        val u = java.net.URL("https://github.com/JancarloGCdev/EcoTv/releases/latest/download/TV-Espejo.apk")
+        assertEquals("https://github.com/JancarloGCdev/Otro/x.apk", Updater.moved(u, "https://github.com/JancarloGCdev/Otro/x.apk").toString())
+        assertEquals("https://github.com/JancarloGCdev/Otro/x.apk", Updater.moved(u, "/JancarloGCdev/Otro/x.apk").toString())
+        assertNull(Updater.moved(u, null))
+        assertNull(Updater.moved(u, "http://github.com/x.apk"))
+        assertNull(Updater.moved(u, "https://github.com.otro.net/x.apk"))
+    }
+
     @Test fun leeLaVersionDelEnlace() {
         assertEquals("0.12.0", Updater.versionIn("https://github.com/JancarloGCdev/EcoTv/releases/download/v0.12.0/TV-Espejo.apk"))
         assertNull(Updater.versionIn(null))
