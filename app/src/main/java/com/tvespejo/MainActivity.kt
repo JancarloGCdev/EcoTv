@@ -172,8 +172,9 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = Ui.dp(this@MainActivity, 14f) })
 
         step1 = Step(1, "Activar el control",
-            "Permite manejar la TV desde el celular: flechas, OK, atrás, inicio y texto.")
+            "Pulsa el botón, baja casi al final de la lista, entra a «Eco (control remoto)» y actívalo. Eco vuelve sola.")
         btnA11y = Ui.button(this, "Abrir Accesibilidad", primary = true) {
+            ControlService.setupUntil = System.currentTimeMillis() + 10 * 60_000L
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
         step1.addAction(btnA11y)
@@ -214,24 +215,26 @@ class MainActivity : Activity() {
         }
 
         autoStart = Switch(this).apply {
-            text = "  Iniciar solo al encender la TV"
+            text = "Iniciar con la TV  "
             setTextColor(Ui.TEXT)
-            textSize = 16f
+            textSize = 15f
+            isSingleLine = true
             isChecked = Prefs.autoStart(this@MainActivity)
             setOnCheckedChangeListener { _, on -> Prefs.setAutoStart(this@MainActivity, on) }
             val p = Ui.dp(context, 12f); setPadding(p, p, p, p)
             Ui.focusable(this, Color.TRANSPARENT, 14f)
         }
-        // Bandeja de mensajes y aprobación de equipos nuevos.
+        // Bandeja de mensajes e inicio automático: a la derecha, siempre a la vista.
         val extras = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            clipChildren = false
         }
-        extras.addView(autoStart, LinearLayout.LayoutParams(-2, -2))
         btnInbox = Ui.button(this, "Mensajes") { startActivity(Intent(this, InboxActivity::class.java)) }
             .apply { isSingleLine = true }
-        extras.addView(btnInbox, LinearLayout.LayoutParams(-2, -2).apply { marginStart = Ui.dp(this@MainActivity, 12f) })
-        left.addView(extras, LinearLayout.LayoutParams(-2, -2))
+        btnInbox.setPadding(Ui.dp(this, 8f), btnInbox.paddingTop, Ui.dp(this, 8f), btnInbox.paddingBottom)
+        extras.addView(btnInbox, LinearLayout.LayoutParams(0, -2, 1f))
+        extras.addView(autoStart, LinearLayout.LayoutParams(-2, -2).apply { marginStart = Ui.dp(this@MainActivity, 10f) })
         approveNew = Switch(this).apply {
             text = "  Aprobar en la TV los equipos nuevos (aunque sepan la contraseña)"
             setTextColor(Ui.TEXT)
@@ -264,13 +267,13 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             background = Ui.rounded(this@MainActivity, Ui.CARD, 24f)
-            val p = Ui.dp(context, 22f); setPadding(p, p, p, p)
+            val p = Ui.dp(context, 20f); setPadding(p, Ui.dp(context, 16f), p, Ui.dp(context, 16f))
         }
         rightTitle = Ui.text(this, 20f, Ui.TEXT, bold = true).apply {
             text = "Conecta tu celular"; gravity = Gravity.CENTER
         }
         right.addView(rightTitle)
-        val qrSize = Ui.dp(this, 122f)
+        val qrSize = Ui.dp(this, 112f)
         qr = ImageView(this).apply {
             background = Ui.rounded(this@MainActivity, Color.WHITE, 14f)
             val p = Ui.dp(context, 8f); setPadding(p, p, p, p)
@@ -300,7 +303,11 @@ class MainActivity : Activity() {
         accessList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         right.addView(accessList, LinearLayout.LayoutParams(-1, -2))
 
-        root.addView(right, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val rightCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; clipChildren = false }
+        rightCol.addView(right, LinearLayout.LayoutParams(-1, -2))
+        rightCol.addView(extras, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 14f) })
+        root.clipChildren = false
+        root.addView(rightCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         setContentView(root)
     }
 
@@ -378,7 +385,7 @@ class MainActivity : Activity() {
 
     private fun refresh() {
         val unread = Inbox.unread(this)
-        btnInbox.text = when (unread) { 0 -> "Mensajes"; 1 -> "Mensajes · 1 nuevo"; else -> "Mensajes · $unread nuevos" }
+        btnInbox.text = if (unread == 0) "Mensajes" else "Mensajes · $unread"
         val req = Approvals.requireNew(this)
         if (approveNew.isChecked != req) approveNew.isChecked = req
         val control = ControlService.instance != null
@@ -515,6 +522,6 @@ class MainActivity : Activity() {
 
     private companion object {
         /** Renglones de la lista de equipos que caben en la tarjeta. */
-        const val MAX_ACCESS = 5
+        const val MAX_ACCESS = 4
     }
 }

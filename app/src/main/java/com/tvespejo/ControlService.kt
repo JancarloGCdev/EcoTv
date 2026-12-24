@@ -3,11 +3,14 @@ package com.tvespejo
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.content.Context
+import android.content.Intent
 import android.graphics.Path
 import android.graphics.Point
 import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Display
 import android.view.View
 import android.view.accessibility.AccessibilityEvent
@@ -25,7 +28,17 @@ class ControlService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
-        if (Prefs.autoStart(this)) Hub.start(this)
+        // Primera instalación: se acaba de activar desde el paso 1. Se vuelve a
+        // Eco y se sigue con el paso 2, sin que haya que buscar la app otra vez.
+        val setup = System.currentTimeMillis() < setupUntil
+        setupUntil = 0
+        if (setup) {
+            try {
+                startActivity(Intent(this, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+            } catch (_: Exception) {}
+            Handler(Looper.getMainLooper()).postDelayed({ Hub.start(this) }, 1200)
+        } else if (Prefs.autoStart(this)) Hub.start(this)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
@@ -144,6 +157,8 @@ class ControlService : AccessibilityService() {
     }
 
     companion object {
+        /** Hasta cuándo volver a Eco al activarse (lo pone el paso 1). */
+        @Volatile var setupUntil = 0L
         @Volatile
         var instance: ControlService? = null
             private set
