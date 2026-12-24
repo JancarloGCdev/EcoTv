@@ -1,4 +1,4 @@
-// Ayudante de acceso remoto de TV Espejo. Tiene dos modos:
+// Ayudante de acceso remoto de Eco. Tiene dos modos:
 //
 //   - "p2p" (p2p.go): acceso con ID y contraseña, sin cuentas, con WebRTC.
 //   - por defecto: Tailscale (opción avanzada), descrito abajo.

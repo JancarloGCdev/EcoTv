@@ -158,7 +158,11 @@ class MainActivity : Activity() {
 
         // ----- Columna izquierda: pasos -----
         val left = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        left.addView(Ui.text(this, 28f, Ui.TEXT, bold = true).apply { text = "TV Espejo" })
+        left.addView(ImageView(this).apply {
+            setImageResource(R.drawable.logo_eco)
+            contentDescription = "Eco"
+            adjustViewBounds = true
+        }, LinearLayout.LayoutParams(-2, Ui.dp(this, 32f)).apply { bottomMargin = Ui.dp(this@MainActivity, 8f) })
         left.addView(Ui.text(this, 15f, Ui.DIM).apply {
             text = "Mira y controla esta TV desde tu iPhone. Sigue los pasos en orden."
         }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = Ui.dp(this@MainActivity, 14f) })
@@ -197,7 +201,7 @@ class MainActivity : Activity() {
         step3.addAction(btnProfile)
 
         step4 = Step(4, "Usar fuera de casa",
-            "Desde cualquier lugar, sin registros: abre la página de TV Espejo en el iPhone y escribe el ID de la TV y tu contraseña.",
+            "Desde cualquier lugar, sin registros: abre la página de Eco en el iPhone y escribe el ID de la TV y tu contraseña.",
             optional = true, stacked = true)
 
         val gap = Ui.dp(this, 10f)
@@ -342,7 +346,7 @@ class MainActivity : Activity() {
 
         step1.render(control, current == 1,
             if (control) "Listo: el control está activo"
-            else "Pendiente: activa «TV Espejo (control remoto)» en Accesibilidad")
+            else "Pendiente: activa «Eco (control remoto)» en Accesibilidad")
         Ui.setUsable(btnA11y, !control)
 
         step2.render(running, current == 2,

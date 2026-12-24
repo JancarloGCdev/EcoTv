@@ -1,4 +1,4 @@
-// TV Espejo: muestra los avisos que manda la TV (respuestas a tus mensajes),
+// Eco: muestra los avisos que manda la TV (respuestas a tus mensajes),
 // aunque la página esté cerrada. No guarda nada en caché.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
@@ -6,7 +6,7 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'TV Espejo', {
+  e.waitUntil(self.registration.showNotification(d.title || 'Eco', {
     body: d.body || '',
     tag: d.tag || 'tvespejo',
     icon: 'icon-192.png',

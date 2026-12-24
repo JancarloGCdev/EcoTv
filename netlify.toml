@@ -1,0 +1,4 @@
+# Netlify publica la página del celular tal cual: no hay nada que compilar.
+[build]
+  publish = "app/src/main/assets/web"
+  command = "echo 'Página estática, sin compilación'"

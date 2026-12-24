@@ -10,7 +10,7 @@ import java.io.File
 /**
  * Bandeja de la TV: los mensajes que llegaron (texto, voz, programados y los
  * que pedían respuesta), con el equipo que los mandó. Se guarda en la TV y se
- * ve en la pantalla de TV Espejo, filtrando por equipo.
+ * ve en la pantalla de Eco, filtrando por equipo.
  */
 object Inbox {
     private const val FILE = "bandeja.json"

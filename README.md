@@ -1,4 +1,8 @@
-# TV Espejo
+<img src="marca/eco-icono.svg" width="96" alt="Eco">
+
+# Eco
+
+*(antes «TV Espejo»)*
 
 Mira y controla tu Google TV / Android TV desde el iPhone (o cualquier
 navegador), en casa o desde cualquier lugar. Es como RustDesk, pero hecho
@@ -64,7 +68,7 @@ automáticamente fuera de casa. En casa, Safari solo permite la calidad
 ## Cómo funciona
 
 ```
- TV (app TV Espejo)                                        iPhone (Safari)
+ TV (app Eco)                                              iPhone (Safari)
   ├─ servidor web :8080 (página + WebSocket)  ◄── en casa ──►  control
   ├─ captura bajo demanda (MediaProjection → H.264/JPEG)
   ├─ audio (AudioPlaybackCapture → PCM 24 kHz)
@@ -154,7 +158,7 @@ En la TV, con la app **Downloader** (de AFTVnews, en Google Play):
    `jancarlogcdev.github.io/TVMirrorToIphone/descargar`). Los dos llevan a la
    última versión publicada en
    [Releases](https://github.com/JancarloGCdev/TVMirrorToIphone/releases/latest).
-3. Instala y abre **TV Espejo**: activa el control en Accesibilidad (paso 1),
+3. Instala y abre **Eco**: activa el control en Accesibilidad (paso 1),
    pulsa *Iniciar* y acepta el aviso para compartir la pantalla (paso 2), y
    escanea el código QR con el iPhone (paso 3).
 

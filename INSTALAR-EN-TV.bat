@@ -1,6 +1,6 @@
 @echo off
 rem ===========================================================================
-rem  INSTALAR-EN-TV.bat  -  Instala TV Espejo en la TV y deja todo listo para
+rem  INSTALAR-EN-TV.bat  -  Instala Eco en la TV y deja todo listo para
 rem  que arranque sola al encenderla. Solo hace falta correrlo UNA vez (y de
 rem  nuevo solo si reinstalas la app desde cero).
 rem
@@ -63,7 +63,7 @@ if not errorlevel 1 (
 "%ADB%" -s %TV% shell settings put secure enabled_accessibility_services "%NUEVO%"
 "%ADB%" -s %TV% shell settings put secure accessibility_enabled 1
 
-echo  6/6  Abriendo TV Espejo en la TV ...
+echo  6/6  Abriendo Eco en la TV ...
 "%ADB%" -s %TV% shell am start -n %PKG%/.MainActivity >nul
 
 echo.
