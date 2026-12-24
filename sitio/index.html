@@ -12,21 +12,21 @@
   if (app || /(^#|&)(id|k)=|^#replies/.test(h) || /[?&](pin|p2p)\b/.test(q)) location.replace('/entrar' + q + h);
 })();
 </script>
-<title>Eco: tu TV en el celular, estés donde estés</title>
+<title>Calco: tu TV en el celular, estés donde estés</title>
 <meta name="description" content="Mira y controla tu Google TV o Android TV desde el iPhone o el Android. Manda mensajes que la TV lee en voz alta. Gratis y de código abierto.">
 <meta name="theme-color" content="#05080f">
-<link rel="canonical" href="https://ecotv.netlify.app/">
+<link rel="canonical" href="https://calcotv.netlify.app/">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://ecotv.netlify.app/">
-<meta property="og:title" content="Eco: tu TV en el celular, estés donde estés">
+<meta property="og:url" content="https://calcotv.netlify.app/">
+<meta property="og:title" content="Calco: tu TV en el celular, estés donde estés">
 <meta property="og:description" content="Mira y controla tu Google TV o Android TV desde el iPhone o el Android. Gratis y de código abierto.">
-<meta property="og:image" content="https://ecotv.netlify.app/img/compartir.jpg">
+<meta property="og:image" content="https://calcotv.netlify.app/img/compartir.jpg">
 <meta property="og:locale" content="es_CO">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="img/eco-icono.svg" type="image/svg+xml">
+<link rel="icon" href="img/calco-icono.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="apple-mobile-web-app-title" content="Eco">
+<meta name="apple-mobile-web-app-title" content="Calco">
 <link rel="preload" href="img/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face { font-family:Sans; src:url(img/instrument-sans.woff2) format('woff2'); font-weight:400 700; font-display:swap; }
@@ -54,7 +54,7 @@ p { color:var(--suave); text-wrap:pretty; }
 .portada > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:0 40%; }
 .portada::after { content:""; position:absolute; inset:0; background:linear-gradient(270deg,#05080f 18%,rgba(5,8,15,.93) 46%,rgba(5,8,15,0) 72%), linear-gradient(180deg,rgba(5,8,15,.8) 0,rgba(5,8,15,0) 16%), linear-gradient(0deg,#05080f 0,rgba(5,8,15,0) 26%); }
 .barra { position:relative; z-index:2; display:flex; align-items:center; gap:28px; width:100%; max-width:1320px; margin:0 auto; padding:calc(18px + env(safe-area-inset-top)) var(--margen) 18px; }
-.barra .logo { height:30px; margin-right:auto; }
+.barra .logo { height:57px; margin:0 auto -14px 0; }
 .barra a.t { text-decoration:none; font-weight:500; font-size:17px; padding:10px 0; }
 .barra a.t:hover { text-decoration:underline; text-underline-offset:5px; }
 .barra .btn { min-height:44px; padding:0 20px; border-radius:13px; font-size:17px; }
@@ -121,7 +121,7 @@ dd { margin:0; color:var(--suave); }
 @media (max-width:900px) {
   .portada { min-height:0; --aire:clamp(20px,calc(100svh - 540px),320px); }
   .portada > img { height:calc(var(--aire) + 110px); object-position:12% 30%; }
-  .portada::after { height:calc(var(--aire) + 111px); bottom:auto; background:linear-gradient(0deg,#05080f 6%,rgba(5,8,15,.86) 26%,rgba(5,8,15,0) 62%), linear-gradient(180deg,rgba(5,8,15,.7) 0,rgba(5,8,15,0) 70px); }
+  .portada::after { height:calc(var(--aire) + 111px); bottom:auto; background:linear-gradient(0deg,#05080f 6%,rgba(5,8,15,.86) 26%,rgba(5,8,15,0) 62%), linear-gradient(180deg,rgba(5,8,15,.88) 0,rgba(5,8,15,.6) 70px,rgba(5,8,15,0) 120px); }
   .barra { gap:12px; } .barra a.t { display:none; }
   .lema { margin:0 auto; padding-top:var(--aire); padding-bottom:20px; }
   .lema > div { margin:0; display:flex; flex-direction:column; }
@@ -149,7 +149,7 @@ dd { margin:0; color:var(--suave); }
 <header class="portada">
   <img src="img/sala.webp" alt="" width="1920" height="1080" fetchpriority="high">
   <div class="barra">
-    <img class="logo" src="img/eco-palabra-blanca.svg" alt="Eco" width="143" height="30">
+    <img class="logo" src="img/calco-palabra-blanca.svg" alt="Calco" width="126" height="57">
     <a class="t" href="#funciones">Qué hace</a>
     <a class="t" href="#instalar">Instalar</a>
     <a class="t" href="#preguntas">Preguntas</a>
@@ -169,11 +169,11 @@ dd { margin:0; color:var(--suave); }
 <main>
 <section>
   <h2>Mírala en 37 segundos</h2>
-  <div class="cine"><video controls playsinline preload="none" poster="img/video.webp" src="eco.mp4"></video></div>
+  <div class="cine"><video controls playsinline preload="none" poster="img/video.webp" src="calco.mp4"></video></div>
 </section>
 
 <section id="funciones" class="fila">
-  <div class="cel"><div><img src="img/cel-control.webp" width="780" height="1688" loading="lazy" alt="El control de Eco en el celular, con la imagen de la TV arriba y las flechas abajo"></div></div>
+  <div class="cel"><div><img src="img/cel-control.webp" width="780" height="1688" loading="lazy" alt="El control de Calco en el celular, con la imagen de la TV arriba y las flechas abajo"></div></div>
   <div class="txt">
     <h2>El control que no se pierde</h2>
     <p>Ves en vivo lo que sale en la TV, con su sonido, y la manejas tocando la imagen o con las flechas.</p>
@@ -192,7 +192,7 @@ dd { margin:0; color:var(--suave); }
 <section class="fila ancha">
   <div class="txt">
     <h2>Te contestan con el control</h2>
-    <p>Pide una respuesta y la eligen desde el sofá. Te llega al celular como notificación, aunque tengas Eco cerrada.</p>
+    <p>Pide una respuesta y la eligen desde el sofá. Te llega al celular como notificación, aunque tengas Calco cerrado.</p>
   </div>
   <div class="tv"><img src="img/tv-responde.webp" width="1400" height="788" loading="lazy" alt="La TV muestra «Hoy toca sacar la basura» con respuestas para elegir: Listo, Ya voy, Ahora no, Llámame y Gracias"></div>
 </section>
@@ -222,15 +222,15 @@ dd { margin:0; color:var(--suave); }
     <ol class="pasos">
       <li><h3>Busca «Downloader» en Google Play</h3><p>Hazlo en la TV. Es una app gratuita de AFTVnews para bajar archivos.</p></li>
       <li><h3>Dale permiso para instalar</h3><p>En la TV: <b>Configuración → Apps → Seguridad y restricciones → Fuentes desconocidas</b>, y activa Downloader. En algunas TVs cambia un poco el nombre.</p></li>
-      <li><h3>Escribe el código de Eco</h3><p>Abre Downloader, escribe <b>4185321</b> y pulsa <b>Go</b>. Al terminar la descarga, elige <b>Instalar</b>.</p></li>
-      <li><h3>Abre Eco y sigue los pasos</h3><p>La TV te guía para activar el control y compartir la pantalla.</p></li>
+      <li><h3>Escribe el código de Calco</h3><p>Abre Downloader, escribe <b>5981925</b> y pulsa <b>Go</b>. Al terminar la descarga, elige <b>Instalar</b>.</p></li>
+      <li><h3>Abre Calco y sigue los pasos</h3><p>La TV te guía para activar el control y compartir la pantalla.</p></li>
       <li><h3>Apunta la cámara al código QR</h3><p>Tu celular se conecta solo. Crea ahí tu perfil para poder entrar desde fuera de casa.</p></li>
     </ol>
     <div class="lado">
       <div class="codigo">
         <p>Código para Downloader</p>
-        <strong>4185321</strong>
-        <p>También sirve la dirección<br><code>ecotv.netlify.app/apk</code></p>
+        <strong>5981925</strong>
+        <p>También sirve la dirección<br><code>calcotv.netlify.app/apk</code></p>
       </div>
       <p class="nota">¿Tienes otra forma de instalar en la TV? <a href="/apk">Descarga el archivo APK</a>. Es para la TV: no lo instales en el celular.</p>
     </div>
@@ -241,7 +241,7 @@ dd { margin:0; color:var(--suave); }
   <h2>Antes de instalar</h2>
   <dl>
     <div><dt>¿Funciona en mi TV?</dt><dd>En las que traen Google TV o Android TV. En Samsung, LG, Roku y Apple TV no, porque no usan Android. <a href="https://github.com/JancarloGCdev/EcoTv#en-qué-televisores-funciona">Ver la lista</a>.</dd></div>
-    <div><dt>¿Cuánto cuesta?</dt><dd>Nada. Eco es software libre: no tiene anuncios ni cobros, y su <a href="https://github.com/JancarloGCdev/EcoTv">código está en GitHub</a>.</dd></div>
+    <div><dt>¿Cuánto cuesta?</dt><dd>Nada. Calco es software libre: no tiene anuncios ni cobros, y su <a href="https://github.com/JancarloGCdev/EcoTv">código está en GitHub</a>.</dd></div>
     <div><dt>¿Puedo ver películas de las apps de streaming en el celular?</dt><dd>Muchas se ven en negro, porque Android protege ese contenido. El control y los mensajes siguen funcionando.</dd></div>
     <div><dt>¿Alguien más puede ver mi TV?</dt><dd>Solo quien tenga tu PIN o tu contraseña. Al entrar desde fuera, la imagen va cifrada y directo de la TV a tu celular. <a href="/legal.html">Lee la política de privacidad</a>.</dd></div>
     <div><dt>¿Qué necesito en el celular?</dt><dd>Un iPhone o un Android con el navegador actualizado. Para recibir notificaciones en el iPhone hace falta iOS 16.4 o superior.</dd></div>
@@ -262,7 +262,7 @@ dd { margin:0; color:var(--suave); }
     <a href="https://github.com/JancarloGCdev/EcoTv">Código en GitHub</a>
     <a href="https://github.com/JancarloGCdev/EcoTv/issues">Contacto</a>
   </nav>
-  <p>Imágenes simuladas. Eco es un proyecto independiente, sin relación con Google ni Apple. Android, Android TV, Google TV y Google Play son marcas de Google LLC. iPhone y Apple TV son marcas de Apple Inc. Las demás marcas son de sus dueños.</p>
+  <p>Imágenes simuladas. Calco es un proyecto independiente, sin relación con Google ni Apple. Android, Android TV, Google TV y Google Play son marcas de Google LLC. iPhone y Apple TV son marcas de Apple Inc. Las demás marcas son de sus dueños.</p>
 </footer>
 </body>
 </html>

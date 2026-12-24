@@ -1,22 +1,22 @@
 <p align="center">
-  <img src="marca/portada.png" alt="Eco: tu TV en el celular, estés donde estés">
+  <img src="marca/portada.png" alt="Calco: tu TV en el celular, estés donde estés">
 </p>
 
 <p align="center">
-  <a href="https://ecotv.netlify.app"><b>Página web</b></a> &nbsp;·&nbsp;
-  <a href="https://ecotv.netlify.app/entrar"><b>Entrar</b></a> &nbsp;·&nbsp;
+  <a href="https://calcotv.netlify.app"><b>Página web</b></a> &nbsp;·&nbsp;
+  <a href="https://calcotv.netlify.app/entrar"><b>Entrar</b></a> &nbsp;·&nbsp;
   <a href="#instalar-en-la-tv"><b>Instalar en la TV</b></a> &nbsp;·&nbsp;
   <a href="#cómo-se-usa"><b>Cómo se usa</b></a> &nbsp;·&nbsp;
   <a href="#en-qué-televisores-funciona"><b>Televisores</b></a> &nbsp;·&nbsp;
   <a href="#licencia"><b>Licencia MIT</b></a>
 </p>
 
-**Eco** muestra tu Google TV o Android TV en el celular y te deja manejarla, en
+**Calco** muestra tu Google TV o Android TV en el celular y te deja manejarla, en
 casa o desde cualquier lugar. Se instala **solo en la TV**: en el iPhone, el
 Android o el PC basta con abrir una página. Es como RustDesk, pero hecho para la
 TV: gratis, sin cuentas y sin servidores propios.
 
-*Antes se llamaba «TV Espejo».*
+*Antes se llamaba «TV Espejo» y «Eco».*
 
 ## Qué hace
 
@@ -101,10 +101,10 @@ Play):
 
 1. Permite que Downloader instale apps: *Configuración → Apps → Seguridad y
    restricciones → Fuentes desconocidas → Downloader*.
-2. En Downloader escribe el código **`4185321`** o la dirección
-   **`ecotv.netlify.app/apk`**. Los dos bajan la
+2. En Downloader escribe el código **`5981925`** o la dirección
+   **`calcotv.netlify.app/apk`**. Los dos bajan la
    [última versión](../../releases/latest).
-3. Instala y abre **Eco**. Activa el control en Accesibilidad (paso 1), pulsa
+3. Instala y abre **Calco**. Activa el control en Accesibilidad (paso 1), pulsa
    *Iniciar* y acepta el aviso para compartir la pantalla (paso 2), y escanea el
    código QR con el celular.
 
@@ -112,19 +112,19 @@ La APK **es** el instalador: un solo archivo. Al terminar puedes borrarlo
 (Downloader lo ofrece) y la app queda instalada.
 
 **Para actualizar** (desde la 0.12.0) no hace falta Downloader: cuando hay una
-versión nueva, Eco lo avisa en la TV y en el celular. Pulsa **Actualizar** y
+versión nueva, Calco lo avisa en la TV y en el celular. Pulsa **Actualizar** y
 confirma en el aviso de Android. La primera vez pide permiso para instalar apps.
 Tu perfil y tus datos se conservan. Quien tenga una versión anterior repite una
 última vez la instalación con Downloader: se instala encima.
 
 Instalada así, Android pide «Empezar ahora» cada vez que la TV se apaga o se
-desenchufa. Para que no vuelva a preguntar, pulsa **No preguntar más** en Eco
+desenchufa. Para que no vuelva a preguntar, pulsa **No preguntar más** en Calco
 (una sola vez):
 
 1. Si la TV no tiene la depuración activa: *Ajustes › Sistema › Acerca de*,
    pulsa 7 veces *Compilación*, y en *Opciones para desarrolladores* activa
    *Depuración por USB*.
-2. En Eco pulsa **No preguntar más**. La TV muestra *¿Permitir depuración por
+2. En Calco pulsa **No preguntar más**. La TV muestra *¿Permitir depuración por
    USB?*: marca *Permitir siempre* y pulsa *Permitir*.
 3. Listo. Puedes volver a apagar la depuración: el permiso se queda.
 
@@ -142,27 +142,27 @@ Con la [instalación desde un PC](#para-desarrolladores) no hace falta nada de e
 
 ### Desde cualquier lugar
 
-1. Abre **https://ecotv.netlify.app/entrar**.
+1. Abre **https://calcotv.netlify.app/entrar**.
 2. Escribe el **ID de la TV** (lo muestra la app en la TV) y la **contraseña de
    tu perfil**.
 3. Agrégala a la pantalla de inicio para tenerla como una app: en iPhone,
    *Compartir → Agregar a inicio*; en Android (Chrome), *menú ⋮ → Agregar a la
    pantalla principal*.
 
-Los mensajes de voz y el karaoke solo funcionan en `ecotv.netlify.app/entrar`, porque
+Los mensajes de voz y el karaoke solo funcionan en `calcotv.netlify.app/entrar`, porque
 los navegadores no dejan usar el micrófono en páginas sin https.
 #### Recibir un aviso cuando respondan en la TV
 
-Cada celular lo activa una sola vez, siempre desde `ecotv.netlify.app/entrar`:
+Cada celular lo activa una sola vez, siempre desde `calcotv.netlify.app/entrar`:
 
 - **Android:** entra con Chrome → *Respuestas* → *Recibir avisos en este equipo*
   → *Permitir*.
 - **iPhone (iOS 16.4 o superior):** en Safari, *Compartir → Agregar a inicio*;
-  abre Eco **desde ese ícono**, entra otra vez → *Respuestas* → *Recibir avisos
+  abre Calco **desde ese ícono**, entra otra vez → *Respuestas* → *Recibir avisos
   en este equipo* → *Permitir*. Apple no da avisos a las páginas abiertas dentro
   de Safari.
 
-Si la TV se apaga o pierde la conexión, Eco sale del control y lo dice. Cuando la
+Si la TV se apaga o pierde la conexión, Calco sale del control y lo dice. Cuando la
 TV vuelve, se conecta sola: no hay que recargar la página.
 
 La calidad **Alta** (H.264) necesita un navegador actualizado y se usa sola fuera
@@ -203,7 +203,7 @@ de nuevo.
 
 ## Privacidad y seguridad
 
-La [política de privacidad y las condiciones de uso](https://ecotv.netlify.app/legal.html)
+La [política de privacidad y las condiciones de uso](https://calcotv.netlify.app/legal.html)
 explican qué se guarda y dónde. En resumen: todo queda en tu TV y en tus celulares.
 
 - La imagen va **directo de la TV al celular**, cifrada, sin pasar por ningún
@@ -219,7 +219,7 @@ explican qué se guarda y dónde. En resumen: todo queda en tu TV y en tus celul
 <summary><b>Cómo funciona por dentro</b></summary>
 
 ```
- TV (app Eco)                                              Celular (navegador)
+ TV (app Calco)                                              Celular (navegador)
   ├─ servidor web :8080 (página + WebSocket)  ◄── en casa ──►  control
   ├─ captura bajo demanda (MediaProjection → H.264/JPEG)
   ├─ audio (AudioPlaybackCapture → PCM 24 kHz)
@@ -323,7 +323,7 @@ Después puedes apagar la depuración: los permisos quedan guardados.
 | `MainActivity.kt` | Pantalla de la app en la TV (pasos 1 a 4) |
 | `tsnet/` | Ayudante en Go: `p2p` (MQTT + WebRTC con Pion) y `tailscale` (tsnet) |
 | `app/src/main/assets/web/` | La página del celular (también se publica en Netlify y GitHub Pages) |
-| `sitio/` | La página de presentación de `ecotv.netlify.app`; Netlify pone el control en `/entrar` |
+| `sitio/` | La página de presentación de `calcotv.netlify.app`; Netlify pone el control en `/entrar` |
 
 </details>
 
@@ -350,6 +350,6 @@ Usa librerías de terceros, cada una con su propia licencia:
 texto de cada licencia, está en
 [`licencias.txt`](app/src/main/assets/web/licencias.txt).
 
-Eco es un proyecto independiente, sin relación con Google, Apple ni ningún
+Calco es un proyecto independiente, sin relación con Google, Apple ni ningún
 fabricante. Android, Android TV y Google TV son marcas de Google LLC; iPhone y
 Safari, de Apple Inc.
