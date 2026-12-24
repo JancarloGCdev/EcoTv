@@ -1,7 +1,8 @@
-# Netlify publica la página del celular tal cual: no hay nada que compilar.
+# Netlify junta dos cosas: la presentación (sitio/) en la portada y el control
+# del celular (app/src/main/assets/web) en /entrar. No hay nada que compilar.
 [build]
-  publish = "app/src/main/assets/web"
-  command = "echo 'Página estática, sin compilación'"
+  publish = "publico"
+  command = "rm -rf publico && cp -r app/src/main/assets/web publico && mv publico/index.html publico/entrar.html && cp -r sitio/. publico/"
 
 [[headers]]
   for = "/manifest.webmanifest"

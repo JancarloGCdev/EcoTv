@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+/* Los QR de la TV, los avisos y el ícono guardado en el celular abren esta dirección:
+   esos van directo al control, sin pasar por la presentación. */
+(function () {
+  var h = location.hash, q = location.search;
+  var app = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  if (app || /(^#|&)(id|k)=|^#replies/.test(h) || /[?&](pin|p2p)\b/.test(q)) location.replace('/entrar' + q + h);
+})();
+</script>
+<title>Eco: tu TV en el celular, estés donde estés</title>
+<meta name="description" content="Mira y controla tu Google TV o Android TV desde el iPhone o el Android. Manda mensajes que la TV lee en voz alta. Gratis y de código abierto.">
+<meta name="theme-color" content="#05080f">
+<link rel="canonical" href="https://ecotv.netlify.app/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ecotv.netlify.app/">
+<meta property="og:title" content="Eco: tu TV en el celular, estés donde estés">
+<meta property="og:description" content="Mira y controla tu Google TV o Android TV desde el iPhone o el Android. Gratis y de código abierto.">
+<meta property="og:image" content="https://ecotv.netlify.app/img/compartir.jpg">
+<meta property="og:locale" content="es_CO">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/eco-icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Eco">
+<link rel="preload" href="img/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family:Sans; src:url(img/instrument-sans.woff2) format('woff2'); font-weight:400 700; font-display:swap; }
+:root { --fondo:#05080f; --panel:#0f1829; --linea:#1d2a44; --txt:#eef3fc; --suave:#a3b0c8; --azul:#3d8bfd; --margen:clamp(20px,5vw,72px); }
+* { box-sizing:border-box; margin:0; }
+html { scroll-behavior:smooth; -webkit-text-size-adjust:100%; }
+body { background:var(--fondo); color:var(--txt); font:18px/1.55 Sans, system-ui, sans-serif; -webkit-font-smoothing:antialiased; }
+img, video { display:block; max-width:100%; }
+a { color:inherit; }
+section, .pie { padding:0 var(--margen); max-width:1320px; margin:0 auto; }
+section { padding-top:clamp(80px,11vw,150px); scroll-margin-top:0; }
+h1, h2, h3 { line-height:1.08; letter-spacing:-.025em; text-wrap:balance; }
+h1 { font-size:clamp(44px,7vw,88px); font-weight:700; }
+h2 { font-size:clamp(34px,4.6vw,58px); font-weight:700; }
+h3 { font-size:21px; font-weight:600; letter-spacing:-.01em; line-height:1.25; }
+p { color:var(--suave); text-wrap:pretty; }
+.btn { display:inline-flex; align-items:center; justify-content:center; min-height:54px; padding:0 26px; border-radius:16px; font-weight:600; font-size:18px; text-decoration:none; background:#1b2841; color:#fff; transition:background .15s; white-space:nowrap; }
+.btn:hover { background:#25365a; }
+.btn.azul { background:var(--azul); color:#fff; }
+.btn.azul:hover { background:#5a9dff; }
+:focus-visible { outline:3px solid #9cc4ff; outline-offset:3px; }
+
+/* Portada */
+.portada { position:relative; min-height:min(100svh,920px); display:flex; flex-direction:column; overflow:hidden; }
+.portada > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:0 40%; }
+.portada::after { content:""; position:absolute; inset:0; background:linear-gradient(270deg,#05080f 18%,rgba(5,8,15,.93) 46%,rgba(5,8,15,0) 72%), linear-gradient(180deg,rgba(5,8,15,.8) 0,rgba(5,8,15,0) 16%), linear-gradient(0deg,#05080f 0,rgba(5,8,15,0) 26%); }
+.barra { position:relative; z-index:2; display:flex; align-items:center; gap:28px; width:100%; max-width:1320px; margin:0 auto; padding:calc(18px + env(safe-area-inset-top)) var(--margen) 18px; }
+.barra .logo { height:30px; margin-right:auto; }
+.barra a.t { text-decoration:none; font-weight:500; font-size:17px; padding:10px 0; }
+.barra a.t:hover { text-decoration:underline; text-underline-offset:5px; }
+.barra .btn { min-height:44px; padding:0 20px; border-radius:13px; font-size:17px; }
+.lema { position:relative; z-index:2; margin:auto; width:100%; max-width:1320px; padding:40px var(--margen) 90px; }
+.lema > div { margin-left:auto; width:min(560px,100%); }
+.lema p { font-size:21px; margin:22px 0 32px; color:#c6d1e6; max-width:30em; }
+.acc { display:flex; flex-wrap:wrap; gap:12px; }
+.lema small { display:block; margin-top:20px; font-size:16px; color:var(--suave); }
+
+/* Video */
+.cine { border-radius:22px; overflow:hidden; background:#000; margin-top:40px; aspect-ratio:16/9; }
+.cine video { width:100%; height:100%; }
+
+/* Filas de funciones */
+.fila { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:clamp(32px,6vw,96px); align-items:center; }
+.fila h2 { margin-bottom:20px; }
+.fila p + p { margin-top:14px; }
+.fila .txt { max-width:30em; }
+.fila.ancha { grid-template-columns:minmax(0,5fr) minmax(0,7fr); }
+.tv { border-radius:20px; overflow:hidden; aspect-ratio:16/10; }
+.tv img { width:100%; height:100%; object-fit:cover; object-position:0 30%; }
+.cel { width:min(330px,82vw); margin:0 auto; padding:9px; border-radius:46px; background:#1a2233; box-shadow:0 0 0 1px #33415e, 0 40px 90px rgba(0,0,0,.6); }
+.cel div { border-radius:38px; overflow:hidden; background:#0b1220; padding-top:26px; }
+.cel img { width:100%; height:auto; }
+.dos { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+.dos figure { background:var(--panel); border-radius:24px; overflow:hidden; display:flex; flex-direction:column; }
+.dos figcaption { padding:30px 30px 26px; }
+.dos figcaption p { margin-top:8px; }
+.dos .rec { margin:auto auto 0; width:min(320px,78%); height:330px; overflow:hidden; border-radius:26px 26px 0 0; border:7px solid #1f2a40; border-bottom:0; background:#0b1220; }
+.dos .rec img { width:100%; height:auto; }
+.mas { display:grid; grid-template-columns:repeat(4,1fr); gap:36px 32px; margin-top:52px; }
+.mas img { width:44px; height:44px; margin-bottom:16px; }
+.mas p { font-size:17px; margin-top:6px; }
+
+/* Instalar */
+.instalar { background:#0b1322; margin-top:clamp(80px,11vw,150px); padding-bottom:clamp(72px,9vw,120px); }
+.instalar section { padding-top:clamp(72px,9vw,120px); }
+.inst { display:grid; grid-template-columns:minmax(0,7fr) minmax(0,5fr); gap:clamp(36px,6vw,88px); margin-top:48px; align-items:start; }
+ol.pasos { list-style:none; padding:0; counter-reset:p; }
+ol.pasos li { counter-increment:p; display:grid; grid-template-columns:44px 1fr; gap:4px 20px; padding:0 0 34px; }
+ol.pasos li::before { content:counter(p); grid-row:1/3; width:44px; height:44px; border-radius:50%; background:var(--azul); display:grid; place-items:center; font-weight:700; font-size:19px; }
+ol.pasos h3 { align-self:center; min-height:44px; display:flex; align-items:center; }
+ol.pasos p { grid-column:2; }
+ol.pasos b { color:#fff; font-weight:600; }
+.codigo { background:var(--azul); color:#fff; border-radius:26px; padding:34px 32px 32px; }
+.codigo p { color:#fff; font-weight:500; }
+.codigo strong { display:block; font-size:clamp(50px,6vw,72px); line-height:1.1; letter-spacing:.01em; font-variant-numeric:tabular-nums; margin:6px 0 14px; }
+.codigo code { font:600 19px Sans, sans-serif; }
+.nota { margin-top:22px; font-size:17px; }
+.nota a, .txt a, dd a, .pie a { text-underline-offset:4px; }
+.nota a, dd a { color:#8fbcff; }
+
+/* Preguntas */
+dl { margin-top:44px; display:grid; grid-template-columns:1fr 1fr; gap:40px clamp(32px,6vw,88px); }
+dt { font-weight:600; font-size:21px; line-height:1.3; margin-bottom:8px; }
+dd { margin:0; color:var(--suave); }
+.cierre { text-align:center; }
+.cierre .acc { justify-content:center; margin-top:32px; }
+.pie { padding-top:90px; padding-bottom:calc(44px + env(safe-area-inset-bottom)); font-size:16px; color:var(--suave); }
+.pie nav { display:flex; flex-wrap:wrap; gap:8px 28px; border-top:1px solid var(--linea); padding-top:28px; margin-bottom:18px; }
+.pie nav a { padding:6px 0; color:var(--txt); }
+.pie p { font-size:15px; max-width:62em; }
+
+@media (max-width:900px) {
+  .portada { min-height:0; }
+  .portada > img { height:58%; object-position:12% 0; }
+  .portada::after { background:linear-gradient(0deg,#05080f 44%,rgba(5,8,15,0) 72%), linear-gradient(180deg,rgba(5,8,15,.75) 0,rgba(5,8,15,0) 20%); }
+  .barra { gap:12px; } .barra a.t { display:none; }
+  .lema { margin:0 auto; padding-top:min(62vw,300px); padding-bottom:20px; }
+  .lema > div { margin:0; }
+  .fila, .fila.ancha, .inst, dl { grid-template-columns:minmax(0,1fr); }
+  .fila .txt { order:-1; }
+  .mas { grid-template-columns:1fr 1fr; gap:34px 22px; }
+  .inst .lado { order:-1; }
+}
+@media (max-width:640px) {
+  body { font-size:17px; }
+  .dos { grid-template-columns:minmax(0,1fr); }
+  .acc .btn { flex:1 1 100%; }
+  .cine { margin-left:calc(-1*var(--margen)); margin-right:calc(-1*var(--margen)); border-radius:0; }
+  .dos figcaption { padding:26px 24px 24px; }
+}
+@media (max-width:400px) { .mas { grid-template-columns:minmax(0,1fr); } }
+@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+</style>
+</head>
+<body>
+
+<header class="portada">
+  <img src="img/sala.webp" alt="" width="1920" height="1080" fetchpriority="high">
+  <div class="barra">
+    <img class="logo" src="img/eco-palabra-blanca.svg" alt="Eco" width="143" height="30">
+    <a class="t" href="#funciones">Qué hace</a>
+    <a class="t" href="#instalar">Instalar</a>
+    <a class="t" href="#preguntas">Preguntas</a>
+    <a class="btn" href="/entrar">Entrar</a>
+  </div>
+  <div class="lema"><div>
+    <h1>Tu TV en el celular</h1>
+    <p>Mírala, contrólala y mándale mensajes desde el iPhone o el Android. En casa o donde estés.</p>
+    <div class="acc">
+      <a class="btn azul" href="#instalar">Instalar en mi TV</a>
+      <a class="btn" href="/entrar">Ya la tengo: entrar</a>
+    </div>
+    <small>Gratis. Para Google TV y Android TV.</small>
+  </div></div>
+</header>
+
+<main>
+<section>
+  <h2>Mírala en 37 segundos</h2>
+  <div class="cine"><video controls playsinline preload="none" poster="img/video.webp" src="eco.mp4"></video></div>
+</section>
+
+<section id="funciones" class="fila">
+  <div class="cel"><div><img src="img/cel-control.webp" width="780" height="1688" loading="lazy" alt="El control de Eco en el celular, con la imagen de la TV arriba y las flechas abajo"></div></div>
+  <div class="txt">
+    <h2>El control que no se pierde</h2>
+    <p>Ves en vivo lo que sale en la TV, con su sonido, y la manejas tocando la imagen o con las flechas.</p>
+    <p>Volumen, inicio, apps, apagar y el teclado de tu celular para escribir. Todo en una página: en el celular no se instala nada.</p>
+  </div>
+</section>
+
+<section class="fila ancha">
+  <div class="txt">
+    <h2>Escribe, y la TV lo dice</h2>
+    <p>Tu mensaje aparece sobre lo que estén viendo y la TV lo lee en voz alta. También puedes mandar un audio con tu propia voz.</p>
+  </div>
+  <div class="tv"><img src="img/tv-lee.webp" width="1400" height="788" loading="lazy" alt="Un mensaje de Sofía sobre la pantalla de la TV: ¿Ya llegaste a casa?"></div>
+</section>
+
+<section class="fila ancha">
+  <div class="txt">
+    <h2>Te contestan con el control</h2>
+    <p>Pide una respuesta y la eligen desde el sofá. Te llega al celular como notificación, aunque tengas Eco cerrada.</p>
+  </div>
+  <div class="tv"><img src="img/tv-responde.webp" width="1400" height="788" loading="lazy" alt="La TV muestra «Hoy toca sacar la basura» con respuestas para elegir: Listo, Ya voy, Ahora no, Llámame y Gracias"></div>
+</section>
+
+<section>
+  <div class="dos">
+    <figure>
+      <figcaption><h3>Mensajes programados</h3><p>Una vez, todos los días o los que elijas. Salen a su hora aunque tu celular esté apagado.</p></figcaption>
+      <div class="rec"><img src="img/cel-programar.webp" width="780" height="1688" loading="lazy" style="margin-top:-83%" alt="Un mensaje programado para todos los días a las 8 de la noche"></div>
+    </figure>
+    <figure>
+      <figcaption><h3>Karaoke</h3><p>Tu celular es el micrófono: tu voz sale en vivo por la TV, encima de la música que tengas puesta.</p></figcaption>
+      <div class="rec"><img src="img/cel-karaoke.webp" width="780" height="1688" loading="lazy" style="margin-top:-118%" alt="El modo karaoke encendido, con el volumen de la voz"></div>
+    </figure>
+  </div>
+  <div class="mas">
+    <div><img src="img/lejos.svg" alt=""><h3>Desde cualquier lugar</h3><p>Entras con el ID de tu TV y tu contraseña. Sin registrarte en ningún servicio.</p></div>
+    <div><img src="img/seguro.svg" alt=""><h3>Tú decides quién entra</h3><p>La TV muestra quién tiene acceso, y puedes quitarlo cuando quieras.</p></div>
+    <div><img src="img/varias.svg" alt=""><h3>Varias TVs</h3><p>Todas en la misma página. Cambias de una a otra con un toque.</p></div>
+    <div><img src="img/pantalla.svg" alt=""><h3>No estorba</h3><p>Arranca con la TV y solo captura la pantalla mientras alguien la mira.</p></div>
+  </div>
+</section>
+
+<div class="instalar"><section id="instalar">
+  <h2>Instálala en tu TV</h2>
+  <div class="inst">
+    <ol class="pasos">
+      <li><h3>Busca «Downloader» en Google Play</h3><p>Hazlo en la TV. Es una app gratuita de AFTVnews para bajar archivos.</p></li>
+      <li><h3>Dale permiso para instalar</h3><p>En la TV: <b>Configuración → Apps → Seguridad y restricciones → Fuentes desconocidas</b>, y activa Downloader. En algunas TVs cambia un poco el nombre.</p></li>
+      <li><h3>Escribe el código de Eco</h3><p>Abre Downloader, escribe <b>4185321</b> y pulsa <b>Go</b>. Al terminar la descarga, elige <b>Instalar</b>.</p></li>
+      <li><h3>Abre Eco y sigue los pasos</h3><p>La TV te guía para activar el control y compartir la pantalla.</p></li>
+      <li><h3>Apunta la cámara al código QR</h3><p>Tu celular se conecta solo. Crea ahí tu perfil para poder entrar desde fuera de casa.</p></li>
+    </ol>
+    <div class="lado">
+      <div class="codigo">
+        <p>Código para Downloader</p>
+        <strong>4185321</strong>
+        <p>También sirve la dirección<br><code>ecotv.netlify.app/apk</code></p>
+      </div>
+      <p class="nota">¿Tienes otra forma de instalar en la TV? <a href="/apk">Descarga el archivo APK</a>. Es para la TV: no lo instales en el celular.</p>
+    </div>
+  </div>
+</section></div>
+
+<section id="preguntas">
+  <h2>Antes de instalar</h2>
+  <dl>
+    <div><dt>¿Funciona en mi TV?</dt><dd>En las que traen Google TV o Android TV. En Samsung, LG, Roku y Apple TV no, porque no usan Android. <a href="https://github.com/JancarloGCdev/EcoTv#en-qué-televisores-funciona">Ver la lista</a>.</dd></div>
+    <div><dt>¿Cuánto cuesta?</dt><dd>Nada. Eco es software libre: no tiene anuncios ni cobros, y su <a href="https://github.com/JancarloGCdev/EcoTv">código está en GitHub</a>.</dd></div>
+    <div><dt>¿Puedo ver películas de las apps de streaming en el celular?</dt><dd>Muchas se ven en negro, porque Android protege ese contenido. El control y los mensajes siguen funcionando.</dd></div>
+    <div><dt>¿Alguien más puede ver mi TV?</dt><dd>Solo quien tenga tu PIN o tu contraseña. Al entrar desde fuera, la imagen va cifrada y directo de la TV a tu celular. <a href="/legal.html">Lee la política de privacidad</a>.</dd></div>
+    <div><dt>¿Qué necesito en el celular?</dt><dd>Un iPhone o un Android con el navegador actualizado. Para recibir notificaciones en el iPhone hace falta iOS 16.4 o superior.</dd></div>
+    <div><dt>¿Por qué no está en la tienda de la TV?</dt><dd>Por ahora se instala desde esta página. Si la TV muestra una advertencia, es la que Android pone a toda app que no viene de su tienda.</dd></div>
+  </dl>
+</section>
+
+<section class="cierre">
+  <h2>Empieza hoy, gratis</h2>
+  <div class="acc"><a class="btn azul" href="#instalar">Instalar en mi TV</a><a class="btn" href="/entrar">Entrar</a></div>
+</section>
+</main>
+
+<footer class="pie">
+  <nav>
+    <a href="/legal.html">Privacidad y condiciones</a>
+    <a href="/licencias.txt">Licencias</a>
+    <a href="https://github.com/JancarloGCdev/EcoTv">Código en GitHub</a>
+    <a href="https://github.com/JancarloGCdev/EcoTv/issues">Contacto</a>
+  </nav>
+  <p>Imágenes simuladas. Eco es un proyecto independiente, sin relación con Google ni Apple. Android, Android TV, Google TV y Google Play son marcas de Google LLC. iPhone y Apple TV son marcas de Apple Inc. Las demás marcas son de sus dueños.</p>
+</footer>
+</body>
+</html>

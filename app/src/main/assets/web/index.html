@@ -1077,7 +1077,7 @@
     if (!connected) { toast('Espera a que conecte con la TV.'); return; }
     if (!canRecord) {
       toast(isSecureContext ? 'Este navegador no permite grabar audio.'
-        : 'Para mensajes de voz abre ecotv.netlify.app (también funciona en casa): el navegador solo deja usar el micrófono en páginas seguras.');
+        : 'Para mensajes de voz abre ecotv.netlify.app/entrar (también funciona en casa): el navegador solo deja usar el micrófono en páginas seguras.');
       return;
     }
     if (kara) { toast('Detén el karaoke para grabar un mensaje de voz.'); return; }
@@ -1262,7 +1262,7 @@
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !AC || !window.AudioWorkletNode) {
       toast(isSecureContext ? 'Este navegador no permite el karaoke.'
-        : 'Para el karaoke abre ecotv.netlify.app (también funciona en casa): el navegador solo deja usar el micrófono en páginas seguras.');
+        : 'Para el karaoke abre ecotv.netlify.app/entrar (también funciona en casa): el navegador solo deja usar el micrófono en páginas seguras.');
       return;
     }
     const k = kara = { stream: null, ctx: null, seq: 0, copies: [], v: 1 };
@@ -2220,11 +2220,11 @@
   function pushSteps() {
     const web = location.protocol === 'https:';
     if (isIOS && !(web && standalone)) return ['En iPhone (iOS 16.4 o superior):', [
-      web ? 'En Safari, toca Compartir → «Agregar a inicio».' : 'Abre ecotv.netlify.app en Safari y toca Compartir → «Agregar a inicio».',
+      web ? 'En Safari, toca Compartir → «Agregar a inicio».' : 'Abre ecotv.netlify.app/entrar en Safari y toca Compartir → «Agregar a inicio».',
       'Abre Eco desde ese ícono nuevo y entra con el ID de la TV y tu contraseña.',
       'Vuelve aquí (Respuestas), toca «Recibir avisos en este equipo» y luego «Permitir».']];
     if (!web) return [isAndroid ? 'En Android:' : 'En este equipo:', [
-      'Abre ecotv.netlify.app en Chrome y entra con el ID de la TV y tu contraseña.',
+      'Abre ecotv.netlify.app/entrar en Chrome y entra con el ID de la TV y tu contraseña.',
       'Vuelve aquí (Respuestas), toca «Recibir avisos en este equipo» y luego «Permitir».']];
     return ['', ['Toca «Recibir avisos en este equipo».', 'Cuando pregunte, elige «Permitir».']];
   }
@@ -2235,7 +2235,7 @@
     const ol = document.createElement('ol');
     for (const t of steps) { const li = document.createElement('li'); li.textContent = t; ol.append(li); }
     box.append(ol);
-    if (location.protocol !== 'https:') { const l = document.createElement('a'); l.href = 'https://ecotv.netlify.app/'; l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'Abrir ecotv.netlify.app'; box.append(l); }
+    if (location.protocol !== 'https:') { const l = document.createElement('a'); l.href = 'https://ecotv.netlify.app/entrar'; l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'Abrir ecotv.netlify.app'; box.append(l); }
     box.classList.remove('hidden');
   }
   $('pushTip').addEventListener('click', () => openReplies());

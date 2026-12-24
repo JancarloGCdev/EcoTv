@@ -3,7 +3,8 @@
 </p>
 
 <p align="center">
-  <a href="https://ecotv.netlify.app"><b>Abrir Eco</b></a> &nbsp;·&nbsp;
+  <a href="https://ecotv.netlify.app"><b>Página web</b></a> &nbsp;·&nbsp;
+  <a href="https://ecotv.netlify.app/entrar"><b>Entrar</b></a> &nbsp;·&nbsp;
   <a href="#instalar-en-la-tv"><b>Instalar en la TV</b></a> &nbsp;·&nbsp;
   <a href="#cómo-se-usa"><b>Cómo se usa</b></a> &nbsp;·&nbsp;
   <a href="#en-qué-televisores-funciona"><b>Televisores</b></a> &nbsp;·&nbsp;
@@ -136,18 +137,18 @@ Con la [instalación desde un PC](#para-desarrolladores) no hace falta nada de e
 
 ### Desde cualquier lugar
 
-1. Abre **https://ecotv.netlify.app**.
+1. Abre **https://ecotv.netlify.app/entrar**.
 2. Escribe el **ID de la TV** (lo muestra la app en la TV) y la **contraseña de
    tu perfil**.
 3. Agrégala a la pantalla de inicio para tenerla como una app: en iPhone,
    *Compartir → Agregar a inicio*; en Android (Chrome), *menú ⋮ → Agregar a la
    pantalla principal*.
 
-Los mensajes de voz y el karaoke solo funcionan en `ecotv.netlify.app`, porque
+Los mensajes de voz y el karaoke solo funcionan en `ecotv.netlify.app/entrar`, porque
 los navegadores no dejan usar el micrófono en páginas sin https.
 #### Recibir un aviso cuando respondan en la TV
 
-Cada celular lo activa una sola vez, siempre desde `ecotv.netlify.app`:
+Cada celular lo activa una sola vez, siempre desde `ecotv.netlify.app/entrar`:
 
 - **Android:** entra con Chrome → *Respuestas* → *Recibir avisos en este equipo*
   → *Permitir*.
@@ -312,6 +313,7 @@ Después puedes apagar la depuración: los permisos quedan guardados.
 | `MainActivity.kt` | Pantalla de la app en la TV (pasos 1 a 4) |
 | `tsnet/` | Ayudante en Go: `p2p` (MQTT + WebRTC con Pion) y `tailscale` (tsnet) |
 | `app/src/main/assets/web/` | La página del celular (también se publica en Netlify y GitHub Pages) |
+| `sitio/` | La página de presentación de `ecotv.netlify.app`; Netlify pone el control en `/entrar` |
 
 </details>
 

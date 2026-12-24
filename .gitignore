@@ -8,3 +8,4 @@ APK/
 tsnet/out/
 app/src/main/jniLibs/**/*.so
 .kotlin/
+publico/
