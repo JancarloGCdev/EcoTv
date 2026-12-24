@@ -13,11 +13,15 @@ import android.os.Looper
  */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (!Prefs.autoStart(context)) return
         val app = context.applicationContext
+        // Recien actualizada: Android cerro Eco para cambiarla y hay que dejarla como estaba.
+        val replaced = intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
+        val auto = Prefs.autoStart(app)
+        if (!auto && !replaced) return
         val pending = goAsync()
         Handler(Looper.getMainLooper()).postDelayed({
-            Hub.start(app)
+            if (auto) Hub.start(app)
+            if (replaced) Updater.afterReplace(app)
             pending.finish()
         }, 3_000)
     }

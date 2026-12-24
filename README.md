@@ -109,8 +109,13 @@ Play):
    código QR con el celular.
 
 La APK **es** el instalador: un solo archivo. Al terminar puedes borrarlo
-(Downloader lo ofrece) y la app queda instalada. Para actualizar se repite lo
-mismo: se instala encima y conserva tus datos.
+(Downloader lo ofrece) y la app queda instalada.
+
+**Para actualizar** (desde la 0.12.0) no hace falta Downloader: cuando hay una
+versión nueva, Eco lo avisa en la TV y en el celular. Pulsa **Actualizar** y
+confirma en el aviso de Android. La primera vez pide permiso para instalar apps.
+Tu perfil y tus datos se conservan. Quien tenga una versión anterior repite una
+última vez la instalación con Downloader: se instala encima.
 
 Instalada así, Android pide «Empezar ahora» cada vez que la TV se apaga o se
 desenchufa. Para que no vuelva a preguntar, pulsa **No preguntar más** en Eco

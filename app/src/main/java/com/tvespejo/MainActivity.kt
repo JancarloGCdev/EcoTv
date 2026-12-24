@@ -53,6 +53,11 @@ class MainActivity : Activity() {
     private lateinit var autoStart: Switch
     private lateinit var approveNew: Switch
     private lateinit var btnInbox: android.widget.Button
+    private lateinit var updateCard: LinearLayout
+    private lateinit var updateTitle: TextView
+    private lateinit var updateText: TextView
+    private lateinit var btnUpdate: android.widget.Button
+    private var justUpdated = false
 
     private lateinit var qr: ImageView
     private lateinit var qrHint: TextView
@@ -190,6 +195,8 @@ class MainActivity : Activity() {
             adjustViewBounds = true
         }, LinearLayout.LayoutParams(-2, Ui.dp(this, 32f)))
         head.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        head.addView(Ui.text(this, 14f, Ui.DIM).apply { text = "Versión ${BuildInfo.version(context)}"; isSingleLine = true },
+            LinearLayout.LayoutParams(-2, -2).apply { marginEnd = Ui.dp(this@MainActivity, 14f) })
         head.addView(Ui.smallButton(this, "Privacidad y licencias") { startActivity(Intent(this, LegalActivity::class.java)) },
             LinearLayout.LayoutParams(-2, -2))
         left.clipChildren = false
@@ -197,6 +204,8 @@ class MainActivity : Activity() {
         left.addView(Ui.text(this, 15f, Ui.DIM).apply {
             text = "Mira y controla esta TV desde tu celular. Sigue los pasos en orden."
         }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = Ui.dp(this@MainActivity, 14f) })
+
+        left.addView(updateRow(), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = Ui.dp(this@MainActivity, 10f) })
 
         step1 = Step(1, "Activar el control",
             "Pulsa el botón, baja casi al final de la lista, entra a «Eco (control remoto)» y actívalo. Eco vuelve sola.")
@@ -377,9 +386,106 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
+    /** Aviso de version nueva, con su boton. Solo se ve cuando hace falta. */
+    private fun updateRow(): View {
+        updateTitle = Ui.text(this, 20f, Ui.TEXT, bold = true)
+        updateText = Ui.text(this, 14f, Ui.DIM)
+        btnUpdate = Ui.button(this, "Actualizar", primary = true) { startUpdate() }
+        val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        texts.addView(updateTitle)
+        texts.addView(updateText, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 2f) })
+        updateCard = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            clipChildren = false; clipToPadding = false
+            background = Ui.rounded(context, Ui.CARD_ACTIVE, 20f)
+            val p = Ui.dp(context, 14f); setPadding(Ui.dp(context, 18f), p, p, p)
+            addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(btnUpdate, LinearLayout.LayoutParams(-2, -2).apply { marginStart = Ui.dp(this@MainActivity, 12f) })
+            visibility = View.GONE
+        }
+        return updateCard
+    }
+
+    private fun renderUpdate() {
+        val v = Updater.available(this)
+        updateCard.visibility = if (v != null || justUpdated) View.VISIBLE else View.GONE
+        btnUpdate.visibility = if (v != null) View.VISIBLE else View.GONE
+        updateText.setTextColor(Ui.DIM)
+        if (v == null) {
+            updateTitle.text = "Eco está actualizada"
+            updateText.text = "Ya tienes la versión ${BuildInfo.version(this)}. Tu perfil y tus datos siguen igual."
+            return
+        }
+        val error = Updater.error
+        when (Updater.step) {
+            Updater.Step.DOWNLOADING -> {
+                updateTitle.text = "Descargando Eco $v"
+                updateText.text = "Al terminar, en el aviso de Android elige «Actualizar»."
+                btnUpdate.text = "${Updater.percent} %"
+            }
+            Updater.Step.INSTALLING -> {
+                updateTitle.text = "Instalando Eco $v"
+                updateText.text = "En el aviso de Android elige «Actualizar». Eco se cierra y vuelve sola."
+                btnUpdate.text = "Espera…"
+            }
+            Updater.Step.IDLE -> {
+                updateTitle.text = "Hay una versión nueva: Eco $v"
+                updateText.text = error ?: "Conservas tu perfil y tus datos."
+                if (error != null) updateText.setTextColor(Ui.WARN)
+                btnUpdate.text = if (error != null) "Reintentar" else "Actualizar"
+            }
+        }
+    }
+
+    private fun startUpdate() {
+        if (Updater.canInstall(this)) {
+            Updater.install(this)
+            refresh()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Deja que Eco se actualice")
+            .setMessage("Android pide un permiso para que Eco pueda instalar su versión nueva. Solo se da una vez:\n\n" +
+                "1. Pulsa «Continuar».\n" +
+                "2. Activa el interruptor de Eco.\n" +
+                "3. Pulsa Atrás para volver: la actualización empieza sola.\n\n" +
+                "Eco solo lo usa para actualizarse, y siempre cuando tú lo pides.")
+            .setNegativeButton("Ahora no", null)
+            .setPositiveButton("Continuar") { _, _ ->
+                Updater.setWaitingPermission(this, true)
+                val own = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:$packageName"))
+                try { startActivity(own) } catch (_: Exception) {
+                    try { startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)) } catch (_: Exception) {
+                        startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
+                    }
+                }
+            }
+            .show()
+            .getButton(AlertDialog.BUTTON_POSITIVE)?.requestFocus()
+    }
+
+    override fun onNewIntent(i: Intent) {
+        super.onNewIntent(i)
+        intent = i
+    }
+
+    /** Sigue la actualizacion que quedo a medias, o la que se pidio desde el celular. */
+    private fun resumeUpdate() {
+        justUpdated = Updater.justUpdated(this) || justUpdated
+        Updater.check(this, 10 * 60_000L)
+        Updater.backFromInstaller()
+        val asked = intent?.getBooleanExtra("update", false) == true
+        intent?.removeExtra("update")
+        val waiting = Updater.waitingPermission(this)
+        Updater.setWaitingPermission(this, false)
+        if (Updater.available(this) == null) return
+        if (asked || (waiting && Updater.canInstall(this))) startUpdate()
+    }
+
     override fun onResume() {
         super.onResume()
         lastFocusTarget = null
+        resumeUpdate()
         if (!Hub.running && ControlService.instance != null && Prefs.autoStart(this)) Hub.start(this)
         handler.post(refresher)
         askAudioOnce()
@@ -397,6 +503,7 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
+        justUpdated = false
         handler.removeCallbacks(refresher)
         super.onPause()
     }
@@ -451,6 +558,7 @@ class MainActivity : Activity() {
     }
 
     private fun refresh() {
+        renderUpdate()
         val unread = Inbox.unread(this)
         btnInbox.text = if (unread == 0) "Mensajes" else "Mensajes · $unread"
         val req = Approvals.requireNew(this)
@@ -554,6 +662,7 @@ class MainActivity : Activity() {
             current == 1 -> btnA11y
             current == 2 -> btnStart
             running && !Hub.captureAutoAllowed(this) && !SelfGrant.working -> btnForever
+            btnUpdate.isShown -> btnUpdate
             else -> btnInbox
         }
         if (target != null && target !== lastFocusTarget) {

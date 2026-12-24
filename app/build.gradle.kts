@@ -11,8 +11,8 @@ android {
         applicationId = "com.tvespejo"
         minSdk = 24
         targetSdk = 34
-        versionCode = 33
-        versionName = "0.11.10"
+        versionCode = 34
+        versionName = "0.12.0"
     }
 
     buildTypes {
