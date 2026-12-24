@@ -1136,11 +1136,12 @@
   $('micBtn').addEventListener('contextmenu', (e) => e.preventDefault());
 
   // ---------- Karaoke: el micrófono suena en vivo por los parlantes de la TV ----------
-  // Se manda PCM de 16 bits, mono, 24 kHz en trozos de 20 ms. Sin cancelación de
-  // eco ni supresión de ruido, para que la voz cantada suene natural.
-  const KARA_RATE = 24000, KARA_CHUNK = 240; // trozos de 10 ms
+  // Voz mono a 24 kHz en trozos de 20 ms; cada paquete lleva copia de los dos
+  // anteriores, por si la red pierde alguno. Sin cancelación de eco ni supresión
+  // de ruido (dañan el canto): el soplo y el viento se quitan con filtros.
+  const KARA_RATE = 24000, KARA_CHUNK = 480;
   const KARA_WORKLET = `class K extends AudioWorkletProcessor {
-    constructor() { super(); this.r = sampleRate / ${KARA_RATE}; this.pos = 0; this.last = 0; this.buf = new Int16Array(${KARA_CHUNK}); this.n = 0; this.peak = 0; }
+    constructor() { super(); this.r = sampleRate / ${KARA_RATE}; this.pos = 0; this.last = 0; this.buf = new Int16Array(${KARA_CHUNK}); this.n = 0; this.peak = 0; this.env = 0; this.g = 1; }
     process(inputs) {
       const x = inputs[0] && inputs[0][0];
       if (!x || !x.length) return true;
@@ -1150,8 +1151,13 @@
         const i = Math.floor(pos), f = pos - i;
         const a = i < 0 ? this.last : x[i];
         let v = a + (x[i + 1] - a) * f;
-        v = v > 1 ? 1 : v < -1 ? -1 : v;
+        // Entre frases baja el ruido de fondo, sin cortar de golpe.
         const m = v < 0 ? -v : v; if (m > this.peak) this.peak = m;
+        this.env = m > this.env ? m : this.env * 0.9998;
+        const want = this.env > 0.012 ? 1 : 0.2;
+        this.g += (want - this.g) * (want > this.g ? 0.02 : 0.0004);
+        v *= this.g;
+        v = v > 1 ? 1 : v < -1 ? -1 : v;
         this.buf[this.n++] = v * 32767;
         if (this.n === ${KARA_CHUNK}) {
           this.port.postMessage({ pcm: this.buf.buffer, peak: this.peak }, [this.buf.buffer]);
@@ -1165,6 +1171,43 @@
   }
   registerProcessor('kara', K);`;
   let kara = null, karaAudioWas = false;
+  const KSTEP = [7];
+  for (const s of '8 9 10 11 12 13 14 16 17 19 21 23 25 28 31 34 37 41 45 50 55 60 66 73 80 88 97 107 118 130 143 157 173 190 209 230 253 279 307 337 371 408 449 494 544 598 658 724 796 876 963 1060 1166 1282 1411 1552 1707 1878 2066 2272 2499 2749 3024 3327 3660 4026 4428 4871 5358 5894 6484 7132 7845 8630 9493 10442 11487 12635 13899 15289 16818 18500 20350 22385 24623 27086 29794 32767'.split(' ')) KSTEP.push(+s);
+  function karaUlaw(v) {
+    const s = v < 0 ? 0x80 : 0, m = Math.min(Math.abs(v), 32635) + 0x84;
+    let e = 7;
+    for (let k = 0x4000; e > 0 && !(m & k); k >>= 1) e--;
+    return ~(s | (e << 4) | ((m >> (e + 3)) & 15)) & 255;
+  }
+  // Copia de respaldo en 4 bits por muestra (solo suena si se perdió el original).
+  function karaBackup(x, k) {
+    const b = new Uint8Array(4 + x.length / 2);
+    let p = x[0], i = k.stepIdx || 0;
+    b[0] = p & 255; b[1] = (p >> 8) & 255; b[2] = i;
+    for (let n = 0; n < x.length; n++) {
+      const s = KSTEP[i];
+      let d = x[n] - p, c = 0, q = s >> 3;
+      if (d < 0) { c = 8; d = -d; }
+      if (d >= s) { c |= 4; d -= s; q += s; }
+      if (d >= s >> 1) { c |= 2; d -= s >> 1; q += s >> 1; }
+      if (d >= s >> 2) { c |= 1; q += s >> 2; }
+      p = Math.max(-32768, Math.min(32767, c & 8 ? p - q : p + q));
+      i = Math.max(0, Math.min(88, i + [-1, -1, -1, -1, 2, 4, 6, 8][c & 7]));
+      b[4 + (n >> 1)] |= c << (4 * (n & 1));
+    }
+    k.stepIdx = i;
+    return b;
+  }
+  // [0x4B, copias, número (4 bytes), 480 bytes de voz, copia del anterior, copia del otro]
+  function karaPacket(x, k) {
+    const cs = k.copies, b = new Uint8Array(6 + 480 + cs.length * 244), q = k.seq;
+    b[0] = 0x4B; b[1] = cs.length; b[2] = q & 255; b[3] = (q >> 8) & 255; b[4] = (q >> 16) & 255; b[5] = (q >> 24) & 255;
+    for (let i = 0; i < 480; i++) b[6 + i] = karaUlaw(x[i]);
+    cs.forEach((c, i) => b.set(c, 486 + i * 244));
+    k.copies = [karaBackup(x, k), ...cs].slice(0, 2);
+    k.seq++;
+    return b;
+  }
   // El micrófono va por una conexión propia: por internet, sin orden ni reenvíos
   // (un trozo perdido no frena a los siguientes; la TV descarta los atrasados).
   function karaSend(obj, k = kara) {
@@ -1208,7 +1251,7 @@
         : 'Para el karaoke abre ecotv.netlify.app (también funciona en casa): el navegador solo deja usar el micrófono en páginas seguras.');
       return;
     }
-    const k = kara = { stream: null, ctx: null };
+    const k = kara = { stream: null, ctx: null, seq: 0, copies: [], v: 1 };
     karaUi(true);
     audioSessionFor(true);
     try {
@@ -1232,14 +1275,26 @@
         if (kara !== k || !k.live) return;
         const o = k.out && k.out.readyState === 1 ? k.out : ws;
         if (!o || o.readyState !== 1) return;
-        // Si la red se atrasa, mejor saltar un trozo que acumular retraso.
-        if ((o.bufferedAmount || 0) > 4000) return;
-        const b = new Uint8Array(e.data.pcm);
-        o.send(JSON.stringify({ t: 'kara', s: k.seq++, d: btoa(String.fromCharCode.apply(null, b)) }));
+        const x = new Int16Array(e.data.pcm);
+        // Si la red se atrasa, mejor saltar un trozo (va la copia en el siguiente) que acumular retraso.
+        const late = (o.bufferedAmount || 0) > 8000;
+        if (k.v >= 2) { const b = karaPacket(x, k); if (!late) o.send(b); }
+        else {
+          // TV con una versión anterior de Eco: trozos de 10 ms.
+          for (const at of [0, 480]) {
+            const b = new Uint8Array(e.data.pcm, at, 480), s = k.seq++;
+            if (!late) o.send(JSON.stringify({ t: 'kara', s, d: btoa(String.fromCharCode.apply(null, b)) }));
+          }
+        }
         const now = performance.now();
         if (now - lastMeter > 80) { lastMeter = now; $('karaMeter').firstElementChild.style.width = Math.min(100, Math.round(e.data.peak * 140)) + '%'; }
       };
-      src.connect(node);
+      // Filtros: fuera el golpe del aire y el viento (graves) y el siseo que no cabe en 24 kHz.
+      let last = src;
+      for (const [type, f] of [['highpass', 120], ['highpass', 120], ['lowpass', 10500]]) {
+        const q = k.ctx.createBiquadFilter(); q.type = type; q.frequency.value = f; last.connect(q); last = q;
+      }
+      last.connect(node);
       k.node = node; k.src = src;
       if (k.ctx.state !== 'running') await k.ctx.resume();
     } catch (e) {
@@ -1250,7 +1305,6 @@
     // El sonido de la TV en el celular se apaga mientras cantas, para que no haga eco.
     karaAudioWas = audioOn;
     if (audioOn) { setAudio(false); send({ t: 'audio', on: false }); }
-    k.seq = 0;
     k.out = await karaMicSocket(k);
     if (kara !== k) { if (k.out) try { k.out.close(); } catch (_) {} return; }
     karaSend({ t: 'kara', on: true, vol: karaVol() });
@@ -1592,6 +1646,7 @@
       $('profSheet').classList.add('hidden');
       toast('Perfil guardado. Este equipo entrará solo, aunque la TV cambie el PIN.', true);
     } else if (m.t === 'kara') {
+      if (m.on && kara && m.v && kara.v !== m.v) { kara.v = m.v; kara.seq >>= 1; kara.copies = []; }
       if (!m.on && kara) { karaStop(true); if (m.msg) toast(m.msg); }
     } else if (m.t === 'sched') {
       renderSched(m.items || []);

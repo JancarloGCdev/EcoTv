@@ -445,6 +445,8 @@ class StreamServer(
         }
 
         override fun onMessage(message: WebSocketFrame) {
+            // La voz del karaoke llega en binario; lo demás es texto.
+            if (message.opCode == WebSocketFrame.OpCode.Binary) { message.binaryPayload?.let { Karaoke.feed(this, it) }; return }
             val raw = message.textPayload ?: return
             // Ningún mensaje de la página es tan grande (la voz va en trozos de 12 KB).
             if (raw.length > 256 * 1024) return
@@ -507,7 +509,7 @@ class StreamServer(
                             prev.sendText(JSONObject().put("t", "kara").put("on", false)
                                 .put("msg", "Ahora canta $devName").toString())
                         val ok = Karaoke.start(ctx, this, devName, msg.optDouble("vol", 1.0))
-                        sendText(JSONObject().put("t", "kara").put("on", ok)
+                        sendText(JSONObject().put("t", "kara").put("on", ok).put("v", 2)
                             .apply { if (!ok) put("msg", "La TV no pudo abrir el audio del karaoke.") }.toString())
                     }
                     msg.has("vol") -> Karaoke.setVolume(msg.optDouble("vol", 1.0))

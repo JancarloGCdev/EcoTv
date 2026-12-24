@@ -6,42 +6,34 @@ import android.media.AudioFormat
 import android.media.AudioTrack
 import android.os.Build
 import android.os.Process
+import android.os.SystemClock
 import android.util.Base64
 import android.util.Log
-import java.util.concurrent.LinkedBlockingQueue
-import java.util.concurrent.TimeUnit
+import kotlin.math.tanh
 
 /**
  * Modo karaoke: la voz del micrófono del celular suena en vivo por los
  * parlantes de la TV, mezclada con lo que esté sonando (por ejemplo la música
  * de otra app). Llega en trozos PCM de 16 bits, mono, a 24 kHz.
  *
- * Todo está pensado para el menor retraso posible:
  * - Se reproduce a 48 kHz (la frecuencia de la salida de la TV) con el búfer
  *   mínimo, para que Android use su camino rápido de audio.
- * - El colchón contra los saltos del Wi-Fi es de solo ~20 ms, y si se junta
- *   más de ~60 ms se descarta lo más viejo: mejor perder un pedacito que
- *   cantar cada vez más atrasado.
- * - Los trozos traen número: si por internet uno llega después del
- *   siguiente, se descarta.
+ * - [KaraBuffer] ordena lo que llega y tapa los huecos: en casa el colchón es de
+ *   ~20 ms y con datos móviles crece lo justo para que la voz no se corte.
  *
  * Canta una sola persona a la vez: el último que activa el karaoke.
  */
 object Karaoke {
     private const val TAG = "TVEspejo"
-    const val RATE_IN = 24_000
     private const val RATE_OUT = 48_000
-    private const val START_MS = 20
-    private const val MAX_QUEUED_MS = 60
     private const val CAP_START = 1920 // 40 ms a 48 kHz
     private const val CAP_STEP = 480   // +10 ms si hay cortes
-    private const val CHUNK_BYTES_MAX = 4_800 // 100 ms
+    private const val CHUNK_CHARS_MAX = 1_000
 
     private val lock = Any()
     private var owner: Any? = null
     private var thread: Thread? = null
-    private val queue = LinkedBlockingQueue<ShortArray>()
-    @Volatile private var queuedSamples = 0
+    private val buffer = KaraBuffer()
     @Volatile private var gain = 1f
     @Volatile private var lastSeq = -1L
 
@@ -53,6 +45,7 @@ object Karaoke {
     fun start(ctx: Context, who: Any, from: String, volume: Double): Boolean {
         synchronized(lock) {
             setVolume(volume)
+            buffer.reset()
             if (owner === who) return true
             val first = owner == null
             owner = who
@@ -78,30 +71,28 @@ object Karaoke {
             thread = null
         }
         t?.interrupt()
-        Log.i(TAG, "Karaoke apagado")
+        Log.i(TAG, "Karaoke apagado: colchón ${buffer.delayMs} ms, ${buffer.lost} trozos perdidos, ${buffer.stalls} pausas")
     }
 
+    /** Voz en el formato actual (20 ms por paquete, con copia de los dos anteriores). */
+    fun feed(who: Any, data: ByteArray) {
+        if (owner === who) buffer.putV2(data, SystemClock.elapsedRealtime())
+    }
+
+    /** Formato de las páginas anteriores: trozos de 10 ms en base64. */
     fun feed(who: Any, b64: String, seq: Long = -1) {
-        if (owner !== who) return
-        if (seq >= 0) {
-            if (seq <= lastSeq && lastSeq - seq < 1000) return // llegó tarde: ya pasó su turno
-            lastSeq = seq
-        }
+        if (owner !== who || b64.length > CHUNK_CHARS_MAX) return
         val bytes = try { Base64.decode(b64, Base64.DEFAULT) } catch (_: Exception) { return }
-        if (bytes.isEmpty() || bytes.size > CHUNK_BYTES_MAX) return
-        val n = bytes.size / 2
-        val s = ShortArray(n)
-        val g = gain
-        for (i in 0 until n) {
-            val v = ((bytes[2 * i].toInt() and 0xff) or (bytes[2 * i + 1].toInt() shl 8)).toShort()
-            s[i] = if (g == 1f) v else (v * g).toInt().coerceIn(-32768, 32767).toShort()
-        }
-        queue.offer(s)
-        queuedSamples += n
-        while (queuedSamples > RATE_IN * MAX_QUEUED_MS / 1000) {
-            val old = queue.poll() ?: break
-            queuedSamples -= old.size
-        }
+        val s = ShortArray(bytes.size / 2) { ((bytes[2 * it].toInt() and 0xff) or (bytes[2 * it + 1].toInt() shl 8)).toShort() }
+        buffer.putUnit(if (seq >= 0) seq else ++lastSeq, s, SystemClock.elapsedRealtime())
+    }
+
+    /** Volumen con límite suave: lo que se pasa se redondea en vez de tronar. */
+    private fun loud(v: Short): Int {
+        val x = v * gain / 32768f
+        val a = if (x < 0) -x else x
+        val y = if (a <= 0.7f) a else 0.7f + 0.28f * tanh((a - 0.7f) / 0.28f)
+        return ((if (x < 0) -y else y) * 32767).toInt()
     }
 
     private fun open(): Boolean {
@@ -134,8 +125,7 @@ object Karaoke {
         // llenarse a ~40 ms para que el retraso no crezca; si hay cortes, sube solo.
         if (Build.VERSION.SDK_INT >= 24) t.setBufferSizeInFrames(minOf(CAP_START, t.bufferCapacityInFrames))
         Log.i(TAG, "Karaoke: búfer ${t.bufferSizeInFrames} de ${if (Build.VERSION.SDK_INT >= 24) t.bufferCapacityInFrames else -1} cuadros a $RATE_OUT Hz, camino rápido: $fast")
-        queue.clear()
-        queuedSamples = 0
+        buffer.reset()
         thread = Thread({ loop(t) }, "karaoke").also { it.start() }
         return true
     }
@@ -143,9 +133,9 @@ object Karaoke {
     private fun loop(t: AudioTrack) {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
         var prev = 0
-        var out = ShortArray(0)
+        val unit = ShortArray(KaraBuffer.UNIT)
+        val out = ShortArray(KaraBuffer.UNIT * 4)
         try {
-            while (!Thread.currentThread().isInterrupted && queuedSamples < RATE_IN * START_MS / 1000) Thread.sleep(2)
             t.play()
             var underruns = if (Build.VERSION.SDK_INT >= 24) t.underrunCount else 0
             var checkAt = System.nanoTime()
@@ -159,16 +149,14 @@ object Karaoke {
                     }
                     underruns = u
                 }
-                val s = queue.poll(500, TimeUnit.MILLISECONDS) ?: continue
-                queuedSamples -= s.size
+                buffer.pull(unit)
                 // 24 kHz mono -> 48 kHz estéreo: un punto intermedio entre cada muestra.
-                if (out.size != s.size * 4) out = ShortArray(s.size * 4)
                 var o = 0
-                for (x in s) {
-                    val v = x.toInt()
+                for (x in unit) {
+                    val v = loud(x)
                     val mid = ((prev + v) / 2).toShort()
                     out[o++] = mid; out[o++] = mid
-                    out[o++] = x; out[o++] = x
+                    out[o++] = v.toShort(); out[o++] = v.toShort()
                     prev = v
                 }
                 t.write(out, 0, o)

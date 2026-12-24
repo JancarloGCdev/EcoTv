@@ -589,6 +589,8 @@ func (s *p2pServer) serveWS(ctx context.Context, dc *webrtc.DataChannel, query s
 		dc.OnMessage(func(m webrtc.DataChannelMessage) {
 			if m.IsString {
 				ws.Write(wctx, websocket.MessageText, m.Data)
+			} else {
+				ws.Write(wctx, websocket.MessageBinary, m.Data) // voz del karaoke
 			}
 		})
 		dc.OnClose(func() {

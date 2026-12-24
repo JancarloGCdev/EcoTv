@@ -169,7 +169,7 @@ de nuevo.
   Android bloquea su captura; ninguna app puede evitarlo.
 - Algunas apps no permiten capturar su audio.
 - En el karaoke la voz llega con un pequeño retraso (unos 0,1 a 0,3 s por
-  Wi-Fi). Si el celular está muy cerca de la TV puede sonar un pitido
+  Wi-Fi, y algo más con datos móviles). Si el celular está muy cerca de la TV puede sonar un pitido
   (acople): aléjate o baja el volumen.
 - En la red de casa la conexión es HTTP sin cifrar (protegida por PIN o
   perfil). No abras el puerto 8080 en el router: para salir de casa usa el
