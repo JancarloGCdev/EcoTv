@@ -7,3 +7,10 @@
   for = "/manifest.webmanifest"
   [headers.values]
     Content-Type = "application/manifest+json"
+
+# Dirección corta para instalar en la TV: siempre baja la última APK publicada.
+[[redirects]]
+  from = "/apk"
+  to = "https://github.com/JancarloGCdev/TVMirrorToIphone/releases/latest/download/TV-Espejo.apk"
+  status = 302
+  force = true

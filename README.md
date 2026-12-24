@@ -1,78 +1,191 @@
-<img src="marca/eco-icono.svg" width="96" alt="Eco">
+<p align="center">
+  <img src="marca/portada.png" alt="Eco: tu TV en el celular, estés donde estés">
+</p>
 
-# Eco
+<p align="center">
+  <a href="https://ecotv.netlify.app"><b>Abrir Eco</b></a> &nbsp;·&nbsp;
+  <a href="#instalar-en-la-tv"><b>Instalar en la TV</b></a> &nbsp;·&nbsp;
+  <a href="#cómo-se-usa"><b>Cómo se usa</b></a> &nbsp;·&nbsp;
+  <a href="#en-qué-televisores-funciona"><b>Televisores</b></a> &nbsp;·&nbsp;
+  <a href="#licencia"><b>Licencia MIT</b></a>
+</p>
 
-*(antes «TV Espejo»)*
+**Eco** muestra tu Google TV o Android TV en el celular y te deja manejarla, en
+casa o desde cualquier lugar. Se instala **solo en la TV**: en el iPhone, el
+Android o el PC basta con abrir una página. Es como RustDesk, pero hecho para la
+TV: gratis, sin cuentas y sin servidores propios.
 
-Mira y controla tu Google TV / Android TV desde el celular, **iPhone o
-Android** (o cualquier navegador), en casa o desde cualquier lugar. Es como RustDesk, pero hecho
-para la TV: sin cuentas, sin instalar nada en el celular y sin servidores
-propios.
+*Antes se llamaba «TV Espejo».*
 
-- **Pantalla en vivo** en el navegador, con **sonido** (TV con Android 10 o
-  superior).
-- **Control completo:** flechas, OK, atrás, inicio, apps, volumen,
-  reproducción, toques y deslizamientos sobre la imagen, escribir texto y
-  mandar mensajes que aparecen en la TV.
-- **Tu voz en la TV:** mensajes de voz (mantén pulsado el micrófono) y
-  **modo karaoke**, que hace sonar tu voz en vivo por los parlantes de la TV,
-  encima de la música de otra app. Solo funcionan en
-  `ecotv.netlify.app` (https), porque los navegadores no dejan usar el
-  micrófono en páginas http.
-- **Desde cualquier lugar con ID y contraseña**, como RustDesk: la TV
-  muestra un ID de 9 cifras; en el celular abres la página, escribes el ID y
-  la contraseña de tu perfil, y listo. Sin registrarte en ningún servicio.
-- **Mensajes programados** (una vez o ciertos días) que salen en la TV
-  aunque el celular esté apagado, y mensajes que **piden respuesta**: en la
-  TV se contesta con el control y la respuesta llega al celular, también
-  como **notificación** (en el iPhone, con la página agregada a la pantalla
-  de inicio). La TV cifra cada aviso ella misma (Web Push), sin servidor.
-- **Varias TVs** en la misma página, como la libreta de AnyDesk: se ve cuáles
-  están encendidas y se cambia de una a otra con un toque en el nombre.
-- **Bandeja de mensajes en la TV**: todo lo que te mandaron (texto, notas de
-  voz, programados y respuestas), filtrado por equipo.
-- **Equipos quitados no vuelven solos**: si quitas un equipo de la lista,
-  aunque sepa la contraseña tiene que esperar a que lo acepten en la TV
-  (con límites contra el abuso: una solicitud a la vez, espera creciente tras
-  cada rechazo). El PIN cambia solo para que el enlace viejo no sirva.
-- **Arranca sola** al encender la TV.
-- **No estorba:** la TV solo captura la pantalla mientras alguien mira
-  desde el celular, así que el aviso de "compartiendo pantalla" desaparece
-  cuando nadie está conectado.
+## Qué hace
 
-> Probado en una Kalley 50G400M (Google TV, Android 14). Debería funcionar
-> en cualquier TV con Android TV 7 o superior.
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="marca/iconos/pantalla.svg" width="48" alt=""><br>
+<b>Pantalla en vivo, con sonido</b><br>
+Mira en el celular lo mismo que sale en la TV. Puedes acercar la imagen, ponerla en pantalla completa o dejarla en una ventana flotante.
+</td>
+<td width="50%" valign="top">
+<img src="marca/iconos/control.svg" width="48" alt=""><br>
+<b>Control completo</b><br>
+Flechas, OK, atrás, inicio, apps, volumen y reproducción. También tocas y deslizas sobre la imagen, y escribes con el teclado del celular.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="marca/iconos/mensaje.svg" width="48" alt=""><br>
+<b>Mensajes en la pantalla</b><br>
+Escribe algo y aparece en la TV; si quieres, lo lee en voz alta. Puedes pedir respuesta: se contesta con el control y te llega como notificación.
+</td>
+<td width="50%" valign="top">
+<img src="marca/iconos/programar.svg" width="48" alt=""><br>
+<b>Mensajes programados</b><br>
+Una vez o ciertos días. Salen a su hora aunque el celular esté apagado.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="marca/iconos/voz.svg" width="48" alt=""><br>
+<b>Tu voz en la TV</b><br>
+Mantén pulsado el micrófono, habla y suena en la TV.
+</td>
+<td width="50%" valign="top">
+<img src="marca/iconos/karaoke.svg" width="48" alt=""><br>
+<b>Modo karaoke</b><br>
+Tu voz en vivo por los parlantes de la TV, encima de la música de otra app.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="marca/iconos/lejos.svg" width="48" alt=""><br>
+<b>Desde cualquier lugar</b><br>
+Con el ID de la TV y tu contraseña, como RustDesk o AnyDesk. Sin registrarte en ningún servicio.
+</td>
+<td width="50%" valign="top">
+<img src="marca/iconos/varias.svg" width="48" alt=""><br>
+<b>Varias TVs</b><br>
+Todas en la misma página: ves cuáles están encendidas y cambias con un toque.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="marca/iconos/bandeja.svg" width="48" alt=""><br>
+<b>Bandeja en la TV</b><br>
+Todo lo que te mandaron (texto, notas de voz, programados y respuestas), filtrado por equipo.
+</td>
+<td width="50%" valign="top">
+<img src="marca/iconos/seguro.svg" width="48" alt=""><br>
+<b>Tú decides quién entra</b><br>
+La TV muestra quién tiene acceso. Un equipo que quitaste no vuelve hasta que lo aceptes en la TV, aunque sepa la contraseña.
+</td>
+</tr>
+</table>
+
+Además **arranca sola** al encender la TV y **no estorba**: solo captura la
+pantalla mientras alguien mira.
+
+## Así se ve
+
+<p align="center">
+  <img src="marca/pantallas.png" alt="La app en la TV, con los pasos y el código QR, y el control en el celular">
+</p>
+
+<p align="center"><sub>Ilustración con datos de ejemplo.</sub></p>
+
+## Instalar en la TV
+
+No hace falta un PC. En la TV, con la app **Downloader** (de AFTVnews, en Google
+Play):
+
+1. Permite que Downloader instale apps: *Configuración → Apps → Seguridad y
+   restricciones → Fuentes desconocidas → Downloader*.
+2. En Downloader escribe el código **`1566089`** o la dirección
+   **`ecotv.netlify.app/apk`**. Los dos bajan la
+   [última versión](../../releases/latest).
+3. Instala y abre **Eco**. Activa el control en Accesibilidad (paso 1), pulsa
+   *Iniciar* y acepta el aviso para compartir la pantalla (paso 2), y escanea el
+   código QR con el celular (paso 3).
+
+La APK **es** el instalador: un solo archivo. Al terminar puedes borrarlo
+(Downloader lo ofrece) y la app queda instalada. Para actualizar se repite lo
+mismo: se instala encima y conserva tus datos.
+
+Instalada así, Android pide aceptar el aviso de compartir pantalla al iniciar y
+tras reiniciar la TV; la captura queda activa mientras tanto. Con la
+[instalación desde un PC](#para-desarrolladores) no hace falta aceptar nada.
 
 ## Cómo se usa
 
 ### En casa
 
-1. En el celular, abre el navegador en `http://IP-DE-LA-TV:8080` (la TV la muestra
-   en pantalla, con un código QR).
-2. Escribe el PIN de 6 números que aparece en la TV.
-3. Toca el botón de persona (arriba a la derecha) y **crea tu perfil**
-   (usuario y contraseña). Con eso el celular queda recordado y ya puedes
-   entrar desde fuera.
-4. Para tenerla como una app: en iPhone, *Compartir → Agregar a inicio*; en
-   Android (Chrome), *menú ⋮ → Agregar a la pantalla principal*.
+1. Escanea con el celular el **código QR** de la TV, o abre en el navegador la
+   dirección que muestra (`http://IP-DE-LA-TV:8080`) y escribe el **PIN** de 6
+   números.
+2. Toca el botón de persona (arriba a la derecha) y **crea tu perfil** (usuario
+   y contraseña). El celular queda recordado y ya puedes entrar desde fuera.
 
 ### Desde cualquier lugar
 
-1. Abre **https://ecotv.netlify.app** (o toca, en
-   casa, el enlace "Fuera de casa" que aparece en el control).
-2. Escribe el **ID de la TV** (paso 4 de la app en la TV) y la **contraseña
-   de tu perfil**.
-3. *Agregar a pantalla de inicio*: la próxima vez entra directo.
+1. Abre **https://ecotv.netlify.app**.
+2. Escribe el **ID de la TV** (lo muestra la app en la TV) y la **contraseña de
+   tu perfil**.
+3. Agrégala a la pantalla de inicio para tenerla como una app: en iPhone,
+   *Compartir → Agregar a inicio*; en Android (Chrome), *menú ⋮ → Agregar a la
+   pantalla principal*.
 
-Hay una copia de respaldo en
-<https://jancarlogcdev.github.io/TVMirrorToIphone/>. Cada dirección recuerda sus
-propios datos: si cambias de una a otra, tienes que entrar de nuevo.
+Los mensajes de voz y el karaoke solo funcionan en `ecotv.netlify.app`, porque
+los navegadores no dejan usar el micrófono en páginas sin https. En iPhone, los
+avisos de respuesta necesitan la página agregada a la pantalla de inicio (iOS
+16.4 o superior).
 
-La calidad **Alta** (H.264) necesita un navegador actualizado (en iPhone, iOS
-16.4 o superior) y se usa automáticamente fuera de casa. En casa solo se
-permite la calidad **Ligera** (JPEG), porque la página de la TV no es HTTPS.
+La calidad **Alta** (H.264) necesita un navegador actualizado y se usa sola fuera
+de casa. En la dirección de casa solo hay calidad **Ligera** (JPEG), porque la
+página de la TV no es https.
 
-## Cómo funciona
+Hay una copia de respaldo en <https://jancarlogcdev.github.io/TVMirrorToIphone/>. Cada
+dirección recuerda sus propios datos: si cambias de una a otra, tienes que entrar
+de nuevo.
+
+## En qué televisores funciona
+
+| Equipo | ¿Funciona? |
+| --- | --- |
+| **Google TV** (teles y cajitas) | Sí. Probada en un Kalley con Android 14 |
+| **Android TV** 7.0 o superior (teles y cajitas) | Debería: usa lo mismo que Google TV, pero no se ha probado en cada marca |
+| **Fire TV** con Fire OS (basado en Android) | Quizás, sin probar. Es posible que haya que activar el control desde un PC |
+| Fire TV con Vega OS | No: no instala apps de Android |
+| Samsung (Tizen), LG (webOS), Roku, Apple TV, VIDAA | No: no usan Android |
+
+- Hace falta un procesador ARM (32 o 64 bits), que es lo que traen casi todos.
+- El **sonido de la TV en el celular** y el espejo completo necesitan
+  Android 10 o superior; en versiones anteriores solo hay imagen y control.
+- **Desde el celular** no se instala nada: vale cualquier iPhone, Android o
+  PC con un navegador actualizado.
+
+## Limitaciones
+
+- **Netflix, Disney+, Prime Video y otras apps con DRM se ven en negro.**
+  Android bloquea su captura; ninguna app puede evitarlo.
+- Algunas apps no permiten capturar su audio.
+- En el karaoke la voz llega con un pequeño retraso (unos 0,1 a 0,3 s por
+  Wi-Fi). Si el celular está muy cerca de la TV puede sonar un pitido
+  (acople): aléjate o baja el volumen.
+- En la red de casa la conexión es HTTP sin cifrar (protegida por PIN o
+  perfil). No abras el puerto 8080 en el router: para salir de casa usa el
+  ID.
+
+## Privacidad y seguridad
+
+- La imagen va **directo de la TV al celular**, cifrada, sin pasar por ningún
+  servidor cuando entras desde fuera.
+- Tu contraseña **no sale de tus equipos** al entrar con el ID.
+- Cada aviso lo cifra la propia TV (Web Push).
+- Quien intente adivinar el PIN o la contraseña queda bloqueado cada vez por más
+  tiempo, y la TV avisa en pantalla.
+
+<details>
+<summary><b>Cómo funciona por dentro</b></summary>
 
 ```
  TV (app Eco)                                              Celular (navegador)
@@ -84,7 +197,7 @@ permite la calidad **Ligera** (JPEG), porque la página de la TV no es HTTPS.
        └─ p2p: ID + contraseña ── WebRTC directo, cifrado ──►  página en Netlify
 ```
 
-### El acceso con ID (P2P)
+#### El acceso con ID
 
 Para encontrarse, la TV y el celular usan un **servidor MQTT público**
 (`broker.emqx.io`, con `broker.hivemq.com` de respaldo) solo como buzón para
@@ -109,7 +222,7 @@ Quien solo mire el buzón no puede probar contraseñas por su cuenta: le
 falta la clave privada de la TV, así que cada intento tiene que pasar por
 la TV, que los limita.
 
-### Contra quien intenta adivinar
+#### Contra quien intenta adivinar
 
 | Entrada | Límite |
 |---|---|
@@ -127,54 +240,18 @@ Más o menos 1 de cada 10 redes (algunas redes de empresa o datos móviles
 con NAT estricto) no permiten la conexión directa. En ese caso prueba
 con otra red (wifi o datos).
 
-### Tailscale
+#### Tailscale
 
 Las primeras versiones usaban Tailscale para salir de casa. Ya no hace falta
 y se quitó de la pantalla de la TV; el código sigue en `tsnet/` y
 `RemoteAccess.kt` por si alguien quiere retomarlo.
 
-## ¿En qué televisores funciona?
+</details>
 
-| Equipo | ¿Funciona? |
-| --- | --- |
-| **Google TV** (teles y cajitas) | Sí. Probada en un Kalley con Android 14 |
-| **Android TV** 7.0 o superior (teles y cajitas) | Debería: usa lo mismo que Google TV, pero no se ha probado en cada marca |
-| **Fire TV** con Fire OS (basado en Android) | Quizás, sin probar. Es posible que haya que activar el control desde un PC |
-| Fire TV con Vega OS | No: no instala apps de Android |
-| Samsung (Tizen), LG (webOS), Roku, Apple TV, VIDAA | No: no usan Android |
+## Para desarrolladores
 
-- Hace falta un procesador ARM (32 o 64 bits), que es lo que traen casi todos.
-- El **sonido de la TV en el celular** y el espejo completo necesitan
-  Android 10 o superior; en versiones anteriores solo hay imagen y control.
-- **Desde el celular** no se instala nada: vale cualquier iPhone, Android o
-  PC con un navegador actualizado.
-
-## Descargar (sin PC)
-
-La APK **es** el instalador: un solo archivo, no hay otro programa aparte. El
-código de Downloader solo es un atajo que descarga la última APK de este
-repositorio y abre la ventana de instalación de Android. Al terminar puedes
-borrar el archivo descargado (Downloader lo ofrece); la app queda instalada.
-Para actualizar se repite lo mismo: se instala encima y conserva tus datos.
-
-En la TV, con la app **Downloader** (de AFTVnews, en Google Play):
-
-1. Permite que Downloader instale apps: *Configuración → Apps → Seguridad
-   y restricciones → Fuentes desconocidas → Downloader*.
-2. En Downloader escribe el código **`1566089`** (o la dirección
-   `ecotv.netlify.app/descargar`). Los dos llevan a la
-   última versión publicada en
-   [Releases](https://github.com/JancarloGCdev/TVMirrorToIphone/releases/latest).
-3. Instala y abre **Eco**: activa el control en Accesibilidad (paso 1),
-   pulsa *Iniciar* y acepta el aviso para compartir la pantalla (paso 2), y
-   escanea el código QR con el celular (paso 3).
-
-Instalada así, Android pide aceptar el aviso de compartir pantalla al
-iniciar y tras reiniciar la TV; la captura queda activa mientras tanto. Con
-la instalación por PC (abajo) no hace falta aceptar nada y la TV solo
-captura mientras alguien mira.
-
-## Instalar desde una PC
+<details>
+<summary><b>Compilar e instalar desde un PC</b></summary>
 
 Necesitas una PC con:
 
@@ -195,19 +272,10 @@ Necesitas una PC con:
 
 Después puedes apagar la depuración: los permisos quedan guardados.
 
-## Limitaciones
+</details>
 
-- **Netflix, Disney+, Prime Video y otras apps con DRM se ven en negro.**
-  Android bloquea su captura; ninguna app puede evitarlo.
-- Algunas apps no permiten capturar su audio.
-- En el karaoke la voz llega con un pequeño retraso (unos 0,1 a 0,3 s por
-  Wi-Fi). Si el celular está muy cerca de la TV puede sonar un pitido
-  (acople): aléjate o baja el volumen.
-- En la red de casa la conexión es HTTP sin cifrar (protegida por PIN o
-  perfil). No abras el puerto 8080 en el router: para salir de casa usa el
-  ID.
-
-## Archivos
+<details>
+<summary><b>Qué hace cada archivo</b></summary>
 
 | Archivo | Qué hace |
 |---|---|
@@ -224,6 +292,10 @@ Después puedes apagar la depuración: los permisos quedan guardados.
 | `MainActivity.kt` | Pantalla de la app en la TV (pasos 1 a 4) |
 | `tsnet/` | Ayudante en Go: `p2p` (MQTT + WebRTC con Pion) y `tailscale` (tsnet) |
 | `app/src/main/assets/web/` | La página del celular (también se publica en Netlify y GitHub Pages) |
+
+</details>
+
+La marca (logo, íconos y colores) está en [`marca/`](marca/).
 
 ## Licencia
 
