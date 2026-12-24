@@ -56,7 +56,7 @@ object Messages {
      */
     fun deliver(ctx: Context, rawText: String, rawFrom: String, speak: Boolean, ask: Boolean, title: String? = null): String? {
         val app = ctx.applicationContext
-        val text = Safe.text(rawText, 300)
+        val text = Safe.text(rawText)
         val from = Safe.line(rawFrom, 40).ifEmpty { "Equipo sin nombre" }
         if (text.isEmpty()) return "Escribe un mensaje primero."
         val inboxId = Inbox.add(app, if (title != null) "sched" else "text", text, from, ask)

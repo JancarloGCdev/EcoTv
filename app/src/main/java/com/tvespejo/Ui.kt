@@ -58,6 +58,20 @@ object Ui {
         return t
     }
 
+    /**
+     * Texto que nunca se sale: achica la letra hasta que quepa en ese espacio y, si ni
+     * así cabe (muchos saltos de línea), termina en «…».
+     */
+    fun cabe(v: TextView, ancho: Int, alto: Int, tamanos: FloatArray) {
+        for (sp in tamanos) {
+            v.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
+            v.measure(android.view.View.MeasureSpec.makeMeasureSpec(ancho, android.view.View.MeasureSpec.AT_MOST), 0)
+            if (v.measuredHeight <= alto) return
+        }
+        v.maxLines = ((alto - v.paddingTop - v.paddingBottom) / v.lineHeight).coerceAtLeast(1)
+        v.ellipsize = android.text.TextUtils.TruncateAt.END
+    }
+
     fun text(ctx: Context, sizeSp: Float, color: Int = TEXT, bold: Boolean = false) = TextView(ctx).apply {
         setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
         setTextColor(color)

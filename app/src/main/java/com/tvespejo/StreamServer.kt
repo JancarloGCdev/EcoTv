@@ -14,6 +14,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 /**
  * Servidor web en la TV:
@@ -35,11 +36,24 @@ class StreamServer(
 ) : NanoWSD(port) {
 
     private val sessions = java.util.concurrent.CopyOnWriteArrayList<Client>()
+    @Volatile private var cerrado = false
+    /** Hay un campo de texto elegido en la TV: la pagina habilita «Escribir en la TV». */
+    @Volatile private var pideTexto = false
+    private fun escribeJson() = JSONObject().put("t", "escribe").put("on", pideTexto).toString()
 
     init {
         // Respuestas y cambios en los programados: a todos los celulares conectados.
         Messages.broadcast = { text -> for (c in sessions) c.sendText(text) }
         Iphone.cambio = { o -> val t = o.toString(); for (c in sessions) c.sendText(t) }
+        thread(name = "pide-texto", isDaemon = true) {
+            while (!cerrado) {
+                try {
+                    Thread.sleep(if (sessions.isEmpty()) 1500 else 600)
+                    val pide = sessions.isNotEmpty() && TvPower.on && ControlService.instance?.pideTexto() == true
+                    if (pide != pideTexto) { pideTexto = pide; for (c in sessions) c.sendText(escribeJson()) }
+                } catch (_: InterruptedException) { break } catch (_: Exception) {}
+            }
+        }
         Schedules.changed = { val t = schedJson(); for (c in sessions) c.sendText(t) }
     }
 
@@ -360,6 +374,7 @@ class StreamServer(
                 }
                 "medio" -> Emision.medio(this, m)
                 "mando" -> Emision.mando(this, m)
+                "zoom" -> Emision.zoom(this, m.optDouble("z", 1.0).toFloat())
                 "fin" -> Emision.soltar(this)
             }
         }
@@ -408,6 +423,13 @@ class StreamServer(
         private var voiceN = 0
         private val voiceParts = ArrayList<String>()
 
+        /** ¿Puede mandar otro mensaje ya? Si no, se le avisa cuanto falta. */
+        private fun turno(ms: Long): Boolean {
+            val falta = Turnos.pedir(didh.ifEmpty { devName }, ms)
+            if (falta > 0) sendText(JSONObject().put("t", "espera").put("s", falta).toString())
+            return falta == 0
+        }
+
         private fun receiveVoice(msg: JSONObject) {
             val id = msg.optString("id")
             val i = msg.optInt("i", -1)
@@ -425,6 +447,7 @@ class StreamServer(
                 sendText(reply.put("ok", false).put("msg", "El mensaje de voz no llegó completo. Inténtalo de nuevo.").toString())
                 return
             }
+            if (!turno(3_000L + msg.optInt("secs").coerceIn(0, 60) * 1_000L)) return
             VoicePlayer.play(ctx, data, msg.optString("mime"), msg.optInt("secs"), devName)
             sendText(reply.put("ok", true).toString())
         }
@@ -471,6 +494,7 @@ class StreamServer(
             if (micOnly) return
             streamer.addClient(this)
             sendAuth()
+            sendText(escribeJson())
             sendText(Updater.json(ctx))
         }
 
@@ -481,7 +505,7 @@ class StreamServer(
                 .apply { Iphone.estado()?.let { put("duplica", it) } } // un iPhone, iPad o Mac ya esta en la TV
                 .put("cerca", cerca) // en el mismo wifi, aunque la pagina sea la de internet
                 .put("sinclave", cerca && Auth.enFrente(token)) // acaba de escanear el QR
-                .put("emitir", 1) // esta TV sabe mostrar pantalla, camara, fotos y videos
+                .put("emitir", 2) // esta TV sabe mostrar pantalla, camara, fotos y videos; 2: y acercar la camara
                 .put("account", Auth.accountUser(ctx) ?: JSONObject.NULL)
                 .toString())
         }
@@ -593,7 +617,8 @@ class StreamServer(
                 "voice" -> receiveVoice(msg)
                 "duplica" -> if (msg.optString("op") == "quitar") Iphone.cortar()
                 "msg" -> {
-                    val text = msg.optString("s").trim().take(300)
+                    val text = msg.optString("s").trim().take(Safe.MENSAJE)
+                    if (text.isNotEmpty() && !turno(MessageOverlay.dura(text))) return
                     val err = if (text.isEmpty()) "Escribe un mensaje primero."
                         else Messages.deliver(ctx, text, devName, msg.optBoolean("speak"), msg.optBoolean("ask"))
                     if (err != null) sendText(JSONObject().put("t", "error").put("msg", err).toString())
@@ -715,6 +740,7 @@ class StreamServer(
         // Al detener la transmision no se cierra la sesion del celular: solo se corta,
         // y el celular vuelve a conectarse cuando la TV transmita otra vez.
         for (c in sessions) c.closeQuietly()
+        cerrado = true
         if (current === this) current = null
         clientCount = 0
         try { super.stop() } catch (e: Exception) { Log.w("TVEspejo", "stop", e) }

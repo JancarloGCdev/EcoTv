@@ -39,7 +39,9 @@ class Imagen(private val tamano: (Int, Int) -> Unit, private val aviso: (String)
         val s = superficie ?: return
         if (f.ancho > 0 && f.alto > 0) tamano(f.ancho, f.alto)
         try {
-            val m = MediaFormat.createVideoFormat("video/avc", f.ancho.coerceAtLeast(16), f.alto.coerceAtLeast(16))
+            // Con un video angosto (un celular de pie) algunas TVs lo pintan fuera de lo que se puede
+            // copiar, y en la página se vería negro. Declarando al menos 1080p no pasa.
+            val m = MediaFormat.createVideoFormat("video/avc", f.ancho.coerceAtLeast(1920), f.alto.coerceAtLeast(1080))
             m.setByteBuffer("csd-0", java.nio.ByteBuffer.wrap(f.sps))
             m.setByteBuffer("csd-1", java.nio.ByteBuffer.wrap(f.pps))
             m.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 2 * 1024 * 1024)

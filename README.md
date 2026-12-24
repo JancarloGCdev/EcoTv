@@ -30,14 +30,14 @@ Mira en el celular lo mismo que sale en la TV. Puedes acercar la imagen, ponerla
 <td width="50%" valign="top">
 <img src="marca/iconos/control.svg" width="48" alt=""><br>
 <b>Control completo</b><br>
-Flechas, OK, atrás, inicio, apps, volumen y reproducción. También tocas y deslizas sobre la imagen, y escribes con el teclado del celular.
+Flechas, OK, atrás, inicio, apps, volumen y reproducción. También tocas y deslizas sobre la imagen, y escribes con el teclado del celular o dictando.
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
 <img src="marca/iconos/fotos.svg" width="48" alt=""><br>
 <b>Fotos, videos y cámara en la TV</b><br>
-Los eliges en el celular y salen en grande. O muestra tu cámara en vivo, con tu voz si quieres. No se guarda nada en la TV.
+Los eliges en el celular y salen en grande. O muestra tu cámara en vivo, con zoom y con tu voz si quieres. No se guarda nada en la TV.
 </td>
 <td width="50%" valign="top">
 <img src="marca/iconos/compartir.svg" width="48" alt=""><br>

@@ -80,7 +80,7 @@ object Schedules {
 
     /** Devuelve null si se guardó, o el texto del error. */
     fun add(ctx: Context, m: JSONObject, from: String): String? {
-        val text = Safe.text(m.optString("text"), 300)
+        val text = Safe.text(m.optString("text"))
         if (text.isEmpty()) return "Escribe el mensaje."
         val hh = m.optInt("hh", -1); val mm = m.optInt("mm", -1)
         if (hh !in 0..23 || mm !in 0..59) return "Elige la hora."

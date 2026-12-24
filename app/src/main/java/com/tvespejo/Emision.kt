@@ -119,6 +119,8 @@ object Emision {
         if (emisor === e) main.post { ventana?.mando(o.optString("a"), o.optInt("ms")) }
     }
 
+    fun zoom(e: Emisor, z: Float) { if (emisor === e) main.post { ventana?.zoom(z) } }
+
     /** El equipo dejó de compartir o se desconectó. */
     @Synchronized fun soltar(e: Emisor) {
         if (emisor !== e) return

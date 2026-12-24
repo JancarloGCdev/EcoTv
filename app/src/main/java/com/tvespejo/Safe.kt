@@ -12,6 +12,9 @@ package com.tvespejo
  *  - textos larguísimos.
  */
 object Safe {
+    /** Lo más largo que puede ser un mensaje: como un SMS, cabe en un par de líneas. */
+    const val MENSAJE = 160
+
     private fun keep(cp: Int, newlines: Boolean): Boolean {
         if (newlines && cp == '\n'.code) return true
         return when (Character.getType(cp)) {
@@ -46,5 +49,5 @@ object Safe {
     fun line(s: String?, max: Int = 40): String = clean(s ?: "", max, newlines = false)
 
     /** Mensajes: se permiten saltos de línea (como mucho uno en blanco seguido). */
-    fun text(s: String?, max: Int = 300): String = clean(s ?: "", max, newlines = true)
+    fun text(s: String?, max: Int = MENSAJE): String = clean(s ?: "", max, newlines = true)
 }

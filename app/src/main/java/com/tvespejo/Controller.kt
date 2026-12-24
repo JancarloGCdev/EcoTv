@@ -35,7 +35,7 @@ object Controller {
                 it.setText(msg.optString("s"))
             }
             "msg" -> {
-                val text = msg.optString("s").trim().take(300)
+                val text = msg.optString("s").trim().take(Safe.MENSAJE)
                 if (text.isEmpty()) return "Escribe un mensaje primero."
                 val speak = msg.optBoolean("speak", false)
                 if (speak) Speaker.say(ctx, text)

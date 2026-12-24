@@ -4,6 +4,7 @@ import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.SurfaceTexture
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.os.Bundle
@@ -13,7 +14,9 @@ import android.util.Log
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.SurfaceHolder
+import android.view.Surface
 import android.view.SurfaceView
+import android.view.TextureView
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
@@ -43,6 +46,8 @@ class EmisionActivity : Activity(), SurfaceHolder.Callback {
 
     private var hay = false            // la superficie existe
     private var player: MediaPlayer? = null
+    private var tela: TextureView? = null // para videos angostos (ver [telaPara])
+    private var acerca = 1f            // zoom de la cámara hecho aquí, si el celular no puede
     private var listo = false          // el video se puede manejar
     private var abierto: Fuente? = null // lo que se está mostrando
     private var ancho = 0
@@ -108,7 +113,7 @@ class EmisionActivity : Activity(), SurfaceHolder.Callback {
     fun mostrar() {
         val e = Emision.emisor ?: return
         val m = Emision.modo
-        visto = false
+        visto = false; acerca = 1f
         avisoTxt.text = m.titulo + (if (Emision.posicion.isEmpty()) "" else " ${Emision.posicion}")
         avisoSub.text = "${e.quien}  ·  ATRÁS para quitar"
         aviso.animate().cancel(); aviso.alpha = 1f
@@ -182,9 +187,13 @@ class EmisionActivity : Activity(), SurfaceHolder.Callback {
         }
         try {
             p.setDataSource(f)
-            p.setSurface(pantalla.holder.surface)
             p.setOnVideoSizeChangedListener { _, w, h -> if (player === p) tamano(w, h, false) }
-            p.setOnPreparedListener { if (player === p) { listo = true; p.start(); estado() } }
+            p.setOnPreparedListener {
+                if (player !== p) return@setOnPreparedListener
+                val empieza = { listo = true; p.start(); estado() }
+                if (p.videoWidth in 1 until 1080 && p.videoWidth < p.videoHeight) telaPara(p, empieza)
+                else { p.setSurface(pantalla.holder.surface); empieza() }
+            }
             p.setOnInfoListener { _, que, _ ->
                 if (que == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START && player === p) { cargando(null); tapa.visibility = View.GONE }
                 false
@@ -195,7 +204,27 @@ class EmisionActivity : Activity(), SurfaceHolder.Callback {
         } catch (e: Exception) { fallo(e.toString()) }
     }
 
+    /**
+     * Un video angosto, de pie: algunas TVs lo pintan fuera de lo que se puede copiar y en
+     * la página se vería negro. En una TextureView lo pinta Android, y sí se copia.
+     */
+    private fun telaPara(p: MediaPlayer, empieza: () -> Unit) {
+        val t = TextureView(this)
+        t.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+            override fun onSurfaceTextureAvailable(x: SurfaceTexture, w: Int, h: Int) {
+                if (player === p) try { p.setSurface(Surface(x)); empieza() } catch (e: Exception) { Log.w("TVEspejo", "video: $e") }
+            }
+            override fun onSurfaceTextureSizeChanged(x: SurfaceTexture, w: Int, h: Int) {}
+            override fun onSurfaceTextureDestroyed(x: SurfaceTexture) = true
+            override fun onSurfaceTextureUpdated(x: SurfaceTexture) {}
+        }
+        tela = t
+        raiz.addView(t, raiz.indexOfChild(pantalla) + 1, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
+        ajustar()
+    }
+
     private fun soltarVideo() {
+        tela?.let { raiz.removeView(it) }; tela = null
         val p = player ?: return
         player = null; listo = false
         // Cerrar primero la fuente: si no, soltar el reproductor espera a un trozo que ya no viene.
@@ -246,10 +275,18 @@ class EmisionActivity : Activity(), SurfaceHolder.Callback {
     private fun ajustar() {
         val pw = raiz.width; val ph = raiz.height
         if (ancho <= 0 || pw <= 0) return
-        val e = minOf(pw.toFloat() / ancho, ph.toFloat() / alto)
+        val e = minOf(pw.toFloat() / ancho, ph.toFloat() / alto) * acerca
         val w = Math.round(ancho * e); val h = Math.round(alto * e)
-        val lp = pantalla.layoutParams as FrameLayout.LayoutParams
-        if (lp.width != w || lp.height != h) { lp.width = w; lp.height = h; pantalla.layoutParams = lp }
+        for (v in listOfNotNull(pantalla, tela)) {
+            val lp = v.layoutParams as FrameLayout.LayoutParams
+            if (lp.width != w || lp.height != h) { lp.width = w; lp.height = h; v.layoutParams = lp }
+        }
+    }
+
+    /** Acercar la cámara desde la TV, para los celulares que no dejan hacerlo en la cámara. */
+    fun zoom(z: Float) {
+        if (Emision.modo != Emision.Modo.CAMARA || z.isNaN()) return
+        acerca = z.coerceIn(1f, 4f); ajustar()
     }
 
     override fun surfaceCreated(h: SurfaceHolder) {

@@ -48,6 +48,12 @@ object MessageOverlay {
         return true
     }
 
+    /** Quita el aviso que haya, para que no tape la ventana de responder. */
+    fun quitar() { main.post { remove(animated = false) } }
+
+    /** Lo que dura un mensaje en la TV: lo que se tarda en leerlo con calma. */
+    fun dura(text: String): Long = (4_000L + text.length * 70L).coerceIn(5_000L, 25_000L)
+
     private fun display(ctx: Context, type: Int, text: String, title: String, showMs: Long?) {
         remove(animated = false)
         val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -71,15 +77,29 @@ object MessageOverlay {
         })
         val texts = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         texts.addView(Ui.text(ctx, 14f, Ui.DIM).apply { this.text = title })
+        val margin = Ui.dp(ctx, 40f)
+        val pantalla = ctx.resources.displayMetrics
+        var franja = false
         texts.addView(Ui.text(ctx, 22f, Ui.TEXT, bold = true).apply {
+            // Sin esto, cambiar el texto ya medido cierra la app.
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             this.text = text
-            maxWidth = (ctx.resources.displayMetrics.widthPixels * 0.38).toInt()
+            maxWidth = (pantalla.widthPixels * 0.38).toInt()
+            measure(View.MeasureSpec.makeMeasureSpec(maxWidth, View.MeasureSpec.AT_MOST), 0)
+            // Corto: tarjeta en la esquina. Largo: franja a todo lo ancho, de pocas líneas,
+            // para que tape lo menos posible de lo que se está viendo.
+            franja = lineCount > 3
+            if (franja) {
+                if (text.count { it == '\n' } > 2) this.text = text.replace(Regex("\\s*\n\\s*"), " · ")
+                val ancho = pantalla.widthPixels - 2 * margin - iconSize - Ui.dp(ctx, 58f)
+                maxWidth = ancho
+                Ui.cabe(this, ancho, Ui.dp(ctx, 116f), floatArrayOf(20f, 18f, 16f))
+            }
         })
         card.addView(texts)
 
-        val margin = Ui.dp(ctx, 40f)
         val lp = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            if (franja) pantalla.widthPixels - 2 * margin else WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             type,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -102,8 +122,7 @@ object MessageOverlay {
         card.translationX = Ui.dp(ctx, 60f).toFloat()
         card.animate().alpha(1f).translationX(0f).setDuration(250).start()
 
-        // Mas tiempo para mensajes largos: entre 5 y 12 segundos.
-        val ms = showMs ?: (4_000L + text.length * 80L).coerceIn(5_000L, 12_000L)
+        val ms = showMs ?: dura(text)
         main.removeCallbacks(hide)
         main.postDelayed(hide, ms)
     }

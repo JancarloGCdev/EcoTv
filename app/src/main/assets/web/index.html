@@ -347,6 +347,11 @@
   #emiLive .vivo { width:9px; height:9px; border-radius:50%; background:#ff5d5c; flex:none; animation:emivivo 1.6s ease-out infinite; }
   @keyframes emivivo { 0% { box-shadow:0 0 0 0 #ff5d5c99; } 80%,100% { box-shadow:0 0 0 9px #ff5d5c00; } }
   #emiVer { display:block; width:100%; max-height:38vh; object-fit:contain; background:#000; border-radius:16px; margin-bottom:12px; }
+  #emiCaja { position:relative; overflow:hidden; border-radius:16px; margin-bottom:12px; background:#000; touch-action:none; }
+  #emiCaja #emiVer { margin:0; border-radius:0; }
+  #emiZoom { position:absolute; left:50%; bottom:10px; transform:translateX(-50%); display:flex; gap:4px; padding:4px; border-radius:24px; background:#0009; }
+  #emiZoom button { min-width:40px; height:40px; padding:0 8px; border:0; border-radius:20px; background:none; color:#fff; font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; }
+  #emiZoom button.on { background:#fff; color:#0b1220; }
   #emiLive .fila { display:flex; gap:10px; margin-bottom:12px; }
   #emiLive .fila button { flex:1; height:50px; border:1px solid #ffffff12; border-radius:15px; background:#ffffff12; color:var(--txt); font-size:14px; font-weight:600; display:flex; align-items:center; justify-content:center; gap:8px; }
   #emiLive .fila button svg.i { width:21px; height:21px; }
@@ -387,11 +392,28 @@
   }
   @media (max-height:520px) { .guia svg.dibujo { display:none; } .guia > .panel > p { margin-bottom:12px; } #emiEq { margin-bottom:12px; } }
   .group-label { font-size:11px; letter-spacing:.08em; color:var(--dim); margin:18px 2px 0; text-transform:uppercase; }
-  .typing { display:flex; gap:10px; margin-top:8px; }
-  #txt, #msgTxt { flex:1; min-width:0; height:52px; border-radius:16px; border:1px solid var(--line); background:var(--card); color:var(--txt);
-    padding:0 14px; font-size:16px; outline:none; -webkit-user-select:text; user-select:text; }
-  #txt:focus, #msgTxt:focus { border-color:var(--acc); }
-  .typing .key { flex:none; width:52px; height:52px; }
+  /* La caja crece con lo que se escribe; los botones van debajo y nunca se montan. */
+  .typing { margin-top:8px; border-radius:18px; border:1px solid var(--line); background:var(--card); padding:4px; transition:border-color .2s, opacity .2s; }
+  .typing:focus-within { border-color:var(--acc); }
+  .typing textarea, textarea.field { display:block; width:100%; resize:none; overflow-y:hidden; font-size:16px; line-height:1.4; overflow-wrap:anywhere; -webkit-user-select:text; user-select:text; }
+  .typing textarea { min-height:46px; max-height:min(38vh, 240px); padding:12px 12px 10px; border:0; background:none; color:var(--txt); outline:none; }
+  textarea.field { height:auto; min-height:52px; max-height:30vh; padding-top:13px; padding-bottom:13px; }
+  .typing .barra { display:flex; align-items:center; gap:8px; padding:0 4px 4px; }
+  .typing .cuenta { flex:1; padding-left:8px; font-size:12px; color:var(--dim); font-variant-numeric:tabular-nums; }
+  .typing .cuenta.tope { color:#ff9a99; }
+  .typing .key { flex:none; width:46px; height:46px; border-radius:14px; }
+  .typing .key.turno, .typing .key.send.turno { opacity:1; background:#ffffff12; }
+  .typing .key.turno svg.i { display:none; }
+  .typing .key.turno::after { content:attr(data-falta); font-size:15px; font-weight:600; color:var(--dim); font-variant-numeric:tabular-nums; }
+  #dictBtn.live { background:var(--bad); border-color:transparent; }
+  #dictBtn.live svg.i { color:#fff; }
+  #escribe.no .typing { opacity:.65; }
+  #escribe.no .barra { display:none; }
+  #escribe.si .typing { border-color:var(--acc); }
+  #pideTxt { position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom) + var(--etiqueta,0px)); transform:translateX(-50%); z-index:9; display:flex; align-items:center; gap:10px; max-width:calc(100% - 28px);
+    min-height:50px; padding:0 20px 0 16px; border:0; border-radius:25px; white-space:nowrap; background:var(--acc); color:#fff; font-size:15px; font-weight:600; box-shadow:0 10px 30px #0009; }
+  #pideTxt.hidden { display:none; }
+  #pideTxt svg.i { width:22px; height:22px; color:#fff; }
   .typing .key.send { background:var(--acc); }
   .typing .key.send svg.i { color:#fff; }
 
@@ -610,7 +632,7 @@
     </div>
     <div id="emiLive" class="hidden">
       <div class="top"><span class="ic"><svg class="i"><use id="emiIc" href="#i-cast"/></svg></span><div><b><i class="vivo"></i><span id="emiTit" role="status"></span></b><p id="emiSub"></p></div><button type="button" id="emiFin2">Dejar</button><button type="button" id="emiMin" class="iconbtn" aria-expanded="true" aria-label="Mostrar u ocultar los detalles"><svg class="i flecha"><use href="#i-down"/></svg></button></div>
-      <video id="emiVer" class="hidden" muted playsinline autoplay></video>
+      <div id="emiCaja" class="hidden"><video id="emiVer" muted playsinline autoplay></video><div id="emiZoom" class="hidden" role="group" aria-label="Acercar la cámara"></div></div>
       <div class="fila" id="emiCamB">
         <button id="emiGira"><svg class="i"><use href="#i-gira"/></svg>Cambiar cámara</button>
         <button id="emiMic" aria-pressed="false"><svg class="i"><use href="#i-mic"/></svg><span>Con mi voz</span></button>
@@ -655,19 +677,28 @@
       <button class="key" data-k="volup" data-repeat aria-label="Subir volumen"><svg class="i"><use href="#i-volup"/></svg></button>
     </div>
 
-    <div class="group-label">Escribir en la TV</div>
-    <div class="typing">
-      <input id="txt" placeholder="Texto para la TV" autocomplete="off" autocorrect="off" autocapitalize="off" enterkeyhint="send">
-      <button id="sendBtn" class="key send" data-nav aria-label="Enviar texto"><svg class="i"><use href="#i-send"/></svg></button>
-      <button class="key" data-k="enter" data-nav aria-label="Aceptar en el teclado de la TV"><svg class="i"><use href="#i-enter"/></svg></button>
+    <div id="escribe">
+      <div class="group-label">Escribir en la TV</div>
+      <div class="typing">
+        <textarea id="txt" rows="1" maxlength="300" placeholder="Texto para la TV" aria-label="Texto para la TV" autocomplete="off" autocorrect="off" autocapitalize="off" enterkeyhint="send"></textarea>
+        <div class="barra">
+          <span class="cuenta"></span>
+          <button id="dictBtn" class="key" aria-pressed="false" aria-label="Dictar: lo que digas se escribe en la TV" title="Dictar"><svg class="i"><use href="#i-mic"/></svg></button>
+          <button class="key" data-k="enter" data-nav aria-label="Aceptar en el teclado de la TV"><svg class="i"><use href="#i-enter"/></svg></button>
+          <button id="sendBtn" class="key send" data-nav aria-label="Enviar texto"><svg class="i"><use href="#i-send"/></svg></button>
+        </div>
+      </div>
     </div>
 
     <div class="group-label">Mensaje a la pantalla</div>
     <div class="typing">
-      <input id="msgTxt" maxlength="300" placeholder="Aparece como aviso en la TV" autocomplete="off" enterkeyhint="send">
-      <button id="speakBtn" class="key" aria-label="Leer el mensaje en voz alta en la TV" aria-pressed="true" title="Leer en voz alta en la TV"><svg class="i"><use href="#i-sound"/></svg></button>
-      <button id="micBtn" class="key" aria-label="Mantén presionado para grabar un mensaje de voz" title="Mantén presionado para hablar"><svg class="i"><use href="#i-mic"/></svg></button>
-      <button id="msgBtn" class="key send" aria-label="Mostrar mensaje en la TV"><svg class="i"><use href="#i-message"/></svg></button>
+      <textarea id="msgTxt" rows="1" maxlength="160" placeholder="Aparece como aviso en la TV" aria-label="Mensaje para la TV" autocomplete="off" enterkeyhint="send"></textarea>
+      <div class="barra">
+        <span class="cuenta"></span>
+        <button id="speakBtn" class="key" aria-label="Leer el mensaje en voz alta en la TV" aria-pressed="true" title="Leer en voz alta en la TV"><svg class="i"><use href="#i-sound"/></svg></button>
+        <button id="micBtn" class="key" aria-label="Mantén presionado para grabar un mensaje de voz" title="Mantén presionado para hablar"><svg class="i"><use href="#i-mic"/></svg></button>
+        <button id="msgBtn" class="key send" aria-label="Mostrar mensaje en la TV"><svg class="i"><use href="#i-message"/></svg></button>
+      </div>
     </div>
     <div class="msgopts">
       <button id="askBtn" class="mchip" aria-pressed="false" title="En la TV podrán contestar con el control"><svg class="i"><use href="#i-reply"/></svg><span>Pedir respuesta</span></button>
@@ -687,6 +718,8 @@
       <span>Conexión cifrada, en casa y fuera: abre este enlace y agrégalo a tu pantalla de inicio. ID de la TV: <b id="p2pIdTxt"></b></span></a>
   </div>
 </section>
+
+<button type="button" id="pideTxt" class="hidden"><svg class="i"><use href="#i-keyboard"/></svg><span>Escribir en la TV</span></button>
 
 <div id="sheet" class="sheet hidden">
   <div class="panel">
@@ -721,7 +754,7 @@
     <h3>Mensajes programados</h3>
     <p>Salen en la TV a la hora elegida, aunque tengas el celular apagado. Se usa la hora de la TV.</p>
     <div class="form">
-      <input id="schedText" class="field" maxlength="300" placeholder="Mensaje (por ejemplo: ¡A cenar!)" autocomplete="off">
+      <textarea id="schedText" class="field" rows="1" maxlength="160" placeholder="Mensaje (por ejemplo: ¡A cenar!)" autocomplete="off"></textarea>
       <select id="schedRepeat" class="field" aria-label="Repetir">
         <option value="once">Una sola vez</option>
         <option value="daily">Todos los días</option>
@@ -858,7 +891,7 @@
   // Compartir en la TV: si la TV sabe, si hay enlace para usarlo de lejos, cámaras y lo que está en curso.
   let emiAbierta = false; try { emiAbierta = !!localStorage.getItem('emiAbierta'); } catch (_) {}
   let dup = null;
-  let emiIphone = '', emiPuede = false, emiCasa = false, emiCams = 0, emi = null;
+  let emiIphone = '', emiPuede = false, emiCasa = false, emiCams = 0, emi = null, escribe, pideOk = false, dicta = null, vozSegs = 0;
   let ws = null, decoder = null, waitingKey = true, gotFrame = false, retryTimer = null;
   let audioOn = localStorage.getItem('audio') === '1';
   let actx = null, audioRate = 24000, nextT = 0;
@@ -1687,6 +1720,7 @@
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
     const b64 = btoa(bin), PART = 12000, n = Math.ceil(b64.length / PART), id = Math.random().toString(36).slice(2, 10);
     for (let i = 0; i < n; i++) send({ t: 'voice', id, i, n, mime: blob.type, secs, d: b64.slice(i * PART, (i + 1) * PART) });
+    vozSegs = secs; ultMsg = '';
     toast('Enviando mensaje de voz…', true);
   }
   $('micBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); try { $('micBtn').setPointerCapture(e.pointerId); } catch (_) {} startVoice(); });
@@ -1710,7 +1744,7 @@
   const EMI_LLENO = 1 << 20;
 
   // Que se note que funcionó: visto bueno verde aquí, y el aviso grande en la TV.
-  let bienT = 0;
+  let bienT = 0, emiZoomTv = false;
   function emiBien(txt) {
     $('emi').classList.remove('bien'); void $('emi').offsetWidth; $('emi').classList.add('bien');
     clearTimeout(bienT); bienT = setTimeout(() => { $('emi').classList.remove('bien'); emiUi(); }, 4000);
@@ -1756,8 +1790,7 @@
       : e.modo === 'camara' ? (e.mic ? 'Te ven y te oyen en la sala.' : 'Te ven, pero no te oyen.') + (movil ? ' Al salir de Calco, la cámara se apaga.' : '')
       : video ? 'Se manda desde este equipo mientras se ve: deja Calco abierto.' : 'No se guarda en la TV.';
     $('emiIc').setAttribute('href', $('emi').classList.contains('bien') ? '#i-check' : e.modo === 'pantalla' ? '#i-cast' : e.modo === 'camara' ? '#i-cam' : '#i-foto');
-    $('emiVer').classList.toggle('hidden', e.modo !== 'camara');
-    $('emiVer').style.transform = e.modo === 'camara' && e.frente ? 'scaleX(-1)' : '';
+    $('emiCaja').classList.toggle('hidden', e.modo !== 'camara'); emiZoomUi();
     $('emiCamB').classList.toggle('hidden', e.modo !== 'camara');
     $('emiGira').classList.toggle('hidden', emiCams < 2);
     $('emiMic').classList.toggle('on', !!e.mic); $('emiMic').setAttribute('aria-pressed', String(!!e.mic));
@@ -1933,6 +1966,56 @@
     });
   }
 
+  // ----- Acercar la cámara -----
+  // Lo hace la propia cámara si puede (se ve nítido); si no, agranda la TV.
+  function emiRango(e) {
+    const v = e.stream && e.stream.getVideoTracks()[0]; let c = null;
+    try { c = v && v.getCapabilities && v.getCapabilities().zoom; } catch (_) {}
+    if (c && c.max > c.min && !e.sinLente) { const base = c.min > 1 ? c.min : 1; return { base, min: c.min / base, max: Math.min(8, c.max / base) }; }
+    return emiZoomTv ? { base: 0, min: 1, max: 4 } : null;
+  }
+  function emiZoomUi() {
+    const e = emi, caja = $('emiZoom'), g = e && e.modo === 'camara' && e.listo ? emiRango(e) : null, z = e && e.zoom || 1;
+    caja.classList.toggle('hidden', !g || g.max < 1.2);
+    $('emiVer').style.transform = ((g && !g.base && z > 1 ? `scale(${z}) ` : '') + (e && e.frente ? 'scaleX(-1)' : '')).trim();
+    if (!g) return;
+    const pasos = [...(g.min <= 0.6 ? [0.5] : []), 1, 2, 3, 5].filter((x) => x <= g.max + 0.01);
+    if (pasos.length === 1) pasos.push(Math.floor(g.max * 10) / 10);
+    const cual = pasos.reduce((a, x, i) => x <= z + 0.01 ? i : a, 0), txt = (x) => String(Math.round(x * 10) / 10).replace('.', ',') + '×';
+    if (caja.childElementCount !== pasos.length) caja.replaceChildren(...pasos.map(() => { const b = document.createElement('button'); b.type = 'button'; return b; }));
+    [...caja.children].forEach((b, i) => { b.textContent = i === cual ? txt(z) : txt(pasos[i]); b.classList.toggle('on', i === cual); b.setAttribute('aria-label', 'Acercar ' + txt(pasos[i])); b.onclick = () => emiAcerca(pasos[i]); });
+  }
+  async function emiAcerca(z) {
+    const e = emi, g = e && emiRango(e); if (!g) return;
+    e.zoom = z = Math.min(g.max, Math.max(g.min, z)); emiZoomUi();
+    if (!g.base) { emiDecir({ t: 'zoom', z }, e); return; }
+    e.zq = z; if (e.zoomEn) return; // mientras se mueven los dedos vale el último
+    e.zoomEn = true; let mal = false;
+    try {
+      while (e.zq && emi === e && !e.girando) {
+        const q = e.zq * g.base, v = e.stream.getVideoTracks()[0]; e.zq = 0;
+        const { width, height, frameRate } = emiCamPide(e.frente);
+        await v.applyConstraints({ width, height, frameRate, advanced: [{ zoom: q }] });
+        const real = v.getSettings().zoom;
+        if (real !== undefined && Math.abs(real - q) > q * 0.2) await v.applyConstraints({ width, height, frameRate, zoom: q });
+      }
+    } catch (_) { mal = true; }
+    e.zoomEn = false;
+    if (mal && emi === e && !e.girando) { e.sinLente = true; if (emiRango(e)) emiAcerca(e.zoom); else { e.zoom = 1; emiZoomUi(); } }
+  }
+  {
+    const dedos = new Map(), caja = $('emiCaja'); let d0 = 0, z0 = 1;
+    const dist = () => { const [a, b] = [...dedos.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+    caja.addEventListener('pointerdown', (x) => {
+      if (x.target.closest('button')) return;
+      dedos.set(x.pointerId, { x: x.clientX, y: x.clientY });
+      if (dedos.size === 2) { d0 = dist(); z0 = emi && emi.zoom || 1; }
+    });
+    addEventListener('pointermove', (x) => { if (!dedos.has(x.pointerId)) return; dedos.set(x.pointerId, { x: x.clientX, y: x.clientY }); if (dedos.size === 2 && d0 > 10) emiAcerca(z0 * dist() / d0); });
+    for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (x) => { if (dedos.delete(x.pointerId)) d0 = 0; });
+    caja.addEventListener('wheel', (x) => { if (!emi) return; x.preventDefault(); emiAcerca((emi.zoom || 1) * (x.deltaY < 0 ? 1.12 : 1 / 1.12)); }, { passive: false });
+  }
+
   $('emiPantalla').addEventListener('click', () => emiVivo('pantalla'));
   $('emiCamara').addEventListener('click', () => emiVivo('camara'));
   $('emiFin').addEventListener('click', () => emiParar());
@@ -1949,25 +2032,85 @@
       if (emi !== e) { v.stop(); return; }
       v.contentHint = 'motion';
       v.addEventListener('ended', () => { if (emi === e && e.stream.getVideoTracks()[0] === v) emiParar(); });
-      e.stream = s; $('emiVer').srcObject = s;
+      e.stream = s; $('emiVer').srcObject = s; e.sinLente = false; e.zoom = 1; emiDecir({ t: 'zoom', z: 1 }, e);
       await e.video.replaceTrack(v);
       emiUi();
     } catch (x) { if (emi === e) emiParar(emiError(x, 'camara')); }
     finally { e.girando = false; }
   });
+  // Tu voz sale por la TV y vuelve a entrar por el micrófono: eso sonaba «como en un baño».
+  // Este filtro mide cuánto vuelve y con qué retraso, y lo calla sin tapar tu voz.
+  const VOZ_WORKLET = `class V extends AudioWorkletProcessor {
+    constructor() {
+      super();
+      this.fr = Math.round(sampleRate / 100); this.c = 0; this.si = this.so = 0; this.h = new Float32Array(64); this.n = 0; this.m = new Float32Array(50);
+      this.om = 0; this.e = 0; this.g = this.gq = this.k = 1; this.x1 = this.y1 = this.x2 = this.y2 = 0; this.p = Math.exp(-2 * Math.PI * 110 / sampleRate);
+      this.port.onmessage = () => { this.fin = true; };
+    }
+    // Cada 10 ms: ¿lo que entra es la propia voz devuelta por los parlantes de la TV?
+    mira(I, O) {
+      const h = this.h, m = this.m; h[this.n++ & 63] = O; const o = (l) => h[(this.n - 1 - l) & 63];
+      this.om = Math.max(O, this.om * 0.99);
+      // Si hay eco, lo que entra nunca baja de «lo que salió hace un rato × cuánto vuelve».
+      let b = 0, G = 0;
+      for (let l = 4; l < 48; l++) {
+        const v = o(l);
+        if (v > 0.008 && v > this.om * 0.2) { const r = I / v; m[l] = r < m[l] ? m[l] + (r - m[l]) * 0.35 : Math.min(2, m[l] * 1.012 + 0.0002, r); }
+        if (m[l] > G) { G = m[l]; b = l; }
+      }
+      let E = this.e * 0.88;
+      if (G > 0.04) for (let l = Math.max(2, b - 3); l <= b + 3; l++) E = Math.max(E, o(l) * G * 3.2);
+      this.e = E;
+      const q = I > 1e-6 ? 1 - E / I : 0;
+      // Si lo que vuelve es tan fuerte que daría un pitido, además se baja todo un poco.
+      this.k += (Math.min(1, 0.45 / Math.max(G, 0.01)) - this.k) * 0.03;
+      this.gq = this.k * (E < 0.0008 ? 1 : Math.max(0.06, Math.min(1, q * 1.6)));
+    }
+    process(en, sa) {
+      const x = en[0] && en[0][0], y = sa[0] && sa[0][0];
+      if (x && y) {
+        const p = this.p, k = (1 + p) / 2, su = 1 / (sampleRate * 0.004), ba = 1 / (sampleRate * 0.02);
+        for (let i = 0; i < x.length; i++) {
+          // Fuera los graves que retumban, y luego la ganancia que calla el eco.
+          const v = x[i], a = k * (v - this.x1) + p * this.y1; this.x1 = v; this.y1 = a;
+          const w = k * (a - this.x2) + p * this.y2; this.x2 = a; this.y2 = w;
+          this.g += (this.gq - this.g) * (this.gq > this.g ? su : ba);
+          const z = w * this.g; y[i] = z; this.si += w * w; this.so += z * z;
+          if (++this.c >= this.fr) { this.mira(Math.sqrt(this.si / this.c), Math.sqrt(this.so / this.c)); this.c = 0; this.si = this.so = 0; }
+        }
+      }
+      return !this.fin;
+    }
+  }
+  registerProcessor('voz', V);`;
+  async function emiVoz(s) {
+    const t = s.getAudioTracks()[0], AC = window.AudioContext || window.webkitAudioContext, cruda = { pista: t, stop: () => t.stop() };
+    if (!AC || !window.AudioWorkletNode) return cruda;
+    let ctx;
+    try {
+      ctx = new AC({ latencyHint: 'interactive' });
+      const url = URL.createObjectURL(new Blob([VOZ_WORKLET], { type: 'application/javascript' }));
+      await ctx.audioWorklet.addModule(url); URL.revokeObjectURL(url);
+      const n = new AudioWorkletNode(ctx, 'voz', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] }), d = ctx.createMediaStreamDestination(), src = ctx.createMediaStreamSource(s);
+      src.connect(n); n.connect(d);
+      if (ctx.state !== 'running') await Promise.race([ctx.resume(), new Promise((_, mal) => setTimeout(mal, 1500))]);
+      return { pista: d.stream.getAudioTracks()[0], src, stop: () => { t.stop(); n.port.postMessage(0); ctx.close().catch(() => {}); } };
+    } catch (_) { if (ctx) ctx.close().catch(() => {}); return cruda; }
+  }
   $('emiMic').addEventListener('click', async () => {
     const e = emi; if (!e || !e.audio || e.abriendo) return;
     if (e.mic) { e.mic.stop(); e.mic = null; e.audio.replaceTrack(null).catch(() => {}); audioSessionFor(false); emiUi(); return; }
     e.abriendo = true;
     try {
       audioSessionFor(true);
-      const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-      const t = s.getAudioTracks()[0];
+      // Sin ganancia automática: en los silencios sube el volumen y agranda el eco de la sala.
+      const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false } });
+      const t = await emiVoz(s);
       if (emi !== e) { t.stop(); audioSessionFor(false); return; }
       emiSinEco(e);
-      await e.audio.replaceTrack(t);
+      await e.audio.replaceTrack(t.pista);
       e.mic = t; emiUi();
-      toast('Tu voz sale por la TV. Si estás en la misma sala puede oírse un pitido.', true);
+      toast('Tu voz sale por la TV. Si estás en la misma sala, baja un poco el volumen de la TV.', true);
     } catch (x) { audioSessionFor(false); toast(micError(x)); }
     finally { e.abriendo = false; }
   });
@@ -2834,6 +2977,8 @@
     if (m.t === 'tv' || m.t === 'pong') {
       if (m.t === 'pong') sawPong = true;
       if (m.on === false) tvGone('off');
+    } else if (m.t === 'escribe') {
+      onEscribe(!!m.on);
     } else if (m.t === 'hello') {
       connected = true;
       enterOk();
@@ -2864,7 +3009,7 @@
     } else if (m.t === 'auth') {
       authKind = m.auth; accountUser = m.account; sinClave = !!m.sinclave;
       if (P2P && 'cerca' in m) remoteKind = m.cerca ? 'red de casa' : 'internet (directo)';
-      emiPuede = !!m.emitir; emiIphone = String(m.iphone || ''); emiUi();
+      emiPuede = !!m.emitir; emiZoomTv = m.emitir >= 2; emiIphone = String(m.iphone || ''); emiUi();
       if (m.duplica) onDup({ ...m.duplica, ya: true }); else if (dup) { dup = null; $('dup').classList.add('hidden'); emiUi(); }
       updateStatus();
       maybeWelcome();
@@ -2881,7 +3026,7 @@
     } else if (m.t === 'schedok') {
       $('schedSave').disabled = false;
       if (!m.ok) { $('schedErr').textContent = m.msg || 'No se pudo programar.'; return; }
-      $('schedText').value = ''; $('schedErr').textContent = '';
+      poner($('schedText'), ''); $('schedErr').textContent = '';
       toast('Mensaje programado en la TV.', true);
     } else if (m.t === 'duplica') {
       onDup(m);
@@ -2893,7 +3038,12 @@
       // la TV abrió la ventana para responder
     } else if (m.t === 'push') {
       onPush(m);
+    } else if (m.t === 'espera') {
+      // La TV no lo aceptó todavía: el texto vuelve a la caja.
+      if (ultMsg && !$('msgTxt').value) poner($('msgTxt'), ultMsg);
+      ultMsg = ''; turno = 0; esperar(m.s); faltaTurno();
     } else if (m.t === 'voice') {
+      if (m.ok) esperar(Math.min(63, 3 + vozSegs));
       toast(m.ok ? 'Mensaje de voz enviado: ya suena en la TV.' : m.msg, !!m.ok);
     } else if (m.t === 'devices') {
       renderDevices(m);
@@ -3122,19 +3272,96 @@
   });
 
   // ---------- Texto ----------
+  // Las cajas crecen con lo que se escribe, hasta un tope; después se desplazan por dentro.
+  const crece = (el) => {
+    el.style.height = 'auto';
+    if (!el.scrollHeight) { el.style.height = ''; return; } // oculta: se mide al mostrarla
+    const borde = el.offsetHeight - el.clientHeight, tope = parseFloat(getComputedStyle(el).maxHeight) || 240, h = el.scrollHeight + borde;
+    el.style.height = Math.min(h, tope) + 'px'; el.style.overflowY = h > tope ? 'auto' : 'hidden';
+    const c = el.parentNode.querySelector('.cuenta'), n = el.value.length;
+    if (c) { c.textContent = n >= el.maxLength * 0.6 ? `${n} de ${el.maxLength}` : ''; c.classList.toggle('tope', n >= el.maxLength); }
+  };
+  const poner = (el, v) => { el.value = v; crece(el); };
+  const CAJAS = ['txt', 'msgTxt', 'schedText'].map($);
+  CAJAS.forEach((el) => el.addEventListener('input', () => crece(el)));
+  addEventListener('resize', () => CAJAS.forEach(crece));
+
   const sendText = () => {
+    if (escribe === false) { toast('En la TV no hay dónde escribir. Elige primero un campo de texto, por ejemplo el de buscar.'); return; }
     if (!$('txt').value) { toast('Escribe algo primero.'); return; }
-    send({ t: 'text', s: $('txt').value });
+    send({ t: 'text', s: $('txt').value.replace(/\s*\n\s*/g, ' ') });
   };
   $('sendBtn').addEventListener('click', sendText);
-  $('txt').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendText(); $('txt').blur(); } });
+  $('txt').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); sendText(); $('txt').blur(); } });
+
+  // Solo se habilita cuando la TV tiene elegido un campo de texto. Una TV con una
+  // versión anterior no lo cuenta: ahí queda siempre habilitado.
+  function onEscribe(on) {
+    const antes = escribe; escribe = on;
+    $('escribe').className = on === false ? 'no' : on ? 'si' : '';
+    $('txt').disabled = on === false;
+    $('txt').placeholder = on === false ? 'Se activa cuando la TV pida texto' : on ? 'Escribe aquí: sale en la TV' : 'Texto para la TV';
+    if (on === false) { dictaFin(); poner($('txt'), ''); }
+    verPide(on === true && !antes);
+  }
+  // Aviso flotante: lleva a la caja sin mover nada de lugar mientras usas el control.
+  function verPide(nuevo) {
+    const q = $('escribe').getBoundingClientRect(), alaVista = q.top > 0 && q.bottom < innerHeight;
+    if (nuevo) pideOk = true;
+    if (escribe !== true) pideOk = false;
+    $('pideTxt').classList.toggle('hidden', !pideOk || alaVista || !connected || document.activeElement === $('txt') || document.body.classList.contains('full'));
+  }
+  addEventListener('scroll', () => { if (escribe === true) verPide(); }, { passive: true, capture: true });
+  $('pideTxt').addEventListener('click', () => { pideOk = false; $('txt').focus({ preventScroll: true }); $('escribe').scrollIntoView({ block: 'center', behavior: 'smooth' }); verPide(); });
+
+  // Dictar: el navegador pasa la voz a texto, y el texto se escribe en la TV.
+  const Dicta = window.SpeechRecognition || window.webkitSpeechRecognition;
+  function dictaFin() { const d = dicta; dicta = null; if (d) { try { d.stop(); } catch (_) {} } $('dictBtn').classList.remove('live'); $('dictBtn').setAttribute('aria-pressed', 'false'); }
+  const dictaNo = () => { toast(movil ? 'Este navegador no deja dictar aquí. Toca la caja y usa el micrófono del teclado.' : 'Este navegador no permite dictar.'); $('txt').focus(); };
+  $('dictBtn').addEventListener('click', () => {
+    if (dicta) { dictaFin(); return; }
+    if (kara || recBusy || (emi && emi.mic)) { toast('El micrófono ya se está usando. Detenlo antes de dictar.'); return; }
+    if (!Dicta || !isSecureContext) { dictaNo(); return; }
+    const d = dicta = new Dicta(), oia = audioOn; let dicho = '', mal = '';
+    d.lang = /^es/i.test(navigator.language) ? navigator.language : 'es-CO'; d.interimResults = true; d.continuous = false; d.maxAlternatives = 1;
+    // El sonido de la TV en este equipo se metería en lo dictado.
+    if (oia) { setAudio(false); send({ t: 'audio', on: false }); }
+    d.onresult = (e) => { if (escribe === false) return; dicho = [...e.results].map((x) => x[0].transcript).join('').trim().slice(0, 300); poner($('txt'), dicho); };
+    d.onerror = (e) => { mal = e.error; };
+    d.onend = () => {
+      const era = dicta === d; if (era) dictaFin();
+      if (oia && ws && ensureAudioCtx()) { setAudio(true); send({ t: 'audio', on: true }); }
+      if (dicho) { if (escribe !== false) { sendText(); toast('Escrito en la TV.', true); } }
+      else if (mal === 'not-allowed') toast(micError({ name: 'NotAllowedError' }));
+      else if (mal === 'service-not-allowed' || mal === 'language-not-supported') dictaNo();
+      else if (mal === 'network') toast('Para dictar hace falta internet.');
+      else if (era && mal !== 'aborted') toast('No se oyó nada. Toca el micrófono y habla cerca del equipo.');
+    };
+    try { d.start(); } catch (_) { dictaFin(); dictaNo(); return; }
+    $('dictBtn').classList.add('live'); $('dictBtn').setAttribute('aria-pressed', 'true');
+    toast('Habla: se escribe en la TV al terminar.', true);
+  });
 
   // ---------- Mensaje a la pantalla ----------
+  // Entre un mensaje y otro se espera lo que se tarda en leerlo en la TV. La TV
+  // también lo exige; aquí se ve cuánto falta, y se puede ir escribiendo el siguiente.
+  let turno = 0, turnoT = null, ultMsg = '';
+  const segTurno = () => Math.max(0, Math.ceil((turno - performance.now()) / 1000));
+  function pintaTurno() {
+    const n = segTurno();
+    for (const id of ['msgBtn', 'micBtn']) { if (id === 'micBtn' && rec) continue; $(id).disabled = n > 0; $(id).classList.toggle('turno', n > 0); $(id).dataset.falta = n || ''; }
+    $('msgBtn').setAttribute('aria-label', n ? `Espera ${n} segundos para mandar otro mensaje` : 'Mostrar mensaje en la TV');
+    if (!n) { clearInterval(turnoT); turnoT = null; }
+  }
+  function esperar(s) { turno = Math.max(turno, performance.now() + s * 1000); pintaTurno(); if (!turnoT) turnoT = setInterval(pintaTurno, 250); }
+  function faltaTurno() { const n = segTurno(); if (n) toast(`Espera ${n} s para mandar otro: el anterior todavía se está viendo en la TV.`); return n > 0; }
   const sendMsg = () => {
     const v = $('msgTxt').value.trim();
     if (!v) { toast('Escribe un mensaje primero.'); return; }
+    if (faltaTurno()) return;
     send({ t: 'msg', s: v, speak, ask });
-    $('msgTxt').value = '';
+    ultMsg = v; esperar(Math.min(25, Math.max(5, 4 + v.length * 0.07)));
+    poner($('msgTxt'), '');
     toast(ask ? 'Mensaje enviado. En la TV pueden contestarlo con el control.'
       : speak ? 'Mensaje enviado: la TV lo mostrará y lo dirá en voz alta.' : 'Mensaje enviado a la TV.', true);
   };
@@ -3158,7 +3385,7 @@
     toast(speak ? 'La TV dirá los mensajes en voz alta.' : 'La TV solo mostrará los mensajes, sin voz.');
   });
   $('msgBtn').addEventListener('click', sendMsg);
-  $('msgTxt').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendMsg(); } });
+  $('msgTxt').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendMsg(); } });
 
   // ---------- Mis TVs (varias TVs desde la misma página) ----------
   // En línea = la TV contesta ahora mismo en el servidor de encuentro (no basta
@@ -3303,7 +3530,7 @@
     $('schedSpeak').checked = speak; $('schedAsk').checked = ask;
     $('schedErr').textContent = '';
     updateRepeat();
-    $('schedSheet').classList.remove('hidden');
+    $('schedSheet').classList.remove('hidden'); crece($('schedText'));
     send({ t: 'sched' });
   }
   function schedDesc(o) {

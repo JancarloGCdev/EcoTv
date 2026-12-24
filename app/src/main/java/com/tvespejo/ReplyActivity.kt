@@ -42,11 +42,13 @@ class ReplyActivity : Activity() {
     }
 
     private fun build(i: Intent) {
+        MessageOverlay.quitar()
         msgText = i.getStringExtra("text").orEmpty()
         from = i.getStringExtra("from").orEmpty()
         inboxId = i.getStringExtra("id").orEmpty()
         val title = i.getStringExtra("title") ?: "Mensaje"
         val ctx = this
+        val ancho = (resources.displayMetrics.widthPixels * if (msgText.length > 120) 0.84 else 0.62).toInt()
 
         val card = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
@@ -58,6 +60,9 @@ class ReplyActivity : Activity() {
         card.addView(Ui.text(ctx, 34f, Ui.TEXT, bold = true).apply {
             text = msgText
             setPadding(0, Ui.dp(ctx, 8f), 0, Ui.dp(ctx, 24f))
+            // Los botones de abajo siempre quedan a la vista.
+            Ui.cabe(this, ancho - 2 * Ui.dp(ctx, 36f),
+                resources.displayMetrics.heightPixels - Ui.dp(ctx, 350f), floatArrayOf(34f, 28f, 23f, 19f, 16f))
         })
         card.addView(Ui.text(ctx, 16f, Ui.DIM).apply { text = "Responde con el control:" })
 
@@ -120,7 +125,7 @@ class ReplyActivity : Activity() {
 
         val root = FrameLayout(ctx)
         root.addView(card, FrameLayout.LayoutParams(
-            (resources.displayMetrics.widthPixels * 0.62).toInt(), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+            ancho, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         setContentView(root)
         first?.requestFocus()
         main.removeCallbacks(autoClose)

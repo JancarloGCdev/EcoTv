@@ -116,9 +116,19 @@ class ControlService : AccessibilityService() {
         return false
     }
 
+    /** El campo de texto elegido en la TV, o null. Con el teclado abierto puede no ser la ventana activa. */
+    private fun campo(): AccessibilityNodeInfo? = try {
+        fun de(r: AccessibilityNodeInfo?) = r?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable && it.isEnabled }
+        de(rootInActiveWindow) ?: windows.asSequence()
+            .filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }
+            .firstNotNullOfOrNull { de(it.root) }
+    } catch (_: Exception) { null }
+
+    /** ¿La TV está pidiendo texto? Solo se mira si hay un campo elegido, nunca lo que dice. */
+    fun pideTexto(): Boolean = campo() != null
+
     fun setText(s: String): Boolean {
-        val node = rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return false
-        if (!node.isEditable) return false
+        val node = campo() ?: return false
         val args = Bundle().apply {
             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, s)
         }

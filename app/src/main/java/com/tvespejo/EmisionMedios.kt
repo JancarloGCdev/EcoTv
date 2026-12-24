@@ -243,8 +243,9 @@ class EmisionVideo(private val tamano: (Int, Int) -> Unit, private val pedirClav
             f?.let { m.setByteBuffer("csd-0", ByteBuffer.wrap(it)) }
             nal(q.d, CABEZA, 8)?.let { m.setByteBuffer("csd-1", ByteBuffer.wrap(it)) }
         } else f?.let {
-            m.setInteger(MediaFormat.KEY_WIDTH, (it[0].toInt() and 255) or ((it[1].toInt() and 63) shl 8))
-            m.setInteger(MediaFormat.KEY_HEIGHT, (it[2].toInt() and 255) or ((it[3].toInt() and 63) shl 8))
+            // Nunca menos de 1080p: si no, algunas TVs no dejan copiar un video angosto y en la página se ve negro.
+            m.setInteger(MediaFormat.KEY_WIDTH, maxOf(1920, (it[0].toInt() and 255) or ((it[1].toInt() and 63) shl 8)))
+            m.setInteger(MediaFormat.KEY_HEIGHT, maxOf(1080, (it[2].toInt() and 255) or ((it[3].toInt() and 63) shl 8)))
         }
         m.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 2 * 1024 * 1024)
         m.setInteger(MediaFormat.KEY_PRIORITY, 0)
