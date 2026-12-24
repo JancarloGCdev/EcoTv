@@ -10,7 +10,7 @@
    - **Paso 1:** *Abrir Accesibilidad* y activa «Eco (control remoto)».
    - **Paso 2:** *Iniciar* y acepta el aviso para compartir la pantalla
      (y el permiso de audio, si lo pide, para oír la TV en el celular).
-   - **Paso 3:** escanea el código QR con el iPhone y crea tu perfil.
+   - **Paso 3:** escanea el código QR con el celular y crea tu perfil.
    - **Fuera de casa:** abre `ecotv.netlify.app`,
      escribe el ID de tu TV y la contraseña de tu perfil.
 
