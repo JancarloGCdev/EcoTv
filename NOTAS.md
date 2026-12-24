@@ -1,3 +1,14 @@
+## Novedades
+
+- **Botón «Actualizar»**: desde esta versión, Eco avisa en la TV y en el celular
+  cuando hay una versión nueva y se actualiza sin Downloader. Android siempre
+  pide confirmar.
+- Al apagar la TV, el celular lo muestra y sale del control. Cuando la TV
+  vuelve, se conecta sola.
+
+Si ya tienes Eco, instala esta versión con Downloader una última vez: se pone
+encima y conservas tu perfil y tus datos.
+
 ## Instalar en una Google TV / Android TV con Downloader
 
 1. En la TV instala **Downloader** (de AFTVnews) desde Google Play.
