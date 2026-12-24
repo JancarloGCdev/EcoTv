@@ -1,10 +1,15 @@
-# Marca de Eco
+# Marca de Calco
 
-- **Símbolo:** las letras e, c y o, una dentro de otra, como un eco que sale de un punto.
-- **Palabra:** de la o sale una onda que llega a una TV.
-- **Azul de la marca:** `#3D8BFD` (el mismo de los botones de la app).
-- **Fondo de la app:** `#0B1220`.
-- Sin degradados, brillos ni sombras. Sobre azul, el símbolo va en blanco.
+- **Ícono:** una «c» que también es una TV, con su base. La pieza que sale es la
+  copia: lo que pasa en la TV, calcado en el celular.
+- **Palabra:** la «o» final es una TV encendida, y toda la palabra se refleja
+  debajo, como un calco.
+- **Azul del ícono:** `#1F63FF`, con la pieza en `#A9D2FF`.
+- **Azul de los botones de la app:** `#3D8BFD`.
+- **Fondo de la app:** `#0B1220`. Sobre fondo claro se usa la palabra oscura, sin
+  reflejo.
 
+- `calco-icono.svg`, `calco-simbolo.svg` (un solo color), `calco-palabra-blanca.svg`
+  y `calco-palabra.svg` (para fondo claro).
 - `iconos/`: íconos de las funciones que se usan en el README.
 - `portada.png` y `pantallas.png`: ilustraciones del README, con datos de ejemplo.
