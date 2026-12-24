@@ -33,6 +33,8 @@ object Karaoke {
     private const val RATE_OUT = 48_000
     private const val START_MS = 20
     private const val MAX_QUEUED_MS = 60
+    private const val CAP_START = 1920 // 40 ms a 48 kHz
+    private const val CAP_STEP = 480   // +10 ms si hay cortes
     private const val CHUNK_BYTES_MAX = 4_800 // 100 ms
 
     private val lock = Any()
@@ -128,7 +130,10 @@ object Karaoke {
             return false
         }
         val fast = Build.VERSION.SDK_INT >= 26 && t.performanceMode == AudioTrack.PERFORMANCE_MODE_LOW_LATENCY
-        Log.i(TAG, "Karaoke: búfer ${t.bufferSizeInFrames} cuadros a $RATE_OUT Hz, camino rápido: $fast")
+        // La TV reserva más búfer del pedido (~110 ms). Se limita lo que puede
+        // llenarse a ~40 ms para que el retraso no crezca; si hay cortes, sube solo.
+        if (Build.VERSION.SDK_INT >= 24) t.setBufferSizeInFrames(minOf(CAP_START, t.bufferCapacityInFrames))
+        Log.i(TAG, "Karaoke: búfer ${t.bufferSizeInFrames} de ${if (Build.VERSION.SDK_INT >= 24) t.bufferCapacityInFrames else -1} cuadros a $RATE_OUT Hz, camino rápido: $fast")
         queue.clear()
         queuedSamples = 0
         thread = Thread({ loop(t) }, "karaoke").also { it.start() }
@@ -142,7 +147,18 @@ object Karaoke {
         try {
             while (!Thread.currentThread().isInterrupted && queuedSamples < RATE_IN * START_MS / 1000) Thread.sleep(2)
             t.play()
+            var underruns = if (Build.VERSION.SDK_INT >= 24) t.underrunCount else 0
+            var checkAt = System.nanoTime()
             while (!Thread.currentThread().isInterrupted) {
+                if (Build.VERSION.SDK_INT >= 24 && System.nanoTime() - checkAt > 1_000_000_000L) {
+                    checkAt = System.nanoTime()
+                    val u = t.underrunCount
+                    if (u > underruns && t.bufferSizeInFrames < t.bufferCapacityInFrames) {
+                        t.setBufferSizeInFrames(minOf(t.bufferSizeInFrames + CAP_STEP, t.bufferCapacityInFrames))
+                        Log.i(TAG, "Karaoke: cortes ($u), búfer sube a ${t.bufferSizeInFrames}")
+                    }
+                    underruns = u
+                }
                 val s = queue.poll(500, TimeUnit.MILLISECONDS) ?: continue
                 queuedSamples -= s.size
                 // 24 kHz mono -> 48 kHz estéreo: un punto intermedio entre cada muestra.
