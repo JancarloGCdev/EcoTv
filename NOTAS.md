@@ -1,10 +1,17 @@
-## Eco ahora se llama Calco
+## Ahora puedes compartir tu pantalla en la TV
 
-- **Nombre, logo e ícono nuevos.** Es la misma app: al actualizar conservas tu
-  perfil, tus celulares y tus mensajes.
-- **Dirección nueva:** `calcotv.netlify.app`. La anterior sigue funcionando.
-- Si guardaste la página en la pantalla de inicio del celular, agrégala otra vez
-  para ver el ícono nuevo.
+- **iPhone, iPad y Mac:** abre «Duplicar pantalla» y elige tu TV, sin instalar
+  nada en el celular.
+- **Windows, Android y los demás:** desde `calcotv.netlify.app` puedes mostrar la
+  pantalla del computador, la cámara en vivo, fotos y videos.
+- **Entrada más segura:** el código QR abre la página cifrada y entras sin
+  escribir nada. Cada código sirve una sola vez.
+- **La dirección de casa** (`http://…:8080`) queda para cuando no hay internet y
+  solo acepta el PIN. Si la tenías guardada en el celular, usa mejor
+  `calcotv.netlify.app/entrar`.
+- **Pantalla completa** con un control pequeño que aparece y desaparece.
+- **Karaoke** con menos ruido de aire.
+- Calco pasa a la licencia libre **GPL-3.0**.
 
 **¿Ya la tienes?** Pulsa **Actualizar** en la TV o en el celular. Android siempre
 pide confirmar.
@@ -21,8 +28,8 @@ pide confirmar.
      «Calco (control remoto)». Calco vuelve automáticamente.
    - **Paso 2:** acepta el aviso para compartir la pantalla (y el permiso de
      audio, si lo pide, para oír la TV en el celular).
-   - **Conectar:** escanea el código QR con el celular y crea tu perfil.
-   - **Fuera de casa:** abre `calcotv.netlify.app/entrar`,
+   - **Conectar:** escanea el código QR con el celular, en el mismo wifi, y crea tu perfil.
+   - **Desde otro equipo:** abre `calcotv.netlify.app/entrar`,
      escribe el ID de tu TV y la contraseña de tu perfil.
 5. **Para que no vuelva a preguntar al encender la TV**, pulsa
    *No preguntar más* (una sola vez). Si la TV no tiene la depuración activa:
