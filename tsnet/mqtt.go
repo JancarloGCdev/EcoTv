@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/coder/websocket"
@@ -29,6 +30,7 @@ type mqttClient struct {
 	wmu    sync.Mutex
 	msgs   chan mqttMsg
 	pid    uint16
+	rx     atomic.Int64 // última vez que el servidor dijo algo (Unix ms)
 	buf    []byte
 }
 
@@ -66,6 +68,7 @@ func mqttDial(ctx context.Context, url string) (*mqttClient, error) {
 		c.Close()
 		return nil, fmt.Errorf("el servidor rechazó la conexión MQTT")
 	}
+	c.rx.Store(time.Now().UnixMilli())
 	go c.readLoop()
 	go c.pingLoop()
 	return c, nil
@@ -142,6 +145,7 @@ func (c *mqttClient) readLoop() {
 		if err != nil {
 			return
 		}
+		c.rx.Store(time.Now().UnixMilli())
 		if typ&0xf0 != 0x30 || len(body) < 2 { // solo interesa PUBLISH
 			continue
 		}
@@ -172,6 +176,11 @@ func (c *mqttClient) pingLoop() {
 		case <-c.ctx.Done():
 			return
 		case <-t.C:
+			// Sin respuesta a varios pings: la conexión murió sin avisar (pasa tras el reposo).
+			if time.Now().UnixMilli()-c.rx.Load() > int64(3*mqttKeepAlive/2/time.Millisecond) {
+				c.Close()
+				return
+			}
 			if err := c.write(0xc0, nil); err != nil {
 				c.Close()
 				return
@@ -205,4 +214,3 @@ func (c *mqttClient) Close() {
 	c.cancel()
 	c.ws.Close(websocket.StatusNormalClosure, "")
 }
-

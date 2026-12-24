@@ -56,6 +56,27 @@
   .outside { display:flex; align-items:center; gap:12px; margin-top:18px; padding:14px; border-radius:16px; background:var(--card); color:var(--txt); text-decoration:none; font-size:14px; line-height:1.35; }
   .outside svg.i { color:var(--acc); }
 
+  /* ---------- TV apagada o sin conexión ---------- */
+  #away { min-height:calc(100vh - 60px - var(--etiqueta,0px)); display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; gap:12px; padding:0 10px; }
+  #away .tv { width:132px; height:92px; border-radius:16px; border:4px solid var(--card2); background:#060a13; display:flex; align-items:center; justify-content:center; color:var(--bad); position:relative; margin-bottom:20px; }
+  #away .tv::after { content:''; position:absolute; bottom:-16px; width:52px; height:5px; border-radius:3px; background:var(--card2); }
+  #away .tv svg.i { width:38px; height:38px; }
+  #away.seek .tv { color:var(--warn); }
+  #away h2 { margin:0; font-size:25px; line-height:1.2; }
+  #away .name { color:var(--dim); font-weight:600; }
+  #away p { margin:0; color:var(--dim); max-width:310px; font-size:16px; line-height:1.45; }
+  .wait { display:flex; align-items:center; gap:9px; margin:10px 0 14px; padding:9px 16px; border-radius:99px; background:var(--card); font-size:14px; }
+  .wait .dot { background:var(--warn); animation:late 1.6s ease-in-out infinite; }
+  @keyframes late { 50% { opacity:.25; } }
+  @media (prefers-reduced-motion:reduce) { .wait .dot { animation:none; } }
+  #away .acts { display:flex; flex-direction:column; gap:10px; width:100%; max-width:300px; }
+  #away .acts button { height:50px; border:0; border-radius:14px; background:var(--card2); font-size:16px; font-weight:600; }
+  #away .acts button.plain { background:transparent; color:var(--dim); }
+  #loginState { display:flex; align-items:center; gap:9px; padding:9px 16px; border-radius:99px; background:var(--card); font-size:14px; }
+  .tvrow.off .info b { color:var(--dim); }
+  .tvrow .state { color:var(--txt); font-weight:600; white-space:nowrap; }
+  .tvrow .state.bad { color:var(--bad); } .tvrow .state.ok { color:var(--ok); }
+
   /* ---------- Encabezado ---------- */
   header { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
   header .title { flex:1; min-width:0; }
@@ -255,6 +276,7 @@
 <section id="login" class="hidden">
   <div class="logo"><svg viewBox="-7 -7 114 114" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="9"><path d="M54,50H87A37,37 0 1,0 78.34,73.78"/><path d="M67.80,37.07A22,22 0 1,0 67.80,62.93"/></g><path d="M41.5,50a8.5,8.5 0 1,0 17,0a8.5,8.5 0 1,0 -17,0z" fill="#fff"/></svg></div>
   <h1 aria-label="Eco"><svg viewBox="-1 -1 392 82" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="15"><path d="M8,40H72A32,32 0 1,0 63.78,61.41"/><path d="M151.78,18.59A32,32 0 1,0 151.78,61.41"/><path d="M171,40a32,32 0 1,0 64,0a32,32 0 1,0 -64,0z"/><g stroke-linecap="round" stroke-linejoin="round"><path d="M259.15,16.17A61,61 0 0,1 259.15,63.83" stroke-width="9"/><path d="M303,5.5H375a9,9 0 0,1 9,9V47.5a9,9 0 0,1 -9,9H303a9,9 0 0,1 -9,-9V14.5a9,9 0 0,1 9,-9z" stroke-width="10"/><path d="M322,75H356" stroke-width="9"/></g></g></svg></h1>
+  <div id="loginState" class="hidden" role="status"><span class="dot"></span><span class="txt"></span></div>
   <div id="loginTvs" class="hidden"><h4>Mis TVs</h4><div id="loginTvList" class="tvs"></div><h4>Agregar otra TV</h4></div>
   <div class="seg" role="tablist">
     <button id="tabPinBtn" class="on" role="tab"><svg class="i"><use href="#i-hash"/></svg>PIN</button>
@@ -278,6 +300,19 @@
   <button id="loginBtn" disabled>Conectar</button>
   <div class="help" id="loginHelp"></div>
   <a class="legal" href="legal.html">Privacidad y condiciones</a>
+</section>
+
+<!-- ================= TV apagada ================= -->
+<section id="away" class="hidden">
+  <div class="tv"><svg class="i"><use href="#i-power"/></svg></div>
+  <h2 id="awayTitle" role="status">La TV está apagada</h2>
+  <div class="name" id="awayName"></div>
+  <p id="awayText"></p>
+  <div class="wait"><span class="dot"></span><span id="awayWait">Esperando a que se encienda…</span></div>
+  <div class="acts">
+    <button id="awayTvs" type="button" class="hidden">Ver mis TVs</button>
+    <button id="awayOut" type="button" class="plain">Cerrar sesión</button>
+  </div>
 </section>
 
 <!-- ================= Control ================= -->
@@ -625,6 +660,7 @@
         subscribe(t) { ws.send(pkt(0x82, cat(new Uint8Array([pid >> 8, pid & 255]), str(t), new Uint8Array([0])))); pid++; },
         publish(t, payload) { ws.send(pkt(0x30, cat(str(t), te.encode(payload)))); },
         on(t, fn) { handlers.set(t, fn); },
+        alive: () => ws.readyState === 1,
         close() { clearInterval(ping); try { ws.close(); } catch (e) {} },
       };
       ws.onopen = () => ws.send(pkt(0x10, cat(str('MQTT'), new Uint8Array([4, 2, 0, 60]), str('tvespejo-web-' + hex(rnd(6))))));
@@ -669,10 +705,27 @@
     try { return m && JSON.parse(m).k; } catch (e) { return null; }
   }
 
+  // ¿La TV está? true = contestó y está encendida; 'off' = apagada (lo dice ella, o
+  // lo dejó anotado al apagarse); 'lost' = no contesta y no se sabe por qué.
+  function tvHere(mq, topic, ms) {
+    return new Promise((resolve) => {
+      let noted = 'lost';
+      setTimeout(() => resolve(noted), ms);
+      mq.on(topic + '/key', (m, retained) => {
+        let on; try { on = JSON.parse(m).on; } catch (e) { return; }
+        if (!retained) resolve(on === false ? 'off' : true);
+        else if (on === false) { noted = 'off'; setTimeout(() => resolve('off'), 2000); }
+      });
+      mq.subscribe(topic + '/key');
+      mq.publish(topic + '/q', '1');
+    });
+  }
+
   let p2p = null;   // { pc, api, pending, seq, sockets }
   function p2pReady() { return p2p && p2p.api.readyState === 'open' && p2p.pc.connectionState !== 'failed' && p2p.pc.connectionState !== 'closed'; }
+  let p2pTry = 0; // cambia al cortar: una llamada a medias que quedó vieja se descarta
   function p2pClose() {
-    const c = p2p; p2p = null;
+    const c = p2p; p2p = null; p2pTry++;
     if (!c) return;
     for (const w of c.sockets) w._fin();
     for (const [, f] of c.pending) f.reject(new P2PError('Se perdió la conexión con la TV.', 'net'));
@@ -707,9 +760,12 @@
       const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key,
         te.encode(JSON.stringify({ sdp: pc.localDescription.sdp, ts: Date.now(), s: sid }))));
       const reply = waitMsg(mq, topic + '/' + sid, 15000);
+      // A la vez se pregunta si está: si la TV está apagada se sabe enseguida, sin esperar 15 s.
+      const here = tvHere(mq, topic, 6000);
       mq.publish(topic + '/tv', JSON.stringify({ v: 1, s: sid, e: b64u(ephRaw), n: b64u(iv), c: b64u(ct) }));
-      const raw = await reply;
-      if (!raw) throw new P2PError('La TV no responde. Revisa que esté encendida, conectada a internet y con el paso 2 activo.', 'timeout');
+      const raw = await Promise.race([reply, here.then((st) => st === true ? reply : st)]);
+      if (raw === 'off') throw new P2PError('La TV está apagada. Enciéndela con su control.', 'off');
+      if (!raw || raw === 'lost') throw new P2PError('La TV no responde. Revisa que esté encendida, conectada a internet y con el paso 2 activo.', 'timeout');
       const env = JSON.parse(raw);
       if (env.err) { const e = P2P_ERR[env.err] || ['La TV rechazó la conexión.', 'net']; throw new P2PError(e[0], e[1]); }
       const plain = JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64u(env.n) }, key, unb64u(env.c))));
@@ -727,12 +783,15 @@
   async function p2pOpen() {
     if (p2pReady()) return;
     p2pClose();
+    const my = p2pTry;
+    const stale = () => { if (my !== p2pTry) throw new P2PError('Cancelado.', 'gone'); };
     if (!p2pId || !p2pStore.K) throw new P2PError('Escribe el ID de la TV y tu contraseña.', 'auth');
     const topic = await topicFor(p2pId);
     // Se prueba cada servidor de encuentro: si uno falla o no ve la TV, el siguiente.
     let link = null, last = null, reached = 0;
     for (const url of BROKERS) {
       let mq;
+      stale();
       try { mq = await mqttOpen(url); } catch (e) { console.warn('broker', url, e); continue; }
       reached++;
       try {
@@ -759,6 +818,7 @@
       } finally { mq.close(); }
       if (link) break;
     }
+    if (my !== p2pTry) { if (link) { try { link.pc.close(); } catch (e) {} } stale(); }
     if (!link) {
       if (!reached) throw new P2PError('No hay conexión con el servidor de encuentro. Revisa el internet del celular.', 'net');
       throw last;
@@ -773,6 +833,25 @@
       if ((st === 'failed' || st === 'closed') && p2p === c) p2pClose();
     };
     p2p = c;
+  }
+
+  // Pregunta a la vez en todos los servidores de encuentro si la TV está (ver tvHere).
+  async function tvAsk(id) {
+    const topic = await topicFor(id), mqs = [];
+    let tries = 0;
+    const st = await new Promise((resolve) => {
+      let left = BROKERS.length;
+      BROKERS.forEach(async (url) => {
+        try {
+          const mq = await mqttOpen(url); mqs.push(mq); tries++;
+          const r = await tvHere(mq, topic, 6000);
+          if (r !== 'lost') resolve(r);
+        } catch (e) {}
+        if (--left === 0) resolve(tries ? 'lost' : null); // null = sin servidores: no se sabe
+      });
+    });
+    mqs.forEach((mq) => mq.close());
+    return st;
   }
 
   // fetch() de la página: en P2P va por el canal "api".
@@ -867,6 +946,10 @@
   $('tabPinBtn').addEventListener('click', () => setTab('pin'));
   $('tabUserBtn').addEventListener('click', () => setTab('user'));
   function showLogin(msg) {
+    stopWatch(); goneAs = '';
+    $('away').classList.add('hidden');
+    $('loginState').classList.add('hidden');
+    setTimeout(startWatch, 0); // también aquí se ve si la TV está encendida
     $('app').classList.add('hidden');
     document.body.classList.remove('full');
     $('login').classList.remove('hidden');
@@ -884,7 +967,7 @@
       $('idInput').value = fmtId(p2pId);
       setTab('p2p');
       $('loginErr').textContent = msg || '';
-      setTimeout(() => { renderTvs(); checkTvs(); }, 0);
+      setTimeout(renderTvs, 0);
       return;
     }
     fetch('/info', { cache: 'no-store' }).then((r) => r.json()).then((i) => {
@@ -895,6 +978,7 @@
   }
   function showApp() {
     $('login').classList.add('hidden');
+    $('away').classList.add('hidden');
     $('loginTvs').classList.add('hidden');
     $('app').classList.remove('hidden');
     layoutScreen();
@@ -1467,17 +1551,170 @@
     if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj));
   }
 
+  // ---------- TV apagada o sin conexión ----------
+  // Sin conexión no hay nada que controlar: se sale del control a una pantalla que
+  // lo dice, y el celular espera el aviso de la TV en vez de llamarla una y otra vez.
+  //  - De lejos: queda escuchando en los servidores de encuentro (la TV avisa al
+  //    encenderse y al apagarse) y pregunta cada 25 s por si se perdió un aviso.
+  //  - En casa: una consulta mínima a la TV cada pocos segundos.
+  // Con Eco en segundo plano no se pregunta nada.
+  const GONE = {
+    off: ['La TV está apagada', 'Por eso no hay conexión. Enciéndela con su control remoto y Eco se conectará sola.', 'Esperando a que se encienda…'],
+    lost: ['No hay conexión con la TV', 'Puede estar apagada, sin internet o con Eco detenida. Eco se conectará sola cuando vuelva.', 'Buscando la TV…'],
+    nonet: ['Este equipo no tiene internet', 'Revisa el wifi o los datos. Eco se conectará sola cuando vuelva.', 'Esperando internet…'],
+  };
+  let watch = null, goneAs = '', netTries = 0;
+  const loginOpen = () => !$('login').classList.contains('hidden');
+  function setGone(kind) {
+    if (!goneAs) return;
+    if (kind === 'lost' && navigator.onLine === false) kind = 'nonet';
+    // Si ya se sabe que está apagada, que no conteste es lo normal.
+    if (kind === 'lost' && goneAs === 'off') return;
+    goneAs = kind;
+    if (kind === 'seek') { showApp(); setStatus('Buscando la TV…', 'warn'); setOverlay('Se perdió la conexión. Buscando la TV…'); return; }
+    const t = GONE[kind];
+    $('awayTitle').textContent = t[0]; $('awayText').textContent = t[1]; $('awayWait').textContent = t[2];
+    const me = P2P && tvList().find((x) => x.id === p2pId);
+    $('awayName').textContent = (me ? tvLabel(me) : localStorage.getItem('tvName')) || '';
+    $('awayTvs').classList.toggle('hidden', !P2P || tvList().length < 2);
+    $('away').classList.toggle('seek', kind !== 'off');
+    if (!$('app').classList.contains('hidden')) {
+      // Se sale del control: también de la pantalla completa, la mini ventana y los paneles.
+      if (document.body.classList.contains('full')) setFull(false);
+      try { if (inPip()) togglePip(); } catch (e) {}
+      document.querySelectorAll('.sheet').forEach((e) => { if (e.id !== 'tvSheet') e.classList.add('hidden'); });
+      $('app').classList.add('hidden');
+      scrollTo(0, 0);
+    }
+    $('login').classList.add('hidden');
+    $('toast').classList.remove('show');
+    $('away').classList.remove('hidden');
+  }
+  function tvGone(kind) {
+    clearTimeout(retryTimer);
+    const old = ws; ws = null;
+    if (kara) { karaStop(true); toast('Se cortó la conexión: el karaoke se detuvo.'); }
+    if (old) { try { old.close(); } catch (e) {} }
+    connected = false; updateRemote();
+    closeDecoder();
+    if (P2P) p2pClose();
+    if (loggedOut) return;
+    goneAs = 'seek'; setGone(kind);
+    startWatch();
+  }
+  $('awayTvs').addEventListener('click', () => openTvs());
+  $('awayOut').addEventListener('click', () => $('logoutBtn').click());
+
+  // Se vigila cuando se espera a la TV, en el acceso y en la lista «Mis TVs».
+  const watchNeeded = () => !document.hidden && (!!goneAs || loginOpen() || !$('tvSheet').classList.contains('hidden'));
+  function stopWatch() {
+    const w = watch; watch = null;
+    if (!w) return;
+    w.stop = true;
+    for (const t of w.timers) clearTimeout(t);
+    for (const mq of w.mqs) mq.close();
+  }
+  function startWatch() {
+    stopWatch();
+    if (!watchNeeded()) return; // al volver a la página se retoma
+    const w = watch = { stop: false, timers: new Set(), mqs: new Set(), ask: () => {} };
+    if (P2P) watchFar(w).catch((e) => console.warn('espera', e));
+    else watchHome(w).catch((e) => console.warn('espera', e));
+  }
+  function tvBack(w) { if (w.stop || !goneAs) return; stopWatch(); connect(); }
+  const nap = (w, ms) => new Promise((r) => { const t = setTimeout(() => { w.timers.delete(t); r(); }, ms); w.timers.add(t); });
+  async function watchFar(w) {
+    const ids = tvList().map((t) => t.id);
+    if (goneAs && p2pId && !ids.includes(p2pId)) ids.push(p2pId);
+    if (!ids.length) return;
+    const topics = new Map();
+    for (const id of ids) topics.set(id, await topicFor(id));
+    if (w.stop) return;
+    const seen = new Set();   // contestaron en esta ronda
+    const noted = new Set();  // dejaron anotado que se apagaban
+    const heard = (id, m, retained) => {
+      let on; try { on = JSON.parse(m).on; } catch (e) { return; }
+      if (w.stop) return;
+      if (on === false) noted.add(id); else if (!retained) noted.delete(id);
+      if (!retained) seen.add(id);
+      if (!retained || on === false) tvOnline.set(id, on === false ? 'off' : true);
+      renderTvs();
+      if (goneAs && id === p2pId) { if (on === false) setGone('off'); else if (!retained) tvBack(w); }
+    };
+    const link = async (url) => {
+      for (let n = 0; !w.stop; n++) {
+        let mq = null;
+        try { mq = await mqttOpen(url); } catch (e) {}
+        if (mq && !w.stop) {
+          w.mqs.add(mq); n = 0;
+          for (const [id, topic] of topics) {
+            mq.on(topic + '/key', (m, retained) => heard(id, m, retained));
+            mq.subscribe(topic + '/key');
+            mq.publish(topic + '/q', '1');
+          }
+          while (!w.stop && mq.alive()) await nap(w, 3000);
+          w.mqs.delete(mq);
+        }
+        if (mq) mq.close();
+        if (!w.stop) await nap(w, Math.min(60000, 3000 * 2 ** n));
+      }
+    };
+    BROKERS.forEach(link);
+    while (!w.stop) {
+      await nap(w, 6000);
+      if (w.stop) return;
+      for (const id of ids) if (!seen.has(id)) tvOnline.set(id, noted.has(id) ? 'off' : false);
+      renderTvs();
+      if (goneAs && !seen.has(p2pId)) setGone(noted.has(p2pId) ? 'off' : 'lost');
+      await nap(w, 19000);
+      seen.clear();
+      for (const mq of w.mqs) for (const topic of topics.values()) { try { mq.publish(topic + '/q', '1'); } catch (e) {} }
+    }
+  }
+  async function watchHome(w) {
+    for (let n = 0; !w.stop; n++) {
+      if (n || goneAs) await nap(w, n === 0 ? 1500 : n < 15 ? 4000 : 10000);
+      if (w.stop) return;
+      let on, name = '';
+      try { const i = await (await fetchIn('/info', 4000)).json(); on = i.on !== false; name = i.name || ''; } catch (e) { on = null; }
+      if (w.stop) return;
+      if (name) localStorage.setItem('tvName', name);
+      if (loginOpen()) {
+        $('loginState').classList.remove('hidden');
+        $('loginState').querySelector('.dot').className = 'dot ' + (on ? 'ok' : 'bad');
+        $('loginState').querySelector('.txt').textContent = (name || localStorage.getItem('tvName') || 'La TV') + ': ' + (on ? 'encendida' : on === false ? 'apagada' : 'sin conexión');
+      }
+      if (!goneAs) continue;
+      if (on) { tvBack(w); return; }
+      setGone(on === false ? 'off' : 'lost');
+    }
+  }
+  // fetch con límite: una TV apagada no contesta ni rechaza, y se quedaría esperando.
+  async function fetchIn(path, ms) {
+    const a = new AbortController();
+    const t = setTimeout(() => a.abort(), ms);
+    try { return await fetch(path, { cache: 'no-store', signal: a.signal }); } finally { clearTimeout(t); }
+  }
+  addEventListener('online', startWatch);
+
   // ---------- Conexión ----------
+  let lastMsg = 0, sawPong = false, connTry = 0;
   async function connect() {
     clearTimeout(retryTimer);
+    stopWatch(); goneAs = '';
     if (loggedOut) return;
     if (!pin && !token) { showLogin(); return; }
     showApp();
     connected = false; updateRemote();
     setStatus('Conectando…', 'warn');
     setOverlay('Conectando con la TV…');
+    if (P2P && !p2pReady() && p2pStore.k) {
+      // Mientras se llama, se averigua si está encendida: así se sabe en segundos.
+      const id = p2pId, my = ++connTry;
+      tvAsk(id).then((st) => { if (my === connTry && id === p2pId && !loggedOut && !goneAs && !p2pReady() && (st === 'off' || st === 'lost')) tvGone(st); }).catch(() => {});
+    }
     try {
-      const r = await apiFetch('/check?' + cred(), { cache: 'no-store' });
+      const r = P2P ? await apiFetch('/check?' + cred()) : await fetchIn('/check?' + cred(), 6000);
       if (r.status === 403) {
         logout(token ? 'Este equipo ya no está recordado en la TV. Entra con tu usuario y contraseña.'
              : viaInternet ? await r.text()
@@ -1490,19 +1727,22 @@
         retryTimer = setTimeout(connect, 15000);
         return;
       }
+      if (r.status === 502) throw new P2PError('La TV no responde.', 'net');
+      if (loggedOut) return;
+      if ((await r.text()) === 'off') { tvGone('off'); return; }
+      netTries = 0;
     } catch (e) {
+      if (loggedOut) return;
       if (e instanceof P2PError) {
+        if (e.code === 'gone' || goneAs) return;
         if (e.code === 'auth' || e.code === 'noid') { logout(e.message); return; }
+        if (e.code === 'off' || e.code === 'timeout') { tvGone(e.code === 'off' ? 'off' : 'lost'); return; }
         setStatus(e.code === 'locked' ? 'Bloqueado un momento' : 'Sin conexión', 'bad');
         setOverlay(e.message, false);
-        retryTimer = setTimeout(connect, e.code === 'locked' ? 30000 : 5000);
+        retryTimer = setTimeout(connect, e.code === 'locked' ? 30000 : Math.min(30000, 5000 * 2 ** netTries++));
         return;
       }
-      setStatus('Sin conexión', 'bad');
-      setOverlay(viaInternet
-        ? 'No se encuentra la TV. Revisa que esté encendida y compartiendo la pantalla.'
-        : 'No se encuentra la TV. Revisa que esté encendida y en la misma red.', false);
-      retryTimer = setTimeout(connect, 3000);
+      tvGone('lost');
       return;
     }
     const sock = openSocket(`${cred()}&mode=${mode}&res=${bigScreen ? 1080 : 720}&dev=${encodeURIComponent(devName)}&did=${DID}${P2P ? '&via=id' : ''}&audio=${audioOn ? 1 : 0}`);
@@ -1510,8 +1750,10 @@
     ws = sock;
     if (oldSock) { try { oldSock.close(); } catch (e) {} } // no dejar conexiones viejas abiertas en la TV
     sock.binaryType = 'arraybuffer';
+    lastMsg = Date.now(); sawPong = false;
     sock.onmessage = (e) => {
       if (ws !== sock) return; // una conexion vieja que aun no se cerro: se ignora
+      lastMsg = Date.now();
       if (typeof e.data === 'string') onText(JSON.parse(e.data));
       else onBinary(new Uint8Array(e.data));
     };
@@ -1522,6 +1764,7 @@
       connected = false; updateRemote();
       closeDecoder();
       if (loggedOut) return;
+      if (P2P && !p2pReady()) { tvGone('seek'); return; }
       setStatus('Reconectando…', 'warn');
       setOverlay('Se perdió la conexión. Reconectando…');
       retryTimer = setTimeout(connect, 1500);
@@ -1636,8 +1879,12 @@
   addEventListener('orientationchange', () => setTimeout(layoutScreen, 300));
 
   function onText(m) {
-    if (m.t === 'hello') {
+    if (m.t === 'tv' || m.t === 'pong') {
+      if (m.t === 'pong') sawPong = true;
+      if (m.on === false) tvGone('off');
+    } else if (m.t === 'hello') {
       connected = true;
+      send({ t: 'ping' }); // el latido empieza ya
       send({ t: 'replies' });
       pushAsk();
       if (P2P) apiFetch('/info').then((r) => r.json()).then((i) => { if (i.name) { rememberTv(p2pId, { name: i.name, last: Date.now() }); showTvName(); } }).catch(() => {});
@@ -1940,34 +2187,12 @@
   // ---------- Mis TVs (varias TVs desde la misma página) ----------
   // En línea = la TV contesta ahora mismo en el servidor de encuentro (no basta
   // con la clave guardada ahí: esa queda aunque la TV esté apagada).
-  const tvOnline = new Map(); // id -> true | false
-  let tvCheckAt = 0;
-  async function checkTvs() {
-    const ids = tvList().map((t) => t.id);
-    if (!P2P || !ids.length || Date.now() - tvCheckAt < 8000) return;
-    tvCheckAt = Date.now();
-    const found = new Set();
-    await Promise.allSettled(BROKERS.map(async (url) => {
-      let mq;
-      try { mq = await mqttOpen(url); } catch (e) { return; }
-      try {
-        for (const id of ids) {
-          const topic = await topicFor(id);
-          mq.on(topic + '/key', (_, retained) => { if (!retained && !found.has(id)) { found.add(id); tvOnline.set(id, true); renderTvs(); } });
-          mq.subscribe(topic + '/key');
-          mq.publish(topic + '/q', '1');
-        }
-        await new Promise((r) => setTimeout(r, 5000));
-      } finally { mq.close(); }
-    }));
-    for (const id of ids) if (!found.has(id)) tvOnline.set(id, false);
-    renderTvs();
-  }
+  const tvOnline = new Map(); // id -> true | false | 'off' (la TV dijo que se apagaba)
   function tvLabel(t) { return t.name || ('TV ' + fmtId(t.id)); }
   function tvRow(t, inSheet) {
     const row = document.createElement('div');
     const cur = P2P && t.id === p2pId && connected;
-    row.className = 'tvrow' + (cur ? ' cur' : '');
+    row.className = 'tvrow' + (cur ? ' cur' : '') + (!cur && (tvOnline.get(t.id) === false || tvOnline.get(t.id) === 'off') ? ' off' : '');
     const info = document.createElement('div'); info.className = 'info';
     const b = document.createElement('b'); b.textContent = tvLabel(t);
     const sp = document.createElement('span');
@@ -1975,9 +2200,10 @@
     const st = tvOnline.get(t.id);
     const s = tvStore(t.id);
     const can = !!(s.K || s.token);
-    dot.classList.add(cur || st === true ? 'ok' : st === false ? 'bad' : 'warn');
-    sp.append(dot, document.createTextNode((cur ? 'Conectada ahora' : st === true ? 'En línea' : st === false ? 'Apagada o sin internet' : 'Comprobando…')
-      + ' · ID ' + fmtId(t.id) + (can ? '' : ' · falta la contraseña')));
+    dot.classList.add(cur || st === true ? 'ok' : st === undefined ? 'warn' : 'bad');
+    const word = document.createElement('span'); word.className = 'state' + (cur || st === true ? ' ok' : st === undefined ? '' : ' bad');
+    word.textContent = cur ? 'Conectada ahora' : st === true ? 'Encendida' : st === 'off' ? 'Apagada' : st === false ? 'Sin conexión' : 'Comprobando…';
+    sp.append(dot, word, document.createTextNode('· ID ' + fmtId(t.id) + (can ? '' : ' · falta la contraseña')));
     info.append(b, sp);
     row.append(info);
     if (!cur) {
@@ -2018,6 +2244,8 @@
     if (P2P && id === p2pId && connected) return;
     if (kara) karaStop(true);
     clearTimeout(retryTimer);
+    stopWatch(); goneAs = '';
+    $('away').classList.add('hidden');
     const old = ws; ws = null;
     if (old) { try { old.close(); } catch (e) {} }
     closeDecoder();
@@ -2045,11 +2273,12 @@
     if (!P2P) return;
     renderTvs();
     $('tvSheet').classList.remove('hidden');
-    tvCheckAt = 0; checkTvs();
+    startWatch();
   }
   $('titleBox').addEventListener('click', openTvs);
-  $('tvClose').addEventListener('click', () => $('tvSheet').classList.add('hidden'));
-  $('tvSheet').addEventListener('click', (e) => { if (e.target.id === 'tvSheet') $('tvSheet').classList.add('hidden'); });
+  const closeTvs = () => { $('tvSheet').classList.add('hidden'); if (!watchNeeded()) stopWatch(); };
+  $('tvClose').addEventListener('click', closeTvs);
+  $('tvSheet').addEventListener('click', (e) => { if (e.target.id === 'tvSheet') closeTvs(); });
   $('tvAdd').addEventListener('click', () => {
     $('tvSheet').classList.add('hidden');
     // Se deja la conexión actual y se muestra el formulario para otra TV.
@@ -2065,7 +2294,6 @@
   if (P2P) {
     if (p2pId) rememberTv(p2pId);
     showTvName();
-    setInterval(() => { if (!document.hidden && (!$('tvSheet').classList.contains('hidden') || !$('login').classList.contains('hidden'))) checkTvs(); }, 30000);
   }
 
   // ---------- Mensajes programados ----------
@@ -2283,9 +2511,20 @@
   if (location.hash === '#replies') { history.replaceState(null, '', location.pathname + location.search); setTimeout(openReplies, 1500); }
 
   // ---------- Inicio ----------
-  setInterval(() => send({ t: 'ping' }), 5000);
+  // Latido: si la TV contestaba y deja de hacerlo 15 s, la conexión ya no sirve.
+  let lastBeat = Date.now();
+  setInterval(() => {
+    const now = Date.now();
+    if (document.hidden || now - lastBeat > 9000) lastMsg = now; // el navegador estuvo dormido
+    lastBeat = now;
+    send({ t: 'ping' });
+    if (ws && connected && sawPong && now - lastMsg > 15000) tvGone('seek');
+  }, 5000);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && !ws && !loggedOut && (pin || token)) connect();
+    if (document.hidden) { stopWatch(); return; }
+    lastMsg = Date.now();
+    startWatch();
+    if (!ws && !loggedOut && (pin || token) && !goneAs) connect();
   });
   if (pin || token) connect(); else showLogin();
 })();

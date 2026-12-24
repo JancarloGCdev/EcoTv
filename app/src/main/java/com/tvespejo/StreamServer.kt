@@ -46,6 +46,12 @@ class StreamServer(
 
     private fun schedJson(): String = JSONObject().put("t", "sched").put("items", Schedules.list(ctx)).toString()
 
+    /** La TV se apagó o se encendió: se avisa a los celulares conectados. */
+    fun tellPower(on: Boolean) {
+        val t = JSONObject().put("t", "tv").put("on", on).toString()
+        for (c in sessions) c.sendText(t)
+    }
+
     /** Saca a quienes entraron con el PIN (al poner un PIN nuevo). Los perfiles siguen. */
     fun closePinSessions() {
         for (c in sessions) if (c.authKind == AUTH_PIN) c.kick("pin")
@@ -117,13 +123,15 @@ class StreamServer(
             "/icon-192.png" -> asset("web/icon-192.png", "image/png")
             "/info" -> json(Response.Status.OK, JSONObject()
                 .put("name", tvName())
+                .put("on", TvPower.on)
                 .put("account", Auth.hasAccount(ctx))
                 .put("remote", isRemote(session))
                 .put("p2p", if (Auth.p2pKey(ctx) != null && P2PAccess.state.key != null)
                     JSONObject().put("id", Prefs.p2pId(ctx)).put("link", P2PAccess.link(ctx))
                     else JSONObject.NULL))
             "/p2p-token" -> p2pToken(session)
-            "/check" -> authenticate(session) ?: text(Response.Status.OK, "ok")
+            // «off»: el celular no abre el video de una TV apagada, espera a que se encienda.
+            "/check" -> authenticate(session) ?: text(Response.Status.OK, if (TvPower.on) "ok" else "off")
             "/login" -> login(session)
             "/login-wait" -> loginWait(session)
             else -> text(Response.Status.NOT_FOUND, "No encontrado")
@@ -453,7 +461,7 @@ class StreamServer(
             if (raw.length > 256 * 1024) return
             val msg = try { JSONObject(raw) } catch (_: Exception) { return }
             when (msg.optString("t")) {
-                "ping" -> {}
+                "ping" -> sendText(JSONObject().put("t", "pong").put("on", TvPower.on).toString())
                 "keyframe" -> streamer.requestKeyFrame()
                 "audio" -> {
                     wantsAudio = msg.optBoolean("on")

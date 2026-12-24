@@ -67,6 +67,7 @@ object Hub {
             if (!captureAutoAllowed(c)) handler.post { onDemand(true) }
             // Tailscale ya no se ofrece en la app: si quedo activado de una version anterior, se apaga.
             if (Prefs.remote(c)) RemoteAccess.disable(c)
+            TvPower.start(c)
             P2PAccess.startIfReady(c)
             // Motor de voz listo de antemano para leer los mensajes sin demora.
             Speaker.warmUp(c)
@@ -85,6 +86,7 @@ object Hub {
         handler.removeCallbacks(stopCapture)
         RemoteAccess.stop()
         P2PAccess.stop()
+        TvPower.stop(c)
         try { server?.stop() } catch (_: Exception) {}
         try { streamer?.release() } catch (_: Exception) {}
         server = null

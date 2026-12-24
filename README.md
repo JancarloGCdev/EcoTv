@@ -157,6 +157,9 @@ Cada celular lo activa una sola vez, siempre desde `ecotv.netlify.app/entrar`:
   en este equipo* → *Permitir*. Apple no da avisos a las páginas abiertas dentro
   de Safari.
 
+Si la TV se apaga o pierde la conexión, Eco sale del control y lo dice. Cuando la
+TV vuelve, se conecta sola: no hay que recargar la página.
+
 La calidad **Alta** (H.264) necesita un navegador actualizado y se usa sola fuera
 de casa. En la dirección de casa solo hay calidad **Ligera** (JPEG), porque la
 página de la TV no es https.
@@ -201,6 +204,8 @@ explican qué se guarda y dónde. En resumen: todo queda en tu TV y en tus celul
 - La imagen va **directo de la TV al celular**, cifrada, sin pasar por ningún
   servidor cuando entras desde fuera.
 - Tu contraseña **no sale de tus equipos** al entrar con el ID.
+- El servidor de encuentro guarda si la TV está encendida o apagada, sin el ID ni
+  el nombre de la TV.
 - Cada aviso lo cifra la propia TV (Web Push).
 - Quien intente adivinar el PIN o la contraseña queda bloqueado cada vez por más
   tiempo, y la TV avisa en pantalla.

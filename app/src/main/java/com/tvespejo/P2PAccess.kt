@@ -97,6 +97,7 @@ object P2PAccess {
         val ch = Child(p, p.outputStream.bufferedWriter())
         child = ch
         state = State("starting")
+        if (!TvPower.on) tellPower(false)
         thread(name = "p2p-out", isDaemon = true) {
             try {
                 p.inputStream.bufferedReader().forEachLine { if (!ch.stopping) parse(it) }
@@ -128,6 +129,15 @@ object P2PAccess {
     }
 
     fun stop(): Unit = synchronized(lock) { stopLocked() }
+
+    /** La TV se apagó o se encendió: el ayudante lo publica en el servidor de encuentro. */
+    fun tellPower(on: Boolean): Unit = synchronized(lock) {
+        val c = child ?: return@synchronized
+        try {
+            c.writer.write(if (on) "screen on\n" else "screen off\n")
+            c.writer.flush()
+        } catch (_: IOException) {}
+    }
 
     private fun stopLocked() {
         val c = child

@@ -102,6 +102,11 @@ type p2pServer struct {
 	lockUntil time.Time
 	rounds    int
 	lastFail  time.Time
+
+	screenOn bool                 // la TV está encendida (no en reposo)
+	offSince time.Time            // desde cuándo está en reposo
+	clients  map[*mqttClient]bool // conexiones vivas con los servidores de encuentro
+	wake     chan struct{}        // se cierra al encender: reintenta ya
 }
 
 func runP2P(args []string) {
@@ -135,14 +140,25 @@ func runP2P(args []string) {
 		brokers: splitList(*brokers),
 		online:  map[string]bool{},
 		seen:    map[string]time.Time{},
+
+		screenOn: true,
+		clients:  map[*mqttClient]bool{},
+		wake:     make(chan struct{}),
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	go func() {
-		// stdin: "quit" o fin de la entrada = salir.
+		// stdin: "screen on|off" = la TV se encendió o se apagó;
+		// "quit" o fin de la entrada = salir.
 		sc := bufio.NewScanner(os.Stdin)
+	leer:
 		for sc.Scan() {
-			if strings.TrimSpace(sc.Text()) == "quit" {
-				break
+			switch strings.TrimSpace(sc.Text()) {
+			case "quit":
+				break leer
+			case "screen on":
+				s.setScreen(true)
+			case "screen off":
+				s.setScreen(false)
 			}
 		}
 		cancel()
@@ -218,6 +234,50 @@ func (s *p2pServer) setOnline(broker string, on bool) {
 	s.report()
 }
 
+// keyMsg: la clave pública de la TV y si está encendida.
+func (s *p2pServer) keyMsg() []byte {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	b, _ := json.Marshal(map[string]any{"v": 1, "k": s.pubB64, "on": s.screenOn})
+	return b
+}
+
+// setScreen publica el cambio para los celulares que estén esperando. Queda
+// guardado (retenido) en el servidor: así también lo sabe quien abra la página
+// después, cuando la TV ya apagó el wifi.
+func (s *p2pServer) setScreen(on bool) {
+	s.mu.Lock()
+	if s.screenOn == on {
+		s.mu.Unlock()
+		return
+	}
+	s.screenOn = on
+	dormida := on && time.Since(s.offSince) > 30*time.Second
+	if !on {
+		s.offSince = time.Now()
+	}
+	var cs []*mqttClient
+	for c := range s.clients {
+		cs = append(cs, c)
+	}
+	if on {
+		close(s.wake)
+		s.wake = make(chan struct{})
+	}
+	s.mu.Unlock()
+	log.Printf("pantalla encendida: %v", on)
+	key := s.keyMsg()
+	for _, c := range cs {
+		go func() {
+			c.Publish(s.topic+"/key", key, true)
+			// Tras un rato en reposo la conexión puede estar muerta sin saberlo: se rehace.
+			if dormida {
+				c.Close()
+			}
+		}()
+	}
+}
+
 // brokerLoop se mantiene conectado a un servidor de encuentro y atiende ofertas.
 func (s *p2pServer) brokerLoop(ctx context.Context, url string) {
 	wait := 2 * time.Second
@@ -231,26 +291,36 @@ func (s *p2pServer) brokerLoop(ctx context.Context, url string) {
 			// Algunos servidores publicos no guardan mensajes retenidos: el
 			// celular tambien puede pedir la clave publicando en /q.
 			ok = ok && c.Subscribe(s.topic+"/q") == nil
-			key, _ := json.Marshal(map[string]any{"v": 1, "k": s.pubB64})
-			ok = ok && c.Publish(s.topic+"/key", key, true) == nil
+			s.mu.Lock()
+			s.clients[c] = true
+			s.mu.Unlock()
+			ok = ok && c.Publish(s.topic+"/key", s.keyMsg(), true) == nil
 			if ok {
 				log.Printf("en línea en %s", url)
 				s.setOnline(url, true)
 				for m := range c.Messages() {
 					if m.Topic == s.topic+"/q" {
-						c.Publish(s.topic+"/key", key, false)
+						c.Publish(s.topic+"/key", s.keyMsg(), false)
 						continue
 					}
 					go s.handleOffer(ctx, c, m.Payload)
 				}
 			}
 			c.Close()
+			s.mu.Lock()
+			delete(s.clients, c)
+			s.mu.Unlock()
 			s.setOnline(url, false)
 		}
+		s.mu.Lock()
+		wake := s.wake
+		s.mu.Unlock()
 		select {
 		case <-ctx.Done():
 			return
 		case <-time.After(wait):
+		case <-wake:
+			wait = time.Second
 		}
 		if wait < time.Minute {
 			wait *= 2
