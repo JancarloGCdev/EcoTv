@@ -23,7 +23,7 @@ jobs:
         with:
           tag_name: v${{ steps.v.outputs.v }}
           target_commitish: ${{ github.sha }}
-          name: Eco ${{ steps.v.outputs.v }}
+          name: Calco ${{ steps.v.outputs.v }}
           body_path: NOTAS.md
           files: TV-Espejo.apk
           make_latest: true

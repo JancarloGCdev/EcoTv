@@ -1,4 +1,4 @@
-# Descargas de TV Espejo
+# Descargas de Calco
 
 Esta rama solo guarda la APK publicada. El código está en la rama `main`.
 Al subir una APK nueva aquí (con `VERSION` y `NOTAS.md`), el workflow

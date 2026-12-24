@@ -1,29 +1,28 @@
-## Novedades
+## Eco ahora se llama Calco
 
-- **Botón «Actualizar»**: desde esta versión, Eco avisa en la TV y en el celular
-  cuando hay una versión nueva y se actualiza sin Downloader. Android siempre
-  pide confirmar.
-- Al apagar la TV, el celular lo muestra y sale del control. Cuando la TV
-  vuelve, se conecta sola.
+- **Nombre, logo e ícono nuevos.** Es la misma app: al actualizar conservas tu
+  perfil, tus celulares y tus mensajes.
+- **Dirección nueva:** `calcotv.netlify.app`. La anterior sigue funcionando.
+- Si guardaste la página en la pantalla de inicio del celular, agrégala otra vez
+  para ver el ícono nuevo.
 
-Si ya tienes Eco, instala esta versión con Downloader una última vez: se pone
-encima y conservas tu perfil y tus datos.
+**¿Ya la tienes?** Pulsa **Actualizar** en la TV o en el celular. Android siempre
+pide confirmar.
 
 ## Instalar en una Google TV / Android TV con Downloader
 
 1. En la TV instala **Downloader** (de AFTVnews) desde Google Play.
 2. Permite que Downloader instale apps: *Configuración → Apps → Seguridad y
    restricciones → Fuentes desconocidas → Downloader* (activado).
-3. Abre Downloader y escribe esta dirección:
-   `ecotv.netlify.app/descargar`
-   (o la directa: `https://github.com/JancarloGCdev/EcoTv/releases/latest/download/TV-Espejo.apk`).
-4. Instala **Eco** y ábrela. Sigue los pasos de la pantalla:
+3. Abre Downloader y escribe el código **5981925**
+   (o la dirección `calcotv.netlify.app/apk`).
+4. Instala **Calco** y ábrela. Sigue los pasos de la pantalla:
    - **Paso 1:** *Abrir Accesibilidad*, baja casi al final y activa
-     «Eco (control remoto)». Eco vuelve sola.
+     «Calco (control remoto)». Calco vuelve automáticamente.
    - **Paso 2:** acepta el aviso para compartir la pantalla (y el permiso de
      audio, si lo pide, para oír la TV en el celular).
    - **Conectar:** escanea el código QR con el celular y crea tu perfil.
-   - **Fuera de casa:** abre `ecotv.netlify.app`,
+   - **Fuera de casa:** abre `calcotv.netlify.app/entrar`,
      escribe el ID de tu TV y la contraseña de tu perfil.
 5. **Para que no vuelva a preguntar al encender la TV**, pulsa
    *No preguntar más* (una sola vez). Si la TV no tiene la depuración activa:
