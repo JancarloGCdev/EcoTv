@@ -111,10 +111,18 @@ La APK **es** el instalador: un solo archivo. Al terminar puedes borrarlo
 (Downloader lo ofrece) y la app queda instalada. Para actualizar se repite lo
 mismo: se instala encima y conserva tus datos.
 
-Instalada así, cada vez que la TV se reinicia Android pide aceptar una vez el
-aviso de compartir pantalla (es una protección del sistema y no se puede quitar
-desde la app). La captura queda activa hasta el siguiente reinicio. Con la
-[instalación desde un PC](#para-desarrolladores) no hace falta aceptar nada.
+Instalada así, Android pide «Empezar ahora» cada vez que la TV se apaga o se
+desenchufa. Para que no vuelva a preguntar, pulsa **No preguntar más** en Eco
+(una sola vez):
+
+1. Si la TV no tiene la depuración activa: *Ajustes › Sistema › Acerca de*,
+   pulsa 7 veces *Compilación*, y en *Opciones para desarrolladores* activa
+   *Depuración por USB*.
+2. En Eco pulsa **No preguntar más**. La TV muestra *¿Permitir depuración por
+   USB?*: marca *Permitir siempre* y pulsa *Permitir*.
+3. Listo. Puedes volver a apagar la depuración: el permiso se queda.
+
+Con la [instalación desde un PC](#para-desarrolladores) no hace falta nada de esto.
 
 ## Cómo se usa
 
