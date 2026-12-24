@@ -142,6 +142,7 @@
   .key { flex:1; height:56px; border:0; border-radius:16px; background:var(--card); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:11px; color:var(--dim); }
   .key svg.i { color:var(--txt); }
   .key.pressed, .key:active { background:var(--card2); }
+  .key.power svg.i { color:#ff6b6b; }
   .key:disabled { opacity:.35; }
   #dpad { position:relative; width:min(68vw, 250px); aspect-ratio:1; margin:16px auto; border-radius:50%; background:var(--card);
     box-shadow:inset 0 0 0 1px var(--line); }
@@ -215,6 +216,7 @@
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
     <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
     <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
     <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9v11.5h14V9"/><path d="M10 20.5v-6h4v6"/></symbol>
     <symbol id="i-apps" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></symbol>
@@ -302,6 +304,7 @@
 
   <div id="remote" class="remote off">
     <div class="row">
+      <button class="key power" id="powerBtn" aria-label="Apagar la TV"><svg class="i"><use href="#i-power"/></svg><span>Apagar</span></button>
       <button class="key" data-k="back" data-nav><svg class="i"><use href="#i-back"/></svg>Atrás</button>
       <button class="key" data-k="home" data-nav><svg class="i"><use href="#i-home"/></svg>Inicio</button>
       <button class="key" data-k="recents" data-nav><svg class="i"><use href="#i-apps"/></svg>Apps</button>
@@ -1675,6 +1678,10 @@
         password: 'La contraseña del perfil cambió. Entra de nuevo con la nueva.',
         removed: 'Quitaron este equipo desde otro dispositivo. Para volver, entra de nuevo.',
       }[m.reason] || 'La TV cerró la sesión.');
+    } else if (m.t === 'power') {
+      toast({ off: 'La TV se apagó. Para encenderla usa su control remoto.',
+              asleep: 'La TV ya está apagada.',
+              menu: 'Elige «Apagar» en el menú de la TV.' }[m.s] || '');
     } else if (m.t === 'error') {
       toast(m.msg);
     } else if (m.t === 'audio' && m.ok === false) {
@@ -1861,6 +1868,12 @@
     });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => b.addEventListener(t, stop));
     b.addEventListener('contextmenu', (e) => e.preventDefault());
+  });
+
+  // ---------- Encendido (pide confirmar antes de apagar) ----------
+  $('powerBtn').addEventListener('click', () => {
+    if (!confirm('¿Apagar la TV? Para volver a encenderla tendrás que usar su control remoto.')) return;
+    send({ t: 'key', k: 'power' });
   });
 
   // ---------- Texto ----------
