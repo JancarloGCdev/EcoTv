@@ -1061,7 +1061,7 @@
     if (!connected) { toast('Espera a que conecte con la TV.'); return; }
     if (!canRecord) {
       toast(isSecureContext ? 'Este navegador no permite grabar audio.'
-        : 'Para mensajes de voz abre jancarlogcdev.github.io/TVMirrorToIphone (también funciona en casa): Safari solo deja usar el micrófono en páginas seguras.');
+        : 'Para mensajes de voz abre ecotv.netlify.app (también funciona en casa): Safari solo deja usar el micrófono en páginas seguras.');
       return;
     }
     if (kara) { toast('Detén el karaoke para grabar un mensaje de voz.'); return; }
@@ -1203,7 +1203,7 @@
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !AC || !window.AudioWorkletNode) {
       toast(isSecureContext ? 'Este navegador no permite el karaoke.'
-        : 'Para el karaoke abre jancarlogcdev.github.io/TVMirrorToIphone (también funciona en casa): Safari solo deja usar el micrófono en páginas seguras.');
+        : 'Para el karaoke abre ecotv.netlify.app (también funciona en casa): Safari solo deja usar el micrófono en páginas seguras.');
       return;
     }
     const k = kara = { stream: null, ctx: null };
@@ -2101,7 +2101,7 @@
     pushHelp('');
     if (!connected) { toast('Espera a que conecte con la TV.'); return; }
     if (!canPush()) {
-      if (location.protocol !== 'https:') pushHelp('Los avisos solo funcionan en la página jancarlogcdev.github.io/TVMirrorToIphone (con https).');
+      if (location.protocol !== 'https:') pushHelp('Los avisos solo funcionan en la página ecotv.netlify.app (con https).');
       else if (isIOS && !standalone) pushHelp('En el iPhone: toca Compartir → «Agregar a inicio», abre Eco desde ese ícono, entra y toca aquí otra vez. Apple solo da avisos a las páginas agregadas a la pantalla de inicio (iOS 16.4 o superior).');
       else pushHelp('Este navegador no permite avisos.');
       return;
