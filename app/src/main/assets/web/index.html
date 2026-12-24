@@ -12,18 +12,21 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Calco</title>
+<link rel="preload" href="letra.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+  @font-face { font-family:Marca; src:url(letra.woff2) format('woff2'); font-weight:400 700; font-display:swap; }
   :root {
     --bg:#0b1220; --card:#131d31; --card2:#1a2742; --line:#26375a;
     --txt:#e6ecf5; --dim:#8a98b3; --acc:#3d8bfd; --ok:#2eb67d; --warn:#f5a524; --bad:#f0524f;
   }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { margin:0; background:var(--bg); color:var(--txt);
-    font:15px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    font:15px/1.35 Marca, -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
     -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
     touch-action:manipulation; overscroll-behavior:none; }
   body { padding:calc(env(safe-area-inset-top) + 8px) 14px calc(env(safe-area-inset-bottom) + 14px + var(--etiqueta,0px)); min-height:100vh; }
   button { font:inherit; color:inherit; touch-action:manipulation; }
+  input, select, textarea { font-family:inherit; }
   svg.i { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
   .hidden { display:none !important; }
 
@@ -55,6 +58,72 @@
   #idInput { font-size:22px; letter-spacing:4px; text-align:center; }
   .outside { display:flex; align-items:center; gap:12px; margin-top:18px; padding:14px; border-radius:16px; background:var(--card); color:var(--txt); text-decoration:none; font-size:14px; line-height:1.35; }
   .outside svg.i { color:var(--acc); }
+
+  .pw { position:relative; width:100%; max-width:300px; }
+  .pw .field { padding-right:52px; }
+  .pw .eye { position:absolute; right:2px; top:2px; width:50px; height:50px; border:0; border-radius:12px; background:transparent; color:var(--dim); display:flex; align-items:center; justify-content:center; }
+  .pw .eye[aria-pressed=true] { color:var(--acc); }
+  .pw .hidden + .eye { display:none; }
+  .rem { display:flex; align-items:center; gap:10px; width:100%; max-width:300px; min-height:36px; color:var(--txt); font-size:15px; text-align:left; }
+  .rem input { width:22px; height:22px; margin:0; accent-color:var(--acc); flex:none; }
+
+  /* ---------- Entrando ---------- */
+  #enter { position:fixed; inset:0; z-index:90; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:24px; text-align:center;
+    background:radial-gradient(circle at 50% 42%, #16264a 0, var(--bg) 62%); animation:enterin .25s ease-out; }
+  #enter .mark { position:relative; width:132px; height:132px; display:flex; align-items:center; justify-content:center; margin-bottom:14px; }
+  #enter .tile { width:84px; height:84px; border-radius:22px; background:#1f63ff; box-shadow:0 14px 44px #1f63ff66; }
+  #enter .tile svg { display:block; width:84px; height:84px; }
+  #enter .tile path:nth-child(2) { animation:late 1.2s ease-in-out infinite; }
+  #enter .ring { position:absolute; inset:0; width:132px; height:132px; animation:spin 1.1s linear infinite; }
+  #enter .ring circle { fill:none; stroke:var(--acc); stroke-width:4; stroke-linecap:round; stroke-dasharray:95 290; transition:stroke-dasharray .3s ease-out, stroke .3s; }
+  #enter b { font-size:20px; }
+  #enter span { color:var(--dim); font-size:15px; max-width:290px; min-height:42px; }
+  #enter button { height:46px; padding:0 22px; border:0; border-radius:14px; background:var(--card2); color:var(--txt); font-weight:600; opacity:0; pointer-events:none; transition:opacity .3s; }
+  #enter.slow button { opacity:1; pointer-events:auto; }
+  #enter.ok .ring circle { stroke:var(--ok); stroke-dasharray:385 0; }
+  #enter.ok .tile path:nth-child(2) { animation:none; }
+  #enter.out { animation:enterout .5s .3s cubic-bezier(.5,0,.8,.4) forwards; pointer-events:none; }
+  #enter.out .tile { animation:entertile .5s .3s cubic-bezier(.5,0,.8,.4) forwards; }
+  #enter.out .ring, #enter.out b, #enter.out span { opacity:0; transition:opacity .2s .25s; }
+  #app.arrive { animation:arrive .6s .35s cubic-bezier(.2,.8,.3,1) backwards; }
+  #login.shake { animation:shake .4s; }
+  /* Después de entrar con la contraseña: el logo se calca pieza por pieza, aparece
+     su espejo y la pantallita crece hasta ser la pantalla de la TV. */
+  #enter .cort { display:none; flex-direction:column; align-items:center; }
+  #enter.full .mark, #enter.full > b, #enter.full > span, #enter.full > button { display:none; }
+  #enter.full .cort { display:flex; }
+  #enter .word { position:relative; width:min(310px,76vw); line-height:0; }
+  #enter .word svg { display:block; width:100%; overflow:visible; }
+  #enter .tz { fill:none; stroke:#fff; stroke-dasharray:1; stroke-dashoffset:0; animation:traza .42s cubic-bezier(.5,0,.25,1) backwards; }
+  #enter .z1 { animation-delay:.05s; } #enter .z2 { animation-delay:.2s; } #enter .z3 { animation-delay:.42s; animation-duration:.22s; }
+  #enter .z4 { animation-delay:.36s; animation-duration:.26s; } #enter .z5 { animation-delay:.52s; }
+  #enter .z6 { animation-delay:.7s; animation-duration:.5s; } #enter .z7 { animation-delay:1.05s; animation-duration:.22s; }
+  #enter .cielo { animation:enterin .3s 1.12s ease-out backwards; }
+  #enter .sol { animation:sale .5s 1.15s cubic-bezier(.2,.8,.3,1) backwards; }
+  #enter .monte { animation:sale .42s 1.12s cubic-bezier(.2,.8,.3,1) backwards; }
+  #enter .espejo { animation:refleja .5s 1.4s cubic-bezier(.3,0,.2,1) backwards; }
+  #enter strong { margin-top:6px; font-size:21px; font-weight:600; line-height:1.25; max-width:300px; overflow-wrap:anywhere; animation:sube .4s 1.55s ease-out backwards; }
+  #enter.full.out { background:none; pointer-events:none; animation:none; }
+  #enter.full::before { content:''; position:absolute; inset:0; z-index:-1; background:radial-gradient(circle at 50% 42%, #16264a 0, var(--bg) 62%); }
+  #enter.full { background:none; }
+  #enter.full.out::before { opacity:0; transition:opacity .4s .22s ease-in; }
+  #enter.full.out .espejo, #enter.full.out strong { opacity:0; transition:opacity .16s; animation:none; }
+  #enter.full.out .z6 { stroke-width:3; transition:stroke-width .5s ease-in; } #enter.full.out .z7 { opacity:0; transition:opacity .25s; animation:none; }
+  #enter.full.out .word { transition:transform .62s cubic-bezier(.6,0,.2,1), opacity .22s .44s ease-in; opacity:0; }
+  @keyframes traza { from { stroke-dashoffset:1; } 0% { opacity:0; } 6% { opacity:1; } }
+  @keyframes sale { from { transform:translateY(34px); } }
+  @keyframes refleja { from { clip-path:inset(0 -10% 100% -10%); -webkit-clip-path:inset(0 -10% 100% -10%); } to { clip-path:inset(0 -10% 0 -10%); -webkit-clip-path:inset(0 -10% 0 -10%); } }
+  @keyframes sube { from { transform:translateY(12px); opacity:0; } }
+  @keyframes enterin { from { opacity:0; } }
+  @keyframes enterout { to { opacity:0; } }
+  @keyframes entertile { to { transform:scale(9); } }
+  @keyframes arrive { from { opacity:0; transform:scale(.94) translateY(14px); } }
+  @keyframes shake { 20%,60% { transform:translateX(-8px); } 40%,80% { transform:translateX(8px); } }
+  @media (prefers-reduced-motion:reduce) {
+    #enter .tile path:nth-child(2), #enter.out .tile, #app.arrive, #login.shake { animation:none; }
+    #enter .ring { animation-duration:3s; }
+    #enter .cort * { animation:none !important; } #enter.full.out .word { transform:none !important; }
+  }
 
   /* ---------- TV apagada o sin conexión ---------- */
   #away { min-height:calc(100vh - 60px - var(--etiqueta,0px)); display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; gap:12px; padding:0 10px; }
@@ -275,8 +344,19 @@
     <symbol id="i-hash" viewBox="0 0 24 24"><path d="M9 3L7 21"/><path d="M17 3l-2 18"/><path d="M4 9h17"/><path d="M3 15h17"/></symbol>
     <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></symbol>
     <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M8 14h8"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 20L20 4"/></symbol>
   </defs>
 </svg>
+
+<!-- ================= Entrando ================= -->
+<div id="enter" class="hidden" role="status">
+  <div class="mark"><svg class="ring" viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="61.3"/></svg><div class="tile"></div></div>
+  <b id="enterTitle">Entrando…</b>
+  <span id="enterText"></span>
+  <button id="enterStop" type="button">Cancelar</button>
+  <div class="cort"><div class="word"><svg viewBox="-2 -31 392 122" aria-hidden="true"><defs><clipPath id="tp"><rect x="292" y="16" width="74" height="37" rx="3"/></clipPath><linearGradient id="tc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f6bff"/><stop offset="1" stop-color="#6fc3ff"/></linearGradient></defs><path class="tz z1" pathLength="1" d="M63.78,18.59A32,32 0 1,0 63.78,61.41" stroke-width="15"/><path class="tz z2" pathLength="1" d="M82,40a32,32 0 1,1 64,0a32,32 0 1,1 -64,0" stroke-width="15"/><path class="tz z3" pathLength="1" d="M146,9.2V70.8" stroke-width="15"/><path class="tz z4" pathLength="1" d="M178,-22V72" stroke-width="15"/><path class="tz z5" pathLength="1" d="M262.78,18.59A32,32 0 1,0 262.78,61.41" stroke-width="15"/><g clip-path="url(#tp)"><path class="cielo" d="M292,16H366V53H292z" fill="url(#tc)"/><circle class="sol" cx="342.3" cy="29.3" r="7.4" fill="#fff"/><path class="monte" d="M290,55V42.64L314.2,33.02L334.92,45.6L346.76,40.42L368,49.3V55z" fill="#0F1A30"/></g><path class="tz z6" pathLength="1" d="M329,7H365a10,10 0 0,1 10,10V52a10,10 0 0,1 -10,10H293a10,10 0 0,1 -10,-10V17a10,10 0 0,1 10,-10H331" stroke-width="11"/><path class="tz z7" pathLength="1" d="M310.6,79H347.4" stroke-width="10" stroke-linecap="round"/></svg><div class="espejo"><svg viewBox="-2 91 392 60" aria-hidden="true" style="overflow:hidden"><defs><clipPath id="qp"><rect x="292" y="16" width="74" height="37" rx="3"/></clipPath><linearGradient id="qc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f6bff"/><stop offset="1" stop-color="#6fc3ff"/></linearGradient><linearGradient id="qr" x1="0" y1="91" x2="0" y2="151" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="qm" maskUnits="userSpaceOnUse" x="-20" y="91" width="440" height="60"><path d="M-20,91H420V151H-20z" fill="url(#qr)"/></mask></defs><g mask="url(#qm)"><g transform="translate(0 182) scale(1 -1)"><path d="M63.78,18.59A32,32 0 1,0 63.78,61.41M82,40a32,32 0 1,1 64,0a32,32 0 1,1 -64,0M146,9.2V70.8M178,-22V72M262.78,18.59A32,32 0 1,0 262.78,61.41" fill="none" stroke="#fff" stroke-width="15"/><g clip-path="url(#qp)"><path d="M292,16H366V53H292z" fill="url(#qc)"/><circle cx="342.3" cy="29.3" r="7.4" fill="#fff"/><path d="M290,55V42.64L314.2,33.02L334.92,45.6L346.76,40.42L368,49.3V55z" fill="#0F1A30"/></g><path d="M329,7H365a10,10 0 0,1 10,10V52a10,10 0 0,1 -10,10H293a10,10 0 0,1 -10,-10V17a10,10 0 0,1 10,-10z" fill="none" stroke="#fff" stroke-width="11"/><path d="M310.6,79H347.4" stroke="#fff" stroke-width="10" stroke-linecap="round"/></g></g></svg></div></div><strong id="enterTv"></strong></div>
+</div>
 
 <!-- ================= Inicio de sesión ================= -->
 <section id="login" class="hidden">
@@ -295,12 +375,14 @@
   <form id="tabUser" class="form hidden" onsubmit="return false">
     <p>Entra con tu perfil. No necesitas el PIN, aunque la TV lo cambie.</p>
     <input id="userInput" class="field" placeholder="Usuario" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
-    <input id="passInput" class="field" type="password" placeholder="Contraseña" autocomplete="current-password">
+    <div class="pw"><input id="passInput" class="field" type="password" placeholder="Contraseña" autocomplete="current-password"><button type="button" class="eye" aria-label="Ver la contraseña" aria-pressed="false"><svg class="i"><use href="#i-eye"/></svg></button></div>
+    <label class="rem"><input type="checkbox" id="remUser" checked>Mantener la sesión en este equipo</label>
   </form>
   <form id="tabP2P" class="form hidden" onsubmit="return false">
     <p>Escribe el ID que muestra la TV en «Fuera de casa» y la contraseña de tu perfil.</p>
     <input id="idInput" class="field" inputmode="numeric" maxlength="11" placeholder="ID de la TV" autocomplete="username" autocorrect="off" spellcheck="false">
-    <input id="p2pPassInput" class="field" type="password" placeholder="Contraseña del perfil" autocomplete="current-password">
+    <div class="pw"><input id="p2pPassInput" class="field" type="password" placeholder="Contraseña del perfil" autocomplete="current-password"><button type="button" class="eye" aria-label="Ver la contraseña" aria-pressed="false"><svg class="i"><use href="#i-eye"/></svg></button></div>
+    <label class="rem"><input type="checkbox" id="remP2P" checked>Recordar contraseña</label>
   </form>
   <div id="loginErr" class="err"></div>
   <button id="loginBtn" disabled>Conectar</button>
@@ -428,6 +510,7 @@
       <button id="sheetCancel">Cancelar</button>
       <button id="sheetOk" class="danger">Cerrar sesión</button>
     </div>
+    <button id="sheetForget" type="button" class="legal" style="width:100%;border:0;background:transparent">Cerrar sesión y olvidar la contraseña</button>
   </div>
 </div>
 
@@ -502,9 +585,9 @@
     <p id="profDesc">Con un perfil entras con usuario y contraseña, aunque la TV cambie el PIN. Este equipo quedará recordado.</p>
     <div class="form">
       <input id="profUser" class="field" placeholder="Usuario" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="32">
-      <input id="profOld" class="field hidden" type="password" placeholder="Contraseña actual" autocomplete="current-password">
-      <input id="profPass" class="field" type="password" placeholder="Contraseña nueva (mínimo 8)" autocomplete="new-password">
-      <input id="profPass2" class="field" type="password" placeholder="Repite la contraseña nueva" autocomplete="new-password">
+      <div class="pw"><input id="profOld" class="field hidden" type="password" placeholder="Contraseña actual" autocomplete="current-password"><button type="button" class="eye" aria-label="Ver la contraseña" aria-pressed="false"><svg class="i"><use href="#i-eye"/></svg></button></div>
+      <div class="pw"><input id="profPass" class="field" type="password" placeholder="Contraseña nueva (mínimo 8)" autocomplete="new-password"><button type="button" class="eye" aria-label="Ver la contraseña" aria-pressed="false"><svg class="i"><use href="#i-eye"/></svg></button></div>
+      <div class="pw"><input id="profPass2" class="field" type="password" placeholder="Repite la contraseña nueva" autocomplete="new-password"><button type="button" class="eye" aria-label="Ver la contraseña" aria-pressed="false"><svg class="i"><use href="#i-eye"/></svg></button></div>
     </div>
     <div id="profErr" class="err"></div>
     <button type="button" id="devOpen" class="devopen"><svg class="i"><use href="#i-devices"/></svg>Ver dispositivos conectados y recordados</button>
@@ -552,7 +635,7 @@
     history.replaceState(null, '', location.pathname);   // no dejar el PIN en la barra de direcciones
   }
   let pin = localStorage.getItem('pin') || '';
-  let token = localStorage.getItem('token') || '';      // celular recordado por el perfil
+  let token = sessionStorage.getItem('token') || localStorage.getItem('token') || '';      // celular recordado por el perfil
   let savedUser = localStorage.getItem('user') || '';
   let authKind = '', accountUser = null;
   const hasWebCodecs = 'VideoDecoder' in window && 'EncodedVideoChunk' in window;
@@ -628,9 +711,23 @@
 
   const hp = new URLSearchParams(location.hash.slice(1));
   let p2pId = ((P2P && hp.get('id')) || localStorage.getItem('p2pId') || '').replace(/\D/g, '');
+  // Si quitaron esa TV a propósito, el ícono no la vuelve a poner (su QR, que trae clave, sí).
+  if (p2pId && !hp.get('k') && p2pId === localStorage.getItem('p2pNo')) p2pId = '';
   let p2pStore = {};
-  function loadStore() { try { p2pStore = JSON.parse(localStorage.getItem('p2p:' + p2pId) || '{}'); } catch (e) { p2pStore = {}; } }
-  function saveStore() { if (p2pId) { localStorage.setItem('p2p:' + p2pId, JSON.stringify(p2pStore)); localStorage.setItem('p2pId', p2pId); rememberTv(p2pId); } }
+  // Sin «Recordar contraseña» (tmp), la contraseña y la sesión duran hasta cerrar la página.
+  function loadStore() { p2pStore = tvStore(p2pId); }
+  function saveStore() { if (p2pId) { const key = 'p2p:' + p2pId;
+    if (p2pStore.tmp) { sessionStorage.setItem(key, JSON.stringify(p2pStore)); localStorage.setItem(key, JSON.stringify({ k: p2pStore.k })); }
+    else { sessionStorage.removeItem(key); localStorage.setItem(key, JSON.stringify(p2pStore)); }
+    localStorage.setItem('p2pId', p2pId); localStorage.removeItem('p2pNo'); rememberTv(p2pId); keepTv(); } }
+  // Para que la TV no desaparezca de la app del celular: se pide que los datos no se borren
+  // y, en el iPhone, el ícono guarda el ID (la app no comparte los datos de Safari).
+  function keepTv() {
+    try { navigator.storage.persist().catch(() => {}); } catch (e) {}
+    if (!P2P || !p2pId || navigator.standalone !== false) return;
+    document.querySelector('link[rel=manifest]').href = 'manifest-ios.webmanifest';
+    if (location.hash !== '#replies') history.replaceState(null, '', location.pathname + location.search + '#id=' + p2pId);
+  }
   // Lista de TVs de este equipo (como la libreta de direcciones de AnyDesk/RustDesk).
   function tvList() { try { return JSON.parse(localStorage.getItem('p2pList') || '[]').filter((t) => /^\d{9}$/.test(t.id)); } catch (e) { return []; } }
   function saveTvList(l) { localStorage.setItem('p2pList', JSON.stringify(l)); }
@@ -640,11 +737,12 @@
     Object.assign(t, patch || {});
     saveTvList(l);
   }
-  function tvStore(id) { try { return JSON.parse(localStorage.getItem('p2p:' + id) || '{}'); } catch (e) { return {}; } }
+  function tvStore(id) { try { return JSON.parse(sessionStorage.getItem('p2p:' + id) || localStorage.getItem('p2p:' + id) || '{}'); } catch (e) { return {}; } }
   if (P2P) {
     loadStore();
     if (hp.get('k')) { p2pStore.k = hp.get('k'); saveStore(); }   // clave de la TV desde su propio QR/enlace
     if (hp.get('id')) history.replaceState(null, '', location.pathname + location.search);
+    if (p2pId.length === 9) { if (!tvList().some((t) => t.id === p2pId)) rememberTv(p2pId); keepTv(); }
     pin = ''; token = p2pStore.token || ''; savedUser = p2pStore.user || '';
   }
   const fmtId = (id) => id.replace(/\D/g, '').replace(/(\d{3})(?=\d)/g, '$1 ');
@@ -931,6 +1029,63 @@
     }).catch(() => {});
   }
 
+  // ---------- Entrando (pantalla de carga) ----------
+  let entering = false, enterT, enterFull = false, enterZoom = null;
+  $('enter').querySelector('.tile').append(document.querySelector('#login .logo svg').cloneNode(true));
+  // full: se entró con la contraseña, así que al lograrlo se muestra el logo completo.
+  function enterShow(text, full) {
+    clearTimeout(enterT); entering = true; enterFull = !!full; enterZoom = null;
+    $('app').classList.remove('arrive'); $('enter').querySelector('.word').style.transform = '';
+    $('enter').className = ''; $('enterTitle').textContent = 'Entrando…'; $('enterText').textContent = text || '';
+    enterT = setTimeout(() => $('enter').classList.add('slow'), 8000);
+  }
+  function enterSay(text) { if (entering) $('enterText').textContent = text; }
+  function enterOk() {
+    if (!entering) return;
+    clearTimeout(enterT); entering = false;
+    const end = () => { $('enter').className = 'hidden'; $('app').classList.remove('arrive'); };
+    if (enterFull) {
+      const me = P2P && tvList().find((t) => t.id === p2pId);
+      $('enterTv').textContent = (me ? tvLabel(me) : localStorage.getItem('tvName')) || 'Tu TV';
+      $('enter').className = 'full';
+      enterZoom = () => {
+        clearTimeout(enterT); enterZoom = null;
+        // La pantallita del logo (x 283–375, y 7–62 del dibujo) va a parar encima de la imagen de la TV.
+        const w = $('enter').querySelector('.word'), r = w.getBoundingClientRect(), k = r.width / 392;
+        const cx = 331 * k, cy = 65.5 * k, to = $('screen').getBoundingClientRect();
+        w.style.transformOrigin = cx + 'px ' + cy + 'px';
+        if (to.width) w.style.transform = `translate(${to.left + to.width / 2 - r.left - cx}px,${to.top + to.height / 2 - r.top - cy}px) scale(${to.width / (74 * k)})`;
+        $('enter').className = 'full out';
+        enterT = setTimeout(end, 700);
+      };
+      enterT = setTimeout(() => enterZoom && enterZoom(), 2300);
+      return;
+    }
+    $('enterTitle').textContent = '¡Listo!'; $('enterText').textContent = '';
+    $('enter').className = 'ok out'; $('app').classList.add('arrive');
+    enterT = setTimeout(end, 1000);
+  }
+  function enterHide(failed) {
+    if (!entering) return;
+    clearTimeout(enterT); entering = false;
+    $('enter').className = 'hidden';
+    if (failed) { $('login').classList.remove('shake'); void $('login').offsetWidth; $('login').classList.add('shake'); }
+  }
+  $('enterStop').addEventListener('click', () => enterHide());
+  $('enter').addEventListener('click', () => { if (enterZoom) enterZoom(); }); // con un toque se salta
+
+  document.querySelectorAll('.eye').forEach((b) => b.addEventListener('click', () => showPass(b, b.getAttribute('aria-pressed') !== 'true')));
+  function showPass(b, on) {
+    b.previousElementSibling.type = on ? 'text' : 'password';
+    b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Ocultar la contraseña' : 'Ver la contraseña');
+    b.querySelector('use').setAttribute('href', on ? '#i-eyeoff' : '#i-eye');
+  }
+  const hidePass = () => document.querySelectorAll('.eye[aria-pressed=true]').forEach((b) => showPass(b, false));
+  ['remUser', 'remP2P'].forEach((id) => {
+    $(id).checked = localStorage.getItem('recordar') !== '0';
+    $(id).addEventListener('change', () => localStorage.setItem('recordar', $(id).checked ? '1' : '0'));
+  });
+
   // ---------- Pantallas ----------
   let tab = 'pin';
   function setTab(t) {
@@ -958,6 +1113,7 @@
   $('tabPinBtn').addEventListener('click', () => setTab('pin'));
   $('tabUserBtn').addEventListener('click', () => setTab('user'));
   function showLogin(msg) {
+    enterHide(!!msg); hidePass();
     stopWatch(); goneAs = '';
     $('away').classList.add('hidden');
     $('loginState').classList.add('hidden');
@@ -1014,6 +1170,8 @@
   }));
   $('loginBtn').addEventListener('click', async () => {
     document.activeElement && document.activeElement.blur();
+    hidePass();
+    enterShow(tab === 'p2p' ? 'Buscando la TV…' : 'Conectando con la TV…', true);
     if (tab === 'pin') {
       pin = $('pinInput').value;
       localStorage.setItem('pin', pin);
@@ -1029,10 +1187,11 @@
         if (id !== p2pId) { p2pClose(); p2pId = id; loadStore(); }
         p2pStore.K = await deriveK(id, $('p2pPassInput').value);
         delete p2pStore.token; token = '';
+        if ($('remP2P').checked) delete p2pStore.tmp; else p2pStore.tmp = 1;
         saveStore();
         btn.textContent = 'Buscando la TV…';
         await p2pOpen();
-        await p2pGetToken((t) => { $('loginErr').textContent = t; btn.textContent = 'Esperando a la TV…'; });
+        await p2pGetToken((t) => { $('loginErr').textContent = t; enterSay(t); btn.textContent = 'Esperando a la TV…'; });
         $('loginErr').textContent = '';
         $('p2pPassInput').value = '';
         loggedOut = false;
@@ -1041,6 +1200,7 @@
         console.warn(e);
         if (e.code === 'auth' || e.code === 'noid') { delete p2pStore.K; saveStore(); p2pClose(); }
         $('loginErr').textContent = e instanceof P2PError ? e.message : 'No se pudo conectar con la TV. Inténtalo de nuevo.';
+        enterHide(true);
       } finally {
         btn.textContent = 'Conectar'; validateLogin();
       }
@@ -1051,22 +1211,25 @@
         method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ user: $('userInput').value.trim(), pass: $('passInput').value, dev: devName, did: DID }),
       });
-      if (!r.ok) { $('loginErr').textContent = await r.text(); return; }
+      if (!r.ok) { $('loginErr').textContent = await r.text(); enterHide(true); return; }
       let j = await r.json();
       if (r.status === 202) {
-        j = await awaitApproval(j, (t) => { $('loginErr').textContent = t; btn.textContent = 'Esperando a la TV…'; });
+        j = await awaitApproval(j, (t) => { $('loginErr').textContent = t; enterSay(t); btn.textContent = 'Esperando a la TV…'; });
         $('loginErr').textContent = '';
       }
+      homeTmp = !$('remUser').checked;
       rememberProfile(j.token, j.user);
       $('passInput').value = '';
       loggedOut = false;
       connect();
     } catch (e) {
       $('loginErr').textContent = e instanceof P2PError ? e.message : 'No se encuentra la TV. Revisa que esté encendida y en la misma red de wifi.';
+      enterHide(true);
     } finally {
       btn.textContent = 'Conectar'; validateLogin();
     }
   });
+  let homeTmp = !!sessionStorage.getItem('token');
   function rememberProfile(t, user) {
     token = t; savedUser = user;
     if (P2P) {
@@ -1076,7 +1239,8 @@
       if (np) deriveK(p2pId, np).then((K) => { p2pStore.K = K; saveStore(); });
       return;
     }
-    localStorage.setItem('token', t);
+    (homeTmp ? sessionStorage : localStorage).setItem('token', t);
+    (homeTmp ? localStorage : sessionStorage).removeItem('token');
     localStorage.setItem('user', user);
     localStorage.removeItem('pin'); pin = '';
   }
@@ -1088,6 +1252,7 @@
   }
   function setOverlay(text, spinning = true) {
     if (!text) { $('overlay').classList.add('hidden'); return; }
+    if (spinning) enterSay(text); else enterHide();
     $('overlay').classList.remove('hidden');
     $('overlayText').textContent = text;
     $('overlay').querySelector('.spinner').style.display = spinning ? '' : 'none';
@@ -1129,7 +1294,12 @@
 
   // ---------- Cerrar sesión ----------
   $('logoutBtn').addEventListener('click', () => {
-    $('logoutDesc').textContent = authKind === 'token'
+    const kept = P2P && p2pStore.K && !p2pStore.tmp;
+    $('sheetForget').classList.toggle('hidden', !kept);
+    $('logoutDesc').textContent = kept
+      ? 'Tu contraseña queda recordada en este equipo: para volver, toca «Conectar» en Mis TVs.'
+      : P2P ? 'Para volver tendrás que escribir la contraseña de tu perfil.'
+      : authKind === 'token'
       ? 'Este equipo dejará de estar recordado. Para volver, entra con tu usuario y contraseña.'
       : 'Se desconectará de la TV y tendrás que escribir el PIN otra vez.';
     $('sheet').classList.remove('hidden');
@@ -1138,16 +1308,20 @@
   $('sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') $('sheet').classList.add('hidden'); });
   $('sheetOk').addEventListener('click', () => {
     $('sheet').classList.add('hidden');
-    logout('Sesión cerrada.');
+    logout('Sesión cerrada.', !p2pStore.tmp);
   });
-  function logout(msg) {
+  $('sheetForget').addEventListener('click', () => {
+    $('sheet').classList.add('hidden');
+    logout('Sesión cerrada. Este equipo ya no recuerda la contraseña.');
+  });
+  function logout(msg, keepPass) {
     loggedOut = true;
     clearTimeout(retryTimer);
     // Al salir a proposito, la TV olvida este equipo.
     if (token) send({ t: 'forget' });
     localStorage.removeItem('pin'); pin = '';
-    localStorage.removeItem('token'); token = '';
-    if (P2P) { p2pStore = { k: p2pStore.k }; saveStore(); setTimeout(p2pClose, 300); }
+    localStorage.removeItem('token'); sessionStorage.removeItem('token'); token = '';
+    if (P2P) { p2pStore = keepPass && p2pStore.K ? { k: p2pStore.k, K: p2pStore.K } : { k: p2pStore.k }; saveStore(); setTimeout(p2pClose, 300); }
     authKind = ''; accountUser = null;
     if (ws) { try { ws.close(); } catch (_) {} }
     ws = null;
@@ -1584,6 +1758,7 @@
     if (kind === 'lost' && goneAs === 'off') return;
     goneAs = kind;
     if (kind === 'seek') { showApp(); setStatus('Buscando la TV…', 'warn'); setOverlay('Se perdió la conexión. Buscando la TV…'); return; }
+    enterHide();
     const t = GONE[kind];
     $('awayTitle').textContent = t[0]; $('awayText').textContent = t[1]; $('awayWait').textContent = t[2];
     const me = P2P && tvList().find((x) => x.id === p2pId);
@@ -1896,6 +2071,7 @@
       if (m.on === false) tvGone('off');
     } else if (m.t === 'hello') {
       connected = true;
+      enterOk();
       send({ t: 'ping' }); // el latido empieza ya
       send({ t: 'replies' });
       pushAsk();
@@ -2246,7 +2422,12 @@
       x.addEventListener('click', () => {
         if (!confirm('¿Quitar «' + tvLabel(t) + '» de la lista? Para volver a entrar tendrás que escribir su ID y contraseña.')) return;
         saveTvList(tvList().filter((y) => y.id !== t.id));
-        localStorage.removeItem('p2p:' + t.id);
+        localStorage.removeItem('p2p:' + t.id); sessionStorage.removeItem('p2p:' + t.id);
+        if (t.id === p2pId && loginOpen()) {
+          localStorage.setItem('p2pNo', t.id); localStorage.removeItem('p2pId');
+          p2pId = ''; p2pStore = {}; token = ''; $('idInput').value = '';
+          history.replaceState(null, '', location.pathname + location.search);
+        }
         renderTvs();
       });
       row.append(x);
@@ -2282,7 +2463,7 @@
     p2pClose();
     connected = false;
     p2pId = id; localStorage.setItem('p2pId', id);
-    loadStore();
+    loadStore(); keepTv();
     token = p2pStore.token || ''; savedUser = p2pStore.user || ''; pin = '';
     replies = []; renderReplies(); pushOn = false; pushKey = '';
     rememberTv(id, { last: Date.now() });
@@ -2290,10 +2471,10 @@
     const askPass = (msg) => { loggedOut = true; showLogin(msg || ('Escribe la contraseña de «' + tvLabel(tvList().find((t) => t.id === id) || { id }) + '».')); setTimeout(() => $('p2pPassInput').focus(), 50); };
     if (!token && !p2pStore.K) { askPass(); return; }
     loggedOut = false;
-    if (token) { connect(); return; }
+    if (token) { enterShow('Conectando con la TV…'); connect(); return; }
     // Hay contraseña guardada pero no sesión: se entra con ella.
-    showApp(); setStatus('Conectando…', 'warn'); setOverlay('Buscando la TV…');
-    p2pOpen().then(p2pGetToken).then(() => { if (p2pId === id) connect(); }).catch((e) => {
+    enterShow('', true); showApp(); setStatus('Conectando…', 'warn'); setOverlay('Buscando la TV…');
+    p2pOpen().then(() => p2pGetToken()).then(() => { if (p2pId === id) connect(); }).catch((e) => {
       if (p2pId !== id) return;
       if (e.code === 'auth' || e.code === 'noid') { delete p2pStore.K; saveStore(); }
       askPass(e instanceof P2PError ? e.message : 'No se pudo conectar con esa TV.');
@@ -2556,7 +2737,7 @@
     startWatch();
     if (!ws && !loggedOut && (pin || token) && !goneAs) connect();
   });
-  if (pin || token) connect(); else showLogin();
+  if (pin || token) { enterShow('Conectando con la TV…'); connect(); } else showLogin();
 })();
 </script>
 </body>

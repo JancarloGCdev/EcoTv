@@ -126,6 +126,7 @@ class StreamServer(
             "/manifest.webmanifest" -> asset("web/manifest.webmanifest", "application/manifest+json")
             "/legal.html" -> asset("web/legal.html", "text/html; charset=utf-8")
             "/licencias.txt" -> asset("web/licencias.txt", "text/plain; charset=utf-8")
+            "/letra.woff2" -> asset("web/letra.woff2", "font/woff2")
             "/icon-192.png" -> asset("web/icon-192.png", "image/png")
             "/info" -> json(Response.Status.OK, JSONObject()
                 .put("name", tvName())
