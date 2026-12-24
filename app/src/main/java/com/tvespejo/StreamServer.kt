@@ -541,7 +541,8 @@ class StreamServer(
                     sendText(devicesJson(this))
                 }
                 else -> Controller.handle(ctx, msg)?.let { err ->
-                    sendText(JSONObject().put("t", "error").put("msg", err).toString())
+                    if (err.startsWith("power:")) sendText(JSONObject().put("t", "power").put("s", err.removePrefix("power:")).toString())
+                    else sendText(JSONObject().put("t", "error").put("msg", err).toString())
                 }
             }
         }

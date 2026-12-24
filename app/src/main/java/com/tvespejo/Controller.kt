@@ -1,7 +1,10 @@
 package com.tvespejo
 
+import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.media.AudioManager
+import android.os.Build
+import android.os.PowerManager
 import android.os.SystemClock
 import android.view.KeyEvent
 import org.json.JSONObject
@@ -65,12 +68,28 @@ object Controller {
             "prev" -> media(am, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
             "ff" -> media(am, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)
             "rew" -> media(am, KeyEvent.KEYCODE_MEDIA_REWIND)
+            "power" -> return power(ctx)
             else -> {
                 val svc = ControlService.instance ?: return NO_A11Y
                 if (!svc.key(k)) return null // sin foco donde moverse: no es un error para mostrar
             }
         }
         return null
+    }
+
+    /**
+     * Botón de apagar: pone la TV en reposo. Encenderla desde el celular no es
+     * posible en general: en reposo muchas TVs cortan el Wi-Fi a los pocos
+     * segundos. La respuesta «power:…» la convierte StreamServer en un aviso.
+     */
+    private fun power(ctx: Context): String {
+        val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
+        if (!pm.isInteractive) return "power:asleep"
+        val svc = ControlService.instance ?: return NO_A11Y
+        if (Build.VERSION.SDK_INT >= 28 && svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN)) return "power:off"
+        // Si la TV no deja ponerla en reposo así, se abre su menú de apagado.
+        svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_POWER_DIALOG)
+        return "power:menu"
     }
 
     private fun media(am: AudioManager, code: Int) {
