@@ -122,7 +122,29 @@ Las primeras versiones usaban Tailscale para salir de casa. Ya no hace falta
 y se quitó de la pantalla de la TV; el código sigue en `tsnet/` y
 `RemoteAccess.kt` por si alguien quiere retomarlo.
 
+## ¿En qué televisores funciona?
+
+| Equipo | ¿Funciona? |
+| --- | --- |
+| **Google TV** (teles y cajitas) | Sí. Probada en un Kalley con Android 14 |
+| **Android TV** 7.0 o superior (teles y cajitas) | Debería: usa lo mismo que Google TV, pero no se ha probado en cada marca |
+| **Fire TV** con Fire OS (basado en Android) | Quizás, sin probar. Es posible que haya que activar el control desde un PC |
+| Fire TV con Vega OS | No: no instala apps de Android |
+| Samsung (Tizen), LG (webOS), Roku, Apple TV, VIDAA | No: no usan Android |
+
+- Hace falta un procesador ARM (32 o 64 bits), que es lo que traen casi todos.
+- El **sonido de la TV en el celular** y el espejo completo necesitan
+  Android 10 o superior; en versiones anteriores solo hay imagen y control.
+- **Desde el celular** no se instala nada: vale cualquier iPhone, Android o
+  PC con un navegador actualizado.
+
 ## Descargar (sin PC)
+
+La APK **es** el instalador: un solo archivo, no hay otro programa aparte. El
+código de Downloader solo es un atajo que descarga la última APK de este
+repositorio y abre la ventana de instalación de Android. Al terminar puedes
+borrar el archivo descargado (Downloader lo ofrece); la app queda instalada.
+Para actualizar se repite lo mismo: se instala encima y conserva tus datos.
 
 En la TV, con la app **Downloader** (de AFTVnews, en Google Play):
 
@@ -131,7 +153,7 @@ En la TV, con la app **Downloader** (de AFTVnews, en Google Play):
 2. En Downloader escribe el código **`1566089`** (o la dirección
    `jancarlogcdev.github.io/TVMirrorToIphone/descargar`). Los dos llevan a la
    última versión publicada en
-   [Releases](https://github.com/JancarloGCdev/TVMirrorToIphone/releases/latest)).
+   [Releases](https://github.com/JancarloGCdev/TVMirrorToIphone/releases/latest).
 3. Instala y abre **TV Espejo**: activa el control en Accesibilidad (paso 1),
    pulsa *Iniciar* y acepta el aviso para compartir la pantalla (paso 2), y
    escanea el código QR con el iPhone (paso 3).
@@ -194,4 +216,17 @@ Después puedes apagar la depuración: los permisos quedan guardados.
 
 ## Licencia
 
-GPL-3.0. Ver [LICENSE](LICENSE).
+[MIT](LICENSE): puedes usar, modificar, compartir y hacer fork de este
+proyecto, también con fines comerciales, siempre que conserves el aviso de
+autoría y la licencia.
+
+Se entrega **tal cual, sin garantía**: los autores no responden por daños ni
+por el uso que se le dé. Úsalo solo en televisores tuyos o con permiso de su
+dueño, y respeta las condiciones de las apps y contenidos que muestres.
+
+Usa librerías de terceros, cada una con su propia licencia:
+[NanoHTTPD](https://github.com/NanoHttpd/nanohttpd) (BSD-3-Clause),
+[ZXing](https://github.com/zxing/zxing) (Apache-2.0),
+[Pion WebRTC](https://github.com/pion/webrtc) (MIT),
+[coder/websocket](https://github.com/coder/websocket) (ISC) y
+[Tailscale](https://github.com/tailscale/tailscale) (BSD-3-Clause).
