@@ -23,6 +23,12 @@ propios.
   de inicio). La TV cifra cada aviso ella misma (Web Push), sin servidor.
 - **Varias TVs** en la misma página, como la libreta de AnyDesk: se ve cuáles
   están encendidas y se cambia de una a otra con un toque en el nombre.
+- **Bandeja de mensajes en la TV**: todo lo que te mandaron (texto, notas de
+  voz, programados y respuestas), filtrado por equipo.
+- **Equipos quitados no vuelven solos**: si quitas un equipo de la lista,
+  aunque sepa la contraseña tiene que esperar a que lo acepten en la TV
+  (con límites contra el abuso: una solicitud a la vez, espera creciente tras
+  cada rechazo). El PIN cambia solo para que el enlace viejo no sirva.
 - **Arranca sola** al encender la TV.
 - **No estorba:** la TV solo captura la pantalla mientras alguien mira
   desde el celular, así que el aviso de "compartiendo pantalla" desaparece
@@ -122,8 +128,9 @@ En la TV, con la app **Downloader** (de AFTVnews, en Google Play):
 
 1. Permite que Downloader instale apps: *Configuración → Apps → Seguridad
    y restricciones → Fuentes desconocidas → Downloader*.
-2. En Downloader escribe `jancarlogcdev.github.io/TVMirrorToIphone/descargar`
-   (lleva a la última versión publicada en
+2. En Downloader escribe el código **`1566089`** (o la dirección
+   `jancarlogcdev.github.io/TVMirrorToIphone/descargar`). Los dos llevan a la
+   última versión publicada en
    [Releases](https://github.com/JancarloGCdev/TVMirrorToIphone/releases/latest)).
 3. Instala y abre **TV Espejo**: activa el control en Accesibilidad (paso 1),
    pulsa *Iniciar* y acepta el aviso para compartir la pantalla (paso 2), y

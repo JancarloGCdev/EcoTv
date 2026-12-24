@@ -124,6 +124,7 @@ class StreamServer(
             "/p2p-token" -> p2pToken(session)
             "/check" -> authenticate(session) ?: text(Response.Status.OK, "ok")
             "/login" -> login(session)
+            "/login-wait" -> loginWait(session)
             else -> text(Response.Status.NOT_FOUND, "No encontrado")
         }
     }
@@ -142,9 +143,50 @@ class StreamServer(
         if (Auth.p2pKey(ctx) == null) {
             return text(Response.Status.FORBIDDEN, "La TV no tiene perfil. Créalo en casa (paso 3).")
         }
-        return json(Response.Status.OK, JSONObject()
-            .put("token", Auth.newToken(ctx))
-            .put("user", Auth.accountUser(ctx)))
+        val body = readJson(session) ?: JSONObject()
+        // Por el canal P2P todos llegan desde 127.0.0.1: la espera tras un rechazo va por equipo.
+        return grant(Approvals.didHash(body.optString("did")), cleanName(body.optString("dev")), "internet", "")
+    }
+
+    private fun readJson(session: IHTTPSession): JSONObject? = try {
+        val files = HashMap<String, String>()
+        session.parseBody(files)
+        val raw = files["postData"] ?: "{}"
+        if (raw.length > 4096) null else JSONObject(raw)
+    } catch (_: Exception) { null }
+
+    /**
+     * La contraseña ya es correcta: entrega el token, o, si este equipo necesita
+     * que lo acepten en la TV, crea la solicitud y devuelve 202 con una clave
+     * para preguntar en /login-wait.
+     */
+    private fun grant(didh: String, dev: String, via: String, ipKey: String): Response {
+        if (!Approvals.needs(ctx, didh)) {
+            Approvals.trust(ctx, didh)
+            return json(Response.Status.OK, JSONObject()
+                .put("token", Auth.newToken(ctx, dev, didh))
+                .put("user", Auth.accountUser(ctx)))
+        }
+        return when (val r = Approvals.request(ctx, didh, dev, via, ipKey)) {
+            is Approvals.Result.Refused -> text(Response.Status.TOO_MANY_REQUESTS, r.msg)
+            is Approvals.Result.Pending -> json(Response.Status.ACCEPTED, JSONObject()
+                .put("pending", r.req.id).put("key", r.req.key)
+                .put("msg", "La contraseña es correcta. Falta que alguien te acepte en la TV."))
+        }
+    }
+
+    /** El celular pregunta si ya lo aceptaron en la TV. */
+    private fun loginWait(session: IHTTPSession): Response {
+        val r = Approvals.poll(param(session, "id") ?: "", param(session, "key") ?: "")
+            ?: return text(Response.Status.GONE, "La solicitud ya no existe. Vuelve a entrar.")
+        return when (r.state) {
+            "ok" -> json(Response.Status.OK, JSONObject()
+                .put("token", Auth.newToken(ctx, r.name, r.didh))
+                .put("user", Auth.accountUser(ctx)))
+            "denied" -> text(Response.Status.FORBIDDEN, "La TV rechazó la entrada.")
+            "expired" -> text(Response.Status.GONE, "Nadie contestó en la TV. Vuelve a intentarlo en un rato.")
+            else -> json(Response.Status.ACCEPTED, JSONObject().put("wait", true))
+        }
     }
 
     private fun login(session: IHTTPSession): Response {
@@ -152,13 +194,7 @@ class StreamServer(
         val ip = ipOf(session)
         val locked = Auth.lockedSeconds(ip)
         if (locked > 0) return tooMany(locked)
-        val body = try {
-            val files = HashMap<String, String>()
-            session.parseBody(files)
-            JSONObject(files["postData"] ?: "{}")
-        } catch (_: Exception) {
-            return text(Response.Status.BAD_REQUEST, "Datos no válidos")
-        }
+        val body = readJson(session) ?: return text(Response.Status.BAD_REQUEST, "Datos no válidos")
         val user = body.optString("user").trim()
         val pass = body.optString("pass")
         val dev = cleanName(body.optString("dev"))
@@ -170,14 +206,11 @@ class StreamServer(
             return text(Response.Status.FORBIDDEN, "Usuario o contraseña incorrectos.")
         }
         Auth.succeeded(ip)
-        return json(Response.Status.OK, JSONObject()
-            .put("token", Auth.newToken(ctx, dev))
-            .put("user", Auth.accountUser(ctx)))
+        return grant(Approvals.didHash(body.optString("did")), dev, if (isRemote(session)) "internet" else "casa", ip)
     }
 
     /** Nombre del equipo que manda la pagina ("iPhone · Safari"): solo para mostrarlo. */
-    private fun cleanName(s: String?): String =
-        (s ?: "").filter { it.isLetterOrDigit() || it in " ·.-_()" }.trim().take(40)
+    private fun cleanName(s: String?): String = Safe.line(s, 40)
 
     /** Lista para la pagina: quienes estan conectados ahora y que equipos quedaron recordados. */
     private fun devicesJson(me: Client): String {
@@ -242,6 +275,8 @@ class StreamServer(
         /** Conexion solo para el microfono del karaoke: no recibe imagen ni aparece en la lista. */
         val micOnly: Boolean = param(handshake, "role") == "mic"
         fun tokenId(): String? = token?.let { Auth.tokenId(it) }
+        /** Huella del identificador del equipo que manda la página. */
+        val didh: String = Approvals.didHash(param(handshake, "did"))
 
         // Mensaje de voz: llega en trozos de texto (base64) para pasar igual por
         // la red de casa y por el canal P2P; aqui se vuelve a armar.
@@ -407,7 +442,10 @@ class StreamServer(
         }
 
         override fun onMessage(message: WebSocketFrame) {
-            val msg = try { JSONObject(message.textPayload) } catch (_: Exception) { return }
+            val raw = message.textPayload ?: return
+            // Ningún mensaje de la página es tan grande (la voz va en trozos de 12 KB).
+            if (raw.length > 256 * 1024) return
+            val msg = try { JSONObject(raw) } catch (_: Exception) { return }
             when (msg.optString("t")) {
                 "ping" -> {}
                 "keyframe" -> streamer.requestKeyFrame()
@@ -476,13 +514,24 @@ class StreamServer(
                 "removedev" -> {
                     var tid = msg.optString("id")
                     val target = sessions.firstOrNull { it.sid == msg.optString("sid") }
+                    var removed = false
                     if (target != null && target !== this) {
                         target.tokenId()?.let { tid = it }
+                        // No se bloquea al propio equipo (otra pestaña del mismo celular).
+                        if (target.didh.isEmpty() || target.didh != didh) Approvals.block(ctx, target.didh, target.devName)
                         target.kick("removed")
+                        removed = true
                     }
                     if (tid.isNotEmpty() && tid != tokenId()) {
+                        Auth.deviceOf(ctx, tid)?.let { (h, n) -> if (h != didh) Approvals.block(ctx, h, n) }
                         Auth.revokeById(ctx, tid)
                         for (c in sessions) if (c !== this && c.tokenId() == tid) c.kick("removed")
+                        removed = true
+                    }
+                    if (removed) {
+                        // El equipo quitado pudo guardar el PIN (va en el enlace del QR): se cambia.
+                        Prefs.newPin(ctx)
+                        for (c in sessions) if (c !== this && c.authKind == AUTH_PIN) c.kick("pin")
                     }
                     sendText(devicesJson(this))
                 }

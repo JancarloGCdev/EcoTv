@@ -168,12 +168,12 @@ object Auth {
         try { JSONArray(sp(ctx).getString("tokens", "[]")) } catch (_: Exception) { JSONArray() }
 
     @Synchronized
-    fun newToken(ctx: Context, name: String = ""): String {
+    fun newToken(ctx: Context, name: String = "", didh: String = ""): String {
         val raw = ByteArray(32).also { rnd.nextBytes(it) }
         val token = b64(raw)
         val list = tokens(ctx)
         val now = System.currentTimeMillis()
-        list.put(JSONObject().put("h", b64(sha256(token))).put("t", now).put("l", now).put("n", name))
+        list.put(JSONObject().put("h", b64(sha256(token))).put("t", now).put("l", now).put("n", Safe.line(name)).put("d", didh))
         // Se conservan solo los mas recientes.
         val trimmed = JSONArray()
         for (i in maxOf(0, list.length() - MAX_TOKENS) until list.length()) trimmed.put(list.get(i))
@@ -207,7 +207,7 @@ object Auth {
             val o = list.optJSONObject(i) ?: continue
             if (o.optString("h") != h) continue
             o.put("l", System.currentTimeMillis())
-            if (name.isNotEmpty()) o.put("n", name)
+            if (name.isNotEmpty()) o.put("n", Safe.line(name))
             sp(ctx).edit().putString("tokens", list.toString()).commit()
             return
         }
@@ -227,6 +227,18 @@ object Auth {
                 .put("l", o.optLong("l", o.optLong("t"))))
         }
         return out
+    }
+
+    /** Huella del equipo al que se le dio ese token (para no dejarlo volver sin aprobación). */
+    @Synchronized
+    fun deviceOf(ctx: Context, id: String): Pair<String, String>? {
+        if (id.length < 6) return null
+        val list = tokens(ctx)
+        for (i in 0 until list.length()) {
+            val o = list.optJSONObject(i) ?: continue
+            if (o.optString("h").startsWith(id)) return Pair(o.optString("d"), o.optString("n"))
+        }
+        return null
     }
 
     /** Olvida un equipo recordado: tendra que volver a entrar con la contrasena. */

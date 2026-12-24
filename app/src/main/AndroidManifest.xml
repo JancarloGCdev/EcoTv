@@ -52,6 +52,19 @@
 
         <!-- Ventana para responder un mensaje con el control remoto. -->
         <activity
+            android:name=".ApproveActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <activity
+            android:name=".InboxActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
+
+        <activity
             android:name=".ReplyActivity"
             android:excludeFromRecents="true"
             android:exported="false"

@@ -51,6 +51,8 @@ class MainActivity : Activity() {
     private lateinit var btnProfile: View
     private lateinit var rightTitle: TextView
     private lateinit var autoStart: Switch
+    private lateinit var approveNew: Switch
+    private lateinit var btnInbox: android.widget.Button
 
     private lateinit var qr: ImageView
     private lateinit var qrHint: TextView
@@ -216,7 +218,30 @@ class MainActivity : Activity() {
                 addState(intArrayOf(), Ui.rounded(this@MainActivity, Color.TRANSPARENT, 14f))
             }
         }
-        left.addView(autoStart, LinearLayout.LayoutParams(-2, -2))
+        // Bandeja de mensajes y aprobación de equipos nuevos.
+        val extras = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        extras.addView(autoStart, LinearLayout.LayoutParams(-2, -2))
+        btnInbox = Ui.button(this, "Mensajes") { startActivity(Intent(this, InboxActivity::class.java)) }
+            .apply { isSingleLine = true }
+        extras.addView(btnInbox, LinearLayout.LayoutParams(-2, -2).apply { marginStart = Ui.dp(this@MainActivity, 12f) })
+        left.addView(extras, LinearLayout.LayoutParams(-2, -2))
+        approveNew = Switch(this).apply {
+            text = "  Aprobar en la TV los equipos nuevos (aunque sepan la contraseña)"
+            setTextColor(Ui.TEXT)
+            textSize = 16f
+            isChecked = Approvals.requireNew(this@MainActivity)
+            setOnCheckedChangeListener { _, on -> Approvals.setRequireNew(this@MainActivity, on) }
+            val p = Ui.dp(context, 12f); setPadding(p, p, p, p)
+            background = android.graphics.drawable.StateListDrawable().apply {
+                addState(intArrayOf(android.R.attr.state_focused),
+                    Ui.rounded(this@MainActivity, Ui.CARD_ACTIVE, 14f, Ui.ACCENT, 2f))
+                addState(intArrayOf(), Ui.rounded(this@MainActivity, Color.TRANSPARENT, 14f))
+            }
+        }
+        left.addView(approveNew, LinearLayout.LayoutParams(-2, -2))
 
         // Si algo no cabe, la columna se desplaza sola al mover el foco.
         val leftScroll = ScrollView(this).apply {
@@ -295,6 +320,10 @@ class MainActivity : Activity() {
     }
 
     private fun refresh() {
+        val unread = Inbox.unread(this)
+        btnInbox.text = when (unread) { 0 -> "Mensajes"; 1 -> "Mensajes · 1 nuevo"; else -> "Mensajes · $unread nuevos" }
+        val req = Approvals.requireNew(this)
+        if (approveNew.isChecked != req) approveNew.isChecked = req
         val control = ControlService.instance != null
         val running = Hub.running
         val clients = StreamServer.clientCount

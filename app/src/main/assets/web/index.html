@@ -525,6 +525,32 @@
   const sha256 = async (u8) => new Uint8Array(await crypto.subtle.digest('SHA-256', u8));
   const rnd = (n) => crypto.getRandomValues(new Uint8Array(n));
   class P2PError extends Error { constructor(msg, code) { super(msg); this.code = code; } }
+  // Identificador al azar de este equipo (solo para que la TV lo reconozca; si
+  // lo quitan de la lista, tendrá que esperar a que lo acepten en la TV).
+  const DID = (() => {
+    let d = localStorage.getItem('did');
+    if (!d || !/^[A-Za-z0-9_-]{16,64}$/.test(d)) {
+      const b = crypto.getRandomValues(new Uint8Array(18));
+      d = btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      localStorage.setItem('did', d);
+    }
+    return d;
+  })();
+  // La contraseña es correcta pero la TV pide aceptar este equipo: se espera la respuesta.
+  async function awaitApproval(j, show) {
+    const end = Date.now() + 100000;
+    show(j.msg || 'Falta que te acepten en la TV.');
+    while (Date.now() < end) {
+      await new Promise((r) => setTimeout(r, 2000));
+      let r;
+      try { r = await apiFetch('/login-wait?id=' + encodeURIComponent(j.pending) + '&key=' + encodeURIComponent(j.key), { cache: 'no-store' }); }
+      catch (e) { continue; }
+      if (r.status === 202) { show('Contraseña correcta. Esperando que te acepten en la TV… ' + Math.max(0, Math.round((end - Date.now()) / 1000)) + ' s'); continue; }
+      if (r.ok) return r.json();
+      throw new P2PError(await r.text(), 'denied');
+    }
+    throw new P2PError('Nadie contestó en la TV. Vuelve a intentarlo en un rato.', 'denied');
+  }
 
   const hp = new URLSearchParams(location.hash.slice(1));
   let p2pId = ((P2P && hp.get('id')) || localStorage.getItem('p2pId') || '').replace(/\D/g, '');
@@ -766,10 +792,12 @@
     return w;
   }
 
-  async function p2pGetToken() {
-    const r = await apiFetch('/p2p-token', { method: 'POST' });
+  async function p2pGetToken(show = (t) => setOverlay(t)) {
+    const r = await apiFetch('/p2p-token', { method: 'POST', body: JSON.stringify({ did: DID, dev: devName }) });
+    if (r.status === 429) throw new P2PError(await r.text(), 'denied');
     if (!r.ok) throw new P2PError(await r.text(), 'auth');
-    const j = await r.json();
+    let j = await r.json();
+    if (r.status === 202) j = await awaitApproval(j, show);
     token = j.token; savedUser = j.user;
     p2pStore.token = j.token; p2pStore.user = j.user; saveStore();
   }
@@ -881,7 +909,8 @@
         saveStore();
         btn.textContent = 'Buscando la TV…';
         await p2pOpen();
-        await p2pGetToken();
+        await p2pGetToken((t) => { $('loginErr').textContent = t; btn.textContent = 'Esperando a la TV…'; });
+        $('loginErr').textContent = '';
         $('p2pPassInput').value = '';
         loggedOut = false;
         connect();
@@ -897,16 +926,20 @@
     try {
       const r = await fetch('/login', {
         method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user: $('userInput').value.trim(), pass: $('passInput').value, dev: devName }),
+        body: JSON.stringify({ user: $('userInput').value.trim(), pass: $('passInput').value, dev: devName, did: DID }),
       });
       if (!r.ok) { $('loginErr').textContent = await r.text(); return; }
-      const j = await r.json();
+      let j = await r.json();
+      if (r.status === 202) {
+        j = await awaitApproval(j, (t) => { $('loginErr').textContent = t; btn.textContent = 'Esperando a la TV…'; });
+        $('loginErr').textContent = '';
+      }
       rememberProfile(j.token, j.user);
       $('passInput').value = '';
       loggedOut = false;
       connect();
     } catch (e) {
-      $('loginErr').textContent = 'No se encuentra la TV. Revisa que esté encendida y en la misma red de wifi.';
+      $('loginErr').textContent = e instanceof P2PError ? e.message : 'No se encuentra la TV. Revisa que esté encendida y en la misma red de wifi.';
     } finally {
       btn.textContent = 'Conectar'; validateLogin();
     }
@@ -1390,7 +1423,7 @@
       retryTimer = setTimeout(connect, 3000);
       return;
     }
-    const sock = openSocket(`${cred()}&mode=${mode}&res=${bigScreen ? 1080 : 720}&dev=${encodeURIComponent(devName)}${P2P ? '&via=id' : ''}&audio=${audioOn ? 1 : 0}`);
+    const sock = openSocket(`${cred()}&mode=${mode}&res=${bigScreen ? 1080 : 720}&dev=${encodeURIComponent(devName)}&did=${DID}${P2P ? '&via=id' : ''}&audio=${audioOn ? 1 : 0}`);
     const oldSock = ws;
     ws = sock;
     if (oldSock) { try { oldSock.close(); } catch (e) {} } // no dejar conexiones viejas abiertas en la TV

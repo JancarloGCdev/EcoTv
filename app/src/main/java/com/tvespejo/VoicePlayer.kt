@@ -34,6 +34,7 @@ object VoicePlayer {
             return
         }
         val dur = if (seconds > 0) " · $seconds s" else ""
+        Inbox.add(app, "voice", if (seconds > 0) "Nota de voz de $seconds s" else "Nota de voz", from)
         MessageOverlay.show(app, "De $from$dur", title = "Mensaje de voz", showMs = ((seconds + 3) * 1000L).coerceIn(5_000L, 35_000L))
         main.post {
             queue.addLast(f)

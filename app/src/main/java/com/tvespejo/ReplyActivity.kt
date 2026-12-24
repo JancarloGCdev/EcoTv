@@ -27,6 +27,7 @@ class ReplyActivity : Activity() {
     private val autoClose = Runnable { finish() }
     private var msgText = ""
     private var from = ""
+    private var inboxId = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,6 +44,7 @@ class ReplyActivity : Activity() {
     private fun build(i: Intent) {
         msgText = i.getStringExtra("text").orEmpty()
         from = i.getStringExtra("from").orEmpty()
+        inboxId = i.getStringExtra("id").orEmpty()
         val title = i.getStringExtra("title") ?: "Mensaje"
         val ctx = this
 
@@ -123,7 +125,7 @@ class ReplyActivity : Activity() {
     }
 
     private fun send(answer: String) {
-        Messages.reply(this, msgText, from, answer)
+        Messages.reply(this, msgText, from, answer, inboxId)
         MessageOverlay.show(applicationContext, "«$answer»", title = "Respuesta enviada", showMs = 3_000L)
         finish()
     }

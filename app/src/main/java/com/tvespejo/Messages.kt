@@ -54,15 +54,19 @@ object Messages {
      * Muestra un mensaje en la TV. Devuelve null si salió bien o el texto del error.
      * [ask]: abre la ventana para responder con el control.
      */
-    fun deliver(ctx: Context, text: String, from: String, speak: Boolean, ask: Boolean, title: String? = null): String? {
+    fun deliver(ctx: Context, rawText: String, rawFrom: String, speak: Boolean, ask: Boolean, title: String? = null): String? {
         val app = ctx.applicationContext
+        val text = Safe.text(rawText, 300)
+        val from = Safe.line(rawFrom, 40).ifEmpty { "Equipo sin nombre" }
+        if (text.isEmpty()) return "Escribe un mensaje primero."
+        val inboxId = Inbox.add(app, if (title != null) "sched" else "text", text, from, ask)
         if (speak) Speaker.say(app, text)
         val head = title ?: "Mensaje de $from"
         if (ask) {
             val i = Intent(app, ReplyActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .putExtra("text", text).putExtra("from", from).putExtra("title", head)
-                .putExtra("id", java.util.UUID.randomUUID().toString().take(8))
+                .putExtra("id", inboxId)
             try {
                 app.startActivity(i)
                 return null
@@ -80,8 +84,11 @@ object Messages {
 
     // ---------------- Respuestas ----------------
 
-    fun reply(ctx: Context, msgText: String, from: String, answer: String) {
+    fun reply(ctx: Context, msgText: String, from: String, rawAnswer: String, inboxId: String = "") {
         val app = ctx.applicationContext
+        val answer = Safe.text(rawAnswer, 200)
+        if (answer.isEmpty()) return
+        Inbox.setReply(app, inboxId, answer)
         val item = JSONObject()
             .put("id", java.util.UUID.randomUUID().toString().take(8))
             .put("at", System.currentTimeMillis())
