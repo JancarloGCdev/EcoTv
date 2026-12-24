@@ -61,16 +61,25 @@ class ReplyActivity : Activity() {
         })
         card.addView(Ui.text(ctx, 16f, Ui.DIM).apply { text = "Responde con el control:" })
 
+        // Dos filas: en una sola, la última respuesta no cabía y quedaba aplastada.
         val quick = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(0, Ui.dp(ctx, 14f), 0, Ui.dp(ctx, 14f))
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, Ui.dp(ctx, 14f), 0, Ui.dp(ctx, 4f))
         }
+        quick.clipChildren = false
+        var line = LinearLayout(ctx)
         val answers = listOf("👍 Listo", "Ya voy", "Ahora no", "Llámame", "Gracias ❤️")
         var first: View? = null
         for ((n, a) in answers.withIndex()) {
             val b = Ui.button(ctx, a, primary = n == 0) { send(a) }
             if (first == null) first = b
-            quick.addView(b, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            if (n % 3 == 0) {
+                line = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; clipChildren = false }
+                quick.addView(line, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    bottomMargin = Ui.dp(ctx, 10f)
+                })
+            }
+            line.addView(b, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 marginEnd = Ui.dp(ctx, 14f)
             })
         }
