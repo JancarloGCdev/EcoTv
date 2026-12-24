@@ -42,9 +42,7 @@ class StreamServer(
     }
 
     /** Nombre de la TV (el que tiene en Ajustes), para la lista de TVs del celular. */
-    private fun tvName(): String =
-        (android.provider.Settings.Global.getString(ctx.contentResolver, "device_name")
-            ?: android.os.Build.MODEL ?: "TV").take(40)
+    private fun tvName(): String = Messages.tvName(ctx)
 
     private fun schedJson(): String = JSONObject().put("t", "sched").put("items", Schedules.list(ctx)).toString()
 

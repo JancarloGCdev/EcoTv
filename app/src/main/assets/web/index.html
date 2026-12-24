@@ -85,10 +85,9 @@
   @keyframes recpulse { 50% { box-shadow:0 0 0 8px #ef444433; } }
   .kara { display:flex; gap:10px; align-items:center; margin-top:8px; }
   .msgopts { display:flex; gap:8px; margin-top:8px; }
-  .mchip { flex:1; min-width:0; height:40px; border-radius:12px; border:0; background:var(--card); color:var(--txt); display:flex; align-items:center; justify-content:center; gap:6px; font-size:12.5px; font-weight:600; position:relative; white-space:nowrap; padding:0 6px; }
+  .mchip { flex:1 1 auto; min-width:0; height:40px; border-radius:12px; border:0; background:var(--card); color:var(--txt); display:flex; align-items:center; justify-content:center; gap:6px; font-size:12.5px; font-weight:600; position:relative; white-space:nowrap; padding:0 6px; }
   .mchip svg.i { width:17px; height:17px; flex:none; }
   .mchip span { overflow:hidden; text-overflow:ellipsis; }
-  #askBtn { flex:1.35; }
   .mchip.on { background:var(--acc); color:#fff; }
   .badge { position:absolute; top:-5px; right:-3px; min-width:18px; height:18px; border-radius:9px; background:var(--bad); color:#fff; font-size:11px; line-height:18px; padding:0 5px; }
   .days { display:flex; gap:6px; }
@@ -1670,7 +1669,7 @@
     } else if (m.t === 'replies') {
       replies = m.items || []; renderReplies();
     } else if (m.t === 'reply') {
-      if (m.item) { replies.push(m.item); renderReplies(); toast('Respondieron en la TV: «' + m.item.text + '»', true); }
+      if (m.item) { replies.push(m.item); renderReplies(); toast((m.item.tv ? m.item.tv + ' respondió: «' : 'Respondieron en la TV: «') + m.item.text + '»', true); }
     } else if (m.t === 'asked') {
       // la TV abrió la ventana para responder
     } else if (m.t === 'push') {
@@ -2130,7 +2129,7 @@
     const box = $('replyList'); box.textContent = '';
     if (!replies.length) { const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'Todavía no hay respuestas.'; box.append(e); return; }
     replies.slice().reverse().forEach((r) => {
-      box.append(devRow('«' + r.text + '»', ago(r.at) + (r.msg ? ' · a «' + r.msg + '»' : '') + (r.to ? ' · de ' + r.to : ''), false, null));
+      box.append(devRow('«' + r.text + '»', (r.tv ? r.tv + ' · ' : '') + ago(r.at) + (r.msg ? ' · en respuesta a «' + r.msg + '»' : '') + (r.to ? ', enviado por ' + r.to : ''), false, null));
     });
   }
   function openReplies() {

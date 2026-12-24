@@ -84,6 +84,11 @@ object Messages {
 
     // ---------------- Respuestas ----------------
 
+    /** Nombre de la TV (el que tiene en Ajustes): es el remitente de las respuestas. */
+    fun tvName(ctx: Context): String = Safe.line(
+        android.provider.Settings.Global.getString(ctx.contentResolver, "device_name")
+            ?: android.os.Build.MODEL ?: "", 40).ifEmpty { "TV" }
+
     fun reply(ctx: Context, msgText: String, from: String, rawAnswer: String, inboxId: String = "") {
         val app = ctx.applicationContext
         val answer = Safe.text(rawAnswer, 200)
@@ -92,7 +97,7 @@ object Messages {
         val item = JSONObject()
             .put("id", java.util.UUID.randomUUID().toString().take(8))
             .put("at", System.currentTimeMillis())
-            .put("to", from).put("msg", msgText.take(300)).put("text", answer.take(300))
+            .put("tv", tvName(app)).put("to", from).put("msg", msgText.take(300)).put("text", answer.take(300))
         synchronized(lock) {
             val f = file(app, "respuestas.json")
             val arr = readArray(f)
@@ -102,8 +107,8 @@ object Messages {
             write(f, keep.toString())
         }
         broadcast?.invoke(JSONObject().put("t", "reply").put("item", item).toString())
-        val body = "«${answer.take(120)}»" + if (msgText.isNotBlank()) " · a: ${msgText.take(60)}" else ""
-        pushAll(app, JSONObject().put("title", "Respondieron en la TV").put("body", body).put("tag", "reply-" + item.optString("id")))
+        val body = answer.take(120) + if (msgText.isNotBlank()) "\nEn respuesta a «${msgText.take(60)}»" else ""
+        pushAll(app, JSONObject().put("title", tvName(app)).put("body", body).put("tag", "reply-" + item.optString("id")))
         Log.i(TAG, "Respuesta desde la TV para $from")
     }
 
