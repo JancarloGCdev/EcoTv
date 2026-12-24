@@ -1,6 +1,6 @@
 {
-  "name": "TV Espejo",
-  "short_name": "TV Espejo",
+  "name": "Eco",
+  "short_name": "Eco",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

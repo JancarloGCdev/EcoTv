@@ -6,12 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="TV Espejo">
+<meta name="apple-mobile-web-app-title" content="Eco">
 <meta name="theme-color" content="#0b1220">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>TV Espejo</title>
+<title>Eco</title>
 <style>
   :root {
     --bg:#0b1220; --card:#131d31; --card2:#1a2742; --line:#26375a;
@@ -29,9 +29,10 @@
 
   /* ---------- Inicio de sesión ---------- */
   #login { min-height:calc(100vh - 60px); display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; gap:14px; padding:0 10px; }
-  #login .logo { width:72px; height:72px; border-radius:22px; background:linear-gradient(145deg,#3d8bfd,#2a5fc4); display:flex; align-items:center; justify-content:center; box-shadow:0 10px 30px #3d8bfd40; }
-  #login .logo svg.i { width:38px; height:38px; color:#fff; }
-  #login h1 { margin:6px 0 0; font-size:26px; }
+  #login .logo { width:72px; height:72px; border-radius:22px; background:var(--acc); display:flex; align-items:center; justify-content:center; }
+  #login .logo svg { width:72px; height:72px; }
+  #login h1 { margin:6px 0 0; line-height:0; }
+  #login h1 svg { width:172px; height:36px; }
   #login p { margin:0; color:var(--dim); max-width:320px; }
   #pinInput { width:100%; max-width:300px; height:64px; border-radius:16px; border:1px solid var(--line); background:var(--card);
     color:var(--txt); font-size:30px; letter-spacing:12px; text-align:center; outline:none; -webkit-user-select:text; user-select:text; }
@@ -243,8 +244,8 @@
 
 <!-- ================= Inicio de sesión ================= -->
 <section id="login" class="hidden">
-  <div class="logo"><svg class="i"><use href="#i-tv"/></svg></div>
-  <h1>TV Espejo</h1>
+  <div class="logo"><svg viewBox="-7 -7 114 114" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="9"><path d="M54,50H87A37,37 0 1,0 78.34,73.78"/><path d="M67.80,37.07A22,22 0 1,0 67.80,62.93"/></g><path d="M41.5,50a8.5,8.5 0 1,0 17,0a8.5,8.5 0 1,0 -17,0z" fill="#fff"/></svg></div>
+  <h1 aria-label="Eco"><svg viewBox="-1 -1 392 82" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="15"><path d="M8,40H72A32,32 0 1,0 63.78,61.41"/><path d="M151.78,18.59A32,32 0 1,0 151.78,61.41"/><path d="M171,40a32,32 0 1,0 64,0a32,32 0 1,0 -64,0z"/><g stroke-linecap="round" stroke-linejoin="round"><path d="M259.15,16.17A61,61 0 0,1 259.15,63.83" stroke-width="9"/><path d="M303,5.5H375a9,9 0 0,1 9,9V47.5a9,9 0 0,1 -9,9H303a9,9 0 0,1 -9,-9V14.5a9,9 0 0,1 9,-9z" stroke-width="10"/><path d="M322,75H356" stroke-width="9"/></g></g></svg></h1>
   <div id="loginTvs" class="hidden"><h4>Mis TVs</h4><div id="loginTvList" class="tvs"></div><h4>Agregar otra TV</h4></div>
   <div class="seg" role="tablist">
     <button id="tabPinBtn" class="on" role="tab"><svg class="i"><use href="#i-hash"/></svg>PIN</button>
@@ -273,7 +274,7 @@
 <section id="app" class="hidden">
   <header>
     <div class="title" id="titleBox">
-      <b id="titleName">TV Espejo</b>
+      <b id="titleName">Eco</b>
       <div class="status"><span id="dot" class="dot"></span><span id="statusText">Conectando…</span></div>
     </div>
     <button id="qualityBtn" class="chip" aria-label="Calidad de imagen"><svg class="i"><use href="#i-hd"/></svg><span>Alta</span></button>
@@ -418,7 +419,7 @@
 <div id="tvSheet" class="sheet hidden">
   <div class="panel">
     <h3>Mis TVs</h3>
-    <p>Las TVs a las que entraste desde este equipo. Se ve cuáles están encendidas y con TV Espejo activo.</p>
+    <p>Las TVs a las que entraste desde este equipo. Se ve cuáles están encendidas y con Eco activo.</p>
     <div id="tvList" class="tvs"></div>
     <div class="actions">
       <button type="button" id="tvAdd">Agregar otra TV</button>
@@ -503,8 +504,8 @@
       : /FxiOS|Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : '';
     return br ? os + ' · ' + br : os;
   })();
-  // P2P: la página está publicada fuera de la TV (GitHub Pages) y llega con WebRTC.
-  const P2P = location.hostname.endsWith('.github.io') || qs.has('p2p');
+  // P2P: la página está publicada fuera de la TV (Netlify o GitHub Pages) y llega con WebRTC.
+  const P2P = /\.(github\.io|netlify\.app)$/.test(location.hostname) || qs.has('p2p');
   const viaInternet = location.hostname.endsWith('.ts.net') || P2P;
   const remoteKind = P2P ? 'internet (directo)' : viaInternet ? 'internet'
     : /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(location.hostname) ? 'Tailscale' : 'red de casa';
@@ -825,7 +826,7 @@
     $('loginHelp').textContent = t === 'pin'
       ? 'También puedes escanear con la cámara del iPhone el código QR que muestra la TV.'
       : t === 'p2p'
-      ? '¿Aún no tienes perfil? Créalo en casa: abre TV Espejo en la misma red de la TV, entra con el PIN y toca el botón de persona.'
+      ? '¿Aún no tienes perfil? Créalo en casa: abre Eco en la misma red de la TV, entra con el PIN y toca el botón de persona.'
       : '¿Aún no tienes perfil? Entra una vez con el PIN y créalo con el botón de persona, arriba a la derecha.';
     $('loginErr').textContent = '';
     validateLogin();
@@ -1916,7 +1917,7 @@
   function showTvName() {
     if (!P2P) return;
     const t = tvList().find((x) => x.id === p2pId);
-    $('titleName').textContent = t ? tvLabel(t) : 'TV Espejo';
+    $('titleName').textContent = t ? tvLabel(t) : 'Eco';
     $('titleBox').classList.add('pick');
   }
   // Cambiar a otra TV: se cierra la conexión actual y se entra a la otra
@@ -2101,7 +2102,7 @@
     if (!connected) { toast('Espera a que conecte con la TV.'); return; }
     if (!canPush()) {
       if (location.protocol !== 'https:') pushHelp('Los avisos solo funcionan en la página jancarlogcdev.github.io/TVMirrorToIphone (con https).');
-      else if (isIOS && !standalone) pushHelp('En el iPhone: toca Compartir → «Agregar a inicio», abre TV Espejo desde ese ícono, entra y toca aquí otra vez. Apple solo da avisos a las páginas agregadas a la pantalla de inicio (iOS 16.4 o superior).');
+      else if (isIOS && !standalone) pushHelp('En el iPhone: toca Compartir → «Agregar a inicio», abre Eco desde ese ícono, entra y toca aquí otra vez. Apple solo da avisos a las páginas agregadas a la pantalla de inicio (iOS 16.4 o superior).');
       else pushHelp('Este navegador no permite avisos.');
       return;
     }
@@ -2113,7 +2114,7 @@
     }
     // El permiso se pide primero (Safari lo exige dentro del toque).
     const perm = await Notification.requestPermission();
-    if (perm !== 'granted') { pushHelp('No diste permiso para avisos. Puedes activarlo en Ajustes → Notificaciones → TV Espejo.'); return; }
+    if (perm !== 'granted') { pushHelp('No diste permiso para avisos. Puedes activarlo en Ajustes → Notificaciones → Eco.'); return; }
     if (!pushKey) { toast('La TV todavía no respondió. Inténtalo de nuevo.'); pushAsk(); return; }
     try {
       let s = await currentSub();
