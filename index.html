@@ -144,6 +144,12 @@
   #screen { margin:0 auto; }
   #cv { display:block; width:100%; height:auto; touch-action:none; margin:auto; }
   /* Barra de tamaño de la imagen */
+  #updBar { display:flex; align-items:center; gap:8px; margin:0 0 10px; padding:8px 8px 8px 14px; border-radius:14px; background:var(--card); font-size:14px; }
+  #updBar.hidden, body.full #updBar { display:none; }
+  #updBar span { flex:1; }
+  #updBar button { height:38px; border:0; border-radius:10px; font-size:14px; font-weight:600; }
+  #updGo { padding:0 14px; background:var(--acc); color:#fff; }
+  #updNo { width:38px; background:transparent; display:flex; align-items:center; justify-content:center; }
   #viewbar { display:flex; align-items:center; gap:8px; margin:8px 0 4px; }
   #viewbar .hint { flex:1; margin:0; text-align:left; }
   .vbtns { display:flex; gap:6px; flex:none; }
@@ -327,6 +333,12 @@
     <button id="profileBtn" class="iconbtn" aria-label="Perfil"><svg class="i"><use href="#i-user"/></svg></button>
     <button id="logoutBtn" class="iconbtn" aria-label="Cerrar sesión"><svg class="i"><use href="#i-logout"/></svg></button>
   </header>
+
+  <div id="updBar" class="hidden">
+    <span>Hay una versión nueva de Eco para la TV</span>
+    <button id="updGo">Actualizar</button>
+    <button id="updNo" aria-label="Ahora no">✕</button>
+  </div>
 
   <div id="screen">
     <canvas id="cv" width="1280" height="720"></canvas>
@@ -1947,6 +1959,11 @@
         password: 'La contraseña del perfil cambió. Entra de nuevo con la nueva.',
         removed: 'Quitaron este equipo desde otro dispositivo. Para volver, entra de nuevo.',
       }[m.reason] || 'La TV cerró la sesión.');
+    } else if (m.t === 'update') {
+      // La TV avisa si tiene una versión nueva por instalar.
+      updVer = m.v || '';
+      $('updBar').classList.toggle('hidden', !updVer || localStorage.updNo === updVer);
+      setTimeout(layoutScreen, 0);
     } else if (m.t === 'power') {
       toast({ off: 'La TV se apagó. Para encenderla usa su control remoto.',
               asleep: 'La TV ya está apagada.',
@@ -1958,6 +1975,19 @@
       toast(m.msg);
     }
   }
+
+  let updVer = '';
+  $('updGo').addEventListener('click', () => {
+    send({ t: 'update' });
+    $('updBar').classList.add('hidden');
+    layoutScreen();
+    toast('Eco se abrió en la TV. Cuando pregunte, elige «Actualizar» en la TV.', true);
+  });
+  $('updNo').addEventListener('click', () => {
+    localStorage.updNo = updVer; // no insiste con esta versión; en la TV sigue el botón
+    $('updBar').classList.add('hidden');
+    layoutScreen();
+  });
 
   // ---------- Video ----------
   function onBinary(d) {

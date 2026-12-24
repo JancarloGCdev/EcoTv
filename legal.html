@@ -43,13 +43,14 @@
 <ul>
 <li><b>Accesibilidad:</b> para obedecer el control del celular, escribir texto y mostrar mensajes sobre la pantalla. Eco no lo usa para guardar ni enviar lo que aparece en otras apps.</li>
 <li><b>Captura de pantalla y audio:</b> para que veas y oigas la TV en el celular. Aunque Android lo llama «grabar audio», Eco no usa el micrófono de la TV.</li>
+<li><b>Instalar apps:</b> solo para actualizar Eco cuando pulsas «Actualizar». Android siempre te pide confirmar.</li>
 <li><b>Micrófono del celular:</b> solo mientras grabas una nota de voz o usas el karaoke.</li>
 </ul>
 
 <h3>Servicios de otras empresas</h3>
 <p>Para funcionar por internet, Eco se apoya en estos servicios. Como cualquier página, pueden ver tu dirección IP:</p>
 <ul>
-<li><b>Netlify</b> entrega esta página, y <b>GitHub</b> entrega la app para la TV.</li>
+<li><b>Netlify</b> entrega esta página, y <b>GitHub</b> entrega la app para la TV. Una vez al día, y al abrir Eco en la TV, la app le pregunta a GitHub si hay una versión nueva, sin enviar datos tuyos ni de tu TV.</li>
 <li><b>EMQX y HiveMQ</b> ayudan a que el celular y la TV se encuentren fuera de casa. Por ahí pasan los datos de conexión, cifrados, sin mostrar el ID de tu TV. Ahí también queda anotado si la TV está encendida o apagada; ese dato no va cifrado y no dice de quién es la TV.</li>
 <li><b>Google y Cloudflare</b> le dicen a cada equipo cuál es su dirección en internet.</li>
 <li><b>Apple, Google, Mozilla o Microsoft</b>, según tu navegador, entregan los avisos. El contenido va cifrado y no pueden leerlo.</li>
