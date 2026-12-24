@@ -100,6 +100,13 @@
   .chk { display:flex; align-items:center; gap:10px; font-size:14.5px; }
   .chk input { width:20px; height:20px; accent-color:var(--acc); }
   .subh { margin:18px 0 8px; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); font-weight:600; }
+  .pushhelp ol { margin:6px 0 0; padding-left:20px; }
+  .pushhelp li { margin:5px 0; }
+  .pushhelp b { color:var(--txt); }
+  .pushhelp a { color:var(--acc); }
+  #pushTip { display:flex; align-items:center; gap:10px; width:100%; margin:10px 0 0; padding:11px 14px; border:1px solid var(--line); border-radius:14px; background:var(--card); color:var(--txt); font-size:13.5px; text-align:left; }
+  #pushTip.hidden { display:none; }
+  #pushTip svg.i { color:var(--acc); flex:none; }
   .pushhelp { font-size:13.5px; color:var(--dim); background:var(--bg); border-radius:12px; padding:10px 12px; margin:0 0 12px; }
   #karaBtn { flex:none; width:auto; padding:0 16px; flex-direction:row; gap:8px; font-size:14px; font-weight:600; color:var(--txt); }
   #karaBtn.live { background:var(--bad); color:#fff; animation:recpulse 1s ease-in-out infinite; }
@@ -351,6 +358,7 @@
       <button id="schedOpen" class="mchip"><svg class="i"><use href="#i-clock"/></svg><span>Programar</span></button>
       <button id="replyOpen" class="mchip"><svg class="i"><use href="#i-inbox"/></svg><span>Respuestas</span><b id="replyBadge" class="badge hidden"></b></button>
     </div>
+    <button type="button" id="pushTip" class="hidden"><svg class="i"><use href="#i-bell"/></svg><span>¿Quieres que te avise cuando respondan, aunque cierres Eco? <b>Activar avisos</b></span></button>
 
     <div class="group-label">Karaoke · tu voz en vivo en la TV</div>
     <div class="kara">
@@ -499,6 +507,7 @@
   let loggedOut = false, hasControl = false, connected = false;
   const cred = () => token ? 'token=' + encodeURIComponent(token) : 'pin=' + encodeURIComponent(pin);
   const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const isAndroid = /Android/.test(navigator.userAgent);
   // Nombre del equipo para la lista de dispositivos (no se usa para nada mas).
   const devName = (() => {
     const ua = navigator.userAgent;
@@ -1897,7 +1906,7 @@
   function updateAsk() { $('askBtn').classList.toggle('on', ask); $('askBtn').setAttribute('aria-pressed', String(ask)); }
   updateAsk();
   $('askBtn').addEventListener('click', () => {
-    ask = !ask; localStorage.setItem('ask', ask ? '1' : '0'); updateAsk();
+    ask = !ask; localStorage.setItem('ask', ask ? '1' : '0'); updateAsk(); updatePushTip();
     toast(ask ? 'Los próximos mensajes pedirán respuesta: en la TV podrán contestar con el control.' : 'Los mensajes ya no piden respuesta.');
   });
   // Leer en voz alta (con la voz de la TV): se recuerda la eleccion.
@@ -2163,16 +2172,42 @@
   function updatePushUi() {
     $('pushBtn').querySelector('span').textContent = pushOn ? 'Avisos activados aquí (toca para apagarlos)' : 'Recibir avisos en este equipo';
     $('pushBtn').classList.toggle('on', pushOn);
+    if (pushOn) pushHelp(''); else if (!$('pushHelp').textContent) pushGuide();
+    updatePushTip();
   }
+  // Al pedir respuesta sin avisos activados, se recuerda cómo activarlos.
+  function updatePushTip() { $('pushTip').classList.toggle('hidden', !(ask && !pushOn)); }
   function pushHelp(text) { $('pushHelp').textContent = text; $('pushHelp').classList.toggle('hidden', !text); }
+  // Pasos según el equipo: cada celular activa los avisos de una forma distinta.
+  function pushSteps() {
+    const web = location.protocol === 'https:';
+    if (isIOS && !(web && standalone)) return ['En iPhone (iOS 16.4 o superior):', [
+      web ? 'En Safari, toca Compartir → «Agregar a inicio».' : 'Abre ecotv.netlify.app en Safari y toca Compartir → «Agregar a inicio».',
+      'Abre Eco desde ese ícono nuevo y entra con el ID de la TV y tu contraseña.',
+      'Vuelve aquí (Respuestas), toca «Recibir avisos en este equipo» y luego «Permitir».']];
+    if (!web) return [isAndroid ? 'En Android:' : 'En este equipo:', [
+      'Abre ecotv.netlify.app en Chrome y entra con el ID de la TV y tu contraseña.',
+      'Vuelve aquí (Respuestas), toca «Recibir avisos en este equipo» y luego «Permitir».']];
+    return ['', ['Toca «Recibir avisos en este equipo».', 'Cuando pregunte, elige «Permitir».']];
+  }
+  function pushGuide() {
+    const box = $('pushHelp'), [title, steps] = pushSteps();
+    box.textContent = '';
+    if (title) { const h = document.createElement('b'); h.textContent = title; box.append(h); }
+    const ol = document.createElement('ol');
+    for (const t of steps) { const li = document.createElement('li'); li.textContent = t; ol.append(li); }
+    box.append(ol);
+    if (location.protocol !== 'https:') { const l = document.createElement('a'); l.href = 'https://ecotv.netlify.app/'; l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'Abrir ecotv.netlify.app'; box.append(l); }
+    box.classList.remove('hidden');
+  }
+  $('pushTip').addEventListener('click', () => openReplies());
   const sameKey = (buf, b64) => { if (!buf) return false; const a = new Uint8Array(buf), b = unb64u(b64); return a.length === b.length && a.every((x, i) => x === b[i]); };
   $('pushBtn').addEventListener('click', async () => {
     pushHelp('');
     if (!connected) { toast('Espera a que conecte con la TV.'); return; }
     if (!canPush()) {
-      if (location.protocol !== 'https:') pushHelp('Los avisos solo funcionan en la página ecotv.netlify.app (con https).');
-      else if (isIOS && !standalone) pushHelp('En el iPhone: toca Compartir → «Agregar a inicio», abre Eco desde ese ícono, entra y toca aquí otra vez. Apple solo da avisos a las páginas agregadas a la pantalla de inicio (iOS 16.4 o superior).');
-      else pushHelp('Este navegador no permite avisos.');
+      if (location.protocol === 'https:' && !(isIOS && !standalone)) pushHelp('Este navegador no permite avisos. Prueba con Chrome, o en iPhone con iOS 16.4 o superior.');
+      else pushGuide();
       return;
     }
     if (pushOn) {
@@ -2183,7 +2218,7 @@
     }
     // El permiso se pide primero (Safari lo exige dentro del toque).
     const perm = await Notification.requestPermission();
-    if (perm !== 'granted') { pushHelp('No diste permiso para avisos. Puedes activarlo en Ajustes → Notificaciones → Eco.'); return; }
+    if (perm !== 'granted') { pushHelp(isIOS ? 'No diste permiso. Actívalo en Ajustes → Notificaciones → Eco, y toca aquí otra vez.' : 'No diste permiso. En Chrome: menú ⋮ → Configuración → Configuración de sitios → Notificaciones → permite ecotv.netlify.app, y toca aquí otra vez.'); return; }
     if (!pushKey) { toast('La TV todavía no respondió. Inténtalo de nuevo.'); pushAsk(); return; }
     try {
       let s = await currentSub();

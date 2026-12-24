@@ -144,9 +144,17 @@ Con la [instalación desde un PC](#para-desarrolladores) no hace falta nada de e
    pantalla principal*.
 
 Los mensajes de voz y el karaoke solo funcionan en `ecotv.netlify.app`, porque
-los navegadores no dejan usar el micrófono en páginas sin https. En iPhone, los
-avisos de respuesta necesitan la página agregada a la pantalla de inicio (iOS
-16.4 o superior).
+los navegadores no dejan usar el micrófono en páginas sin https.
+#### Recibir un aviso cuando respondan en la TV
+
+Cada celular lo activa una sola vez, siempre desde `ecotv.netlify.app`:
+
+- **Android:** entra con Chrome → *Respuestas* → *Recibir avisos en este equipo*
+  → *Permitir*.
+- **iPhone (iOS 16.4 o superior):** en Safari, *Compartir → Agregar a inicio*;
+  abre Eco **desde ese ícono**, entra otra vez → *Respuestas* → *Recibir avisos
+  en este equipo* → *Permitir*. Apple no da avisos a las páginas abiertas dentro
+  de Safari.
 
 La calidad **Alta** (H.264) necesita un navegador actualizado y se usa sola fuera
 de casa. En la dirección de casa solo hay calidad **Ligera** (JPEG), porque la
