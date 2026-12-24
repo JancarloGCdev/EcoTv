@@ -1669,7 +1669,7 @@
     } else if (m.t === 'replies') {
       replies = m.items || []; renderReplies();
     } else if (m.t === 'reply') {
-      if (m.item) { replies.push(m.item); renderReplies(); toast((m.item.tv ? m.item.tv + ' respondió: «' : 'Respondieron en la TV: «') + m.item.text + '»', true); }
+      if (m.item) { replies.push(m.item); renderReplies(); bell(); toast((m.item.tv ? m.item.tv + ' respondió: «' : 'Respondieron en la TV: «') + m.item.text + '»', true); }
     } else if (m.t === 'asked') {
       // la TV abrió la ventana para responder
     } else if (m.t === 'push') {
@@ -2148,11 +2148,47 @@
   // del celular (Apple, Google…). En el iPhone solo funciona con la página
   // agregada a la pantalla de inicio (iOS 16.4 o superior).
   const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  // Timbre de Eco cuando responden con la página abierta: dos notas y su eco.
+  // El navegador solo deja sonar después de un toque, por eso se prepara al tocar.
+  let bellCtx = null;
+  function bellReady() {
+    if (kara || recBusy) return null; // el micrófono lo captaría
+    return [actx, bellCtx].find((c) => c && c.state === 'running') || null;
+  }
+  document.addEventListener('pointerup', () => {
+    if (!ask || kara || recBusy || bellReady()) return;
+    try {
+      if (!bellCtx) bellCtx = new (window.AudioContext || window.webkitAudioContext)();
+      bellCtx.resume().catch(() => {});
+    } catch (e) {}
+  }, { passive: true });
+  function bell() {
+    const c = bellReady();
+    if (!c) return;
+    const t0 = c.currentTime + 0.02;
+    [[659.26, 0, 0.3], [987.77, 0.13, 0.32], [987.77, 0.42, 0.1], [987.77, 0.68, 0.035]].forEach(([f, at, v]) => {
+      [[1, v, 0.5], [3, v * 0.12, 0.16]].forEach(([mul, vol, dur]) => {
+        const o = c.createOscillator(), g = c.createGain(), t = t0 + at;
+        o.frequency.value = f * mul;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g).connect(c.destination);
+        o.start(t); o.stop(t + dur + 0.02);
+      });
+    });
+  }
+
   let swReg = null, pushKey = '', pushOn = false;
   const canPush = () => !!(swReg && window.PushManager && window.Notification);
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').then((r) => { swReg = r; pushAsk(); }).catch((e) => console.warn('sw', e));
-    navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.t === 'openReplies') openReplies(); });
+    navigator.serviceWorker.addEventListener('message', (e) => {
+      if (!e.data) return;
+      if (e.data.t === 'openReplies') openReplies();
+      // El aviso del sistema llega en silencio si aquí ya suena el timbre de Eco.
+      if (e.data.t === 'bell?' && e.ports[0]) e.ports[0].postMessage(connected && !!bellReady());
+    });
   }
   async function currentSub() { try { return swReg ? await swReg.pushManager.getSubscription() : null; } catch (e) { return null; } }
   async function pushAsk() {
