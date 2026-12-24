@@ -194,6 +194,9 @@ de nuevo.
 
 ## Privacidad y seguridad
 
+La [política de privacidad y las condiciones de uso](https://ecotv.netlify.app/legal.html)
+explican qué se guarda y dónde. En resumen: todo queda en tu TV y en tus celulares.
+
 - La imagen va **directo de la TV al celular**, cifrada, sin pasar por ningún
   servidor cuando entras desde fuera.
 - Tu contraseña **no sale de tus equipos** al entrar con el ID.
@@ -329,4 +332,12 @@ Usa librerías de terceros, cada una con su propia licencia:
 [ZXing](https://github.com/zxing/zxing) (Apache-2.0),
 [Pion WebRTC](https://github.com/pion/webrtc) (MIT),
 [coder/websocket](https://github.com/coder/websocket) (ISC) y
-[Tailscale](https://github.com/tailscale/tailscale) (BSD-3-Clause).
+[Tailscale](https://github.com/tailscale/tailscale) (BSD-3-Clause),
+[dadb](https://github.com/mobile-dev-inc/dadb) y
+[Okio](https://github.com/square/okio) (Apache-2.0). La lista completa, con el
+texto de cada licencia, está en
+[`licencias.txt`](app/src/main/assets/web/licencias.txt).
+
+Eco es un proyecto independiente, sin relación con Google, Apple ni ningún
+fabricante. Android, Android TV y Google TV son marcas de Google LLC; iPhone y
+Safari, de Apple Inc.

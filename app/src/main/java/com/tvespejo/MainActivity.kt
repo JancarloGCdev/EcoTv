@@ -183,25 +183,24 @@ class MainActivity : Activity() {
 
         // ----- Columna izquierda: pasos -----
         val left = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        left.addView(ImageView(this).apply {
+        val head = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; clipChildren = false; clipToPadding = false }
+        head.addView(ImageView(this).apply {
             setImageResource(R.drawable.logo_eco)
             contentDescription = "Eco"
             adjustViewBounds = true
-        }, LinearLayout.LayoutParams(-2, Ui.dp(this, 32f)).apply { bottomMargin = Ui.dp(this@MainActivity, 8f) })
+        }, LinearLayout.LayoutParams(-2, Ui.dp(this, 32f)))
+        head.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        head.addView(Ui.smallButton(this, "Privacidad y licencias") { startActivity(Intent(this, LegalActivity::class.java)) },
+            LinearLayout.LayoutParams(-2, -2))
+        left.clipChildren = false
+        left.addView(head, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = Ui.dp(this@MainActivity, 4f) })
         left.addView(Ui.text(this, 15f, Ui.DIM).apply {
             text = "Mira y controla esta TV desde tu celular. Sigue los pasos en orden."
         }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = Ui.dp(this@MainActivity, 14f) })
 
         step1 = Step(1, "Activar el control",
             "Pulsa el botón, baja casi al final de la lista, entra a «Eco (control remoto)» y actívalo. Eco vuelve sola.")
-        btnA11y = Ui.button(this, "Abrir Accesibilidad", primary = true) {
-            ControlService.setupUntil = System.currentTimeMillis() + 10 * 60_000L
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            // La TV no deja abrir directamente el interruptor de Eco: se indica dónde está.
-            val hint = "Baja hasta casi el final de la lista y entra a «Eco (control remoto)»"
-            android.widget.Toast.makeText(this, hint, android.widget.Toast.LENGTH_LONG).show()
-            handler.postDelayed({ android.widget.Toast.makeText(applicationContext, hint, android.widget.Toast.LENGTH_LONG).show() }, 3_600)
-        }
+        btnA11y = Ui.button(this, "Abrir Accesibilidad", primary = true) { explainControl() }
         step1.addAction(btnA11y)
 
         step2 = Step(2, "Compartir pantalla",
@@ -288,7 +287,7 @@ class MainActivity : Activity() {
             isVerticalScrollBarEnabled = false
             isFillViewport = true
             clipToPadding = false
-            setPadding(glow, 0, glow, 0)
+            setPadding(glow, glow, glow, 0)
             left.setPadding(0, 0, 0, glow)
             // Al bajar, lo enfocado queda con aire y los bordes se desvanecen.
             isVerticalFadingEdgeEnabled = true
@@ -297,6 +296,7 @@ class MainActivity : Activity() {
         }
         root.addView(leftScroll, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.55f).apply {
             marginEnd = Ui.dp(this@MainActivity, 32f) - glow
+            topMargin = -glow
         })
 
         // ----- Columna derecha: QR, PIN y direcciones -----
@@ -609,6 +609,31 @@ class MainActivity : Activity() {
                 .setMessage("La TV no dejó guardar el permiso (${r.why}). Puedes hacerlo una vez desde un PC con INSTALAR-EN-TV.bat.")
                 .setPositiveButton("Entendido", null).show()
         }
+    }
+
+    /** Antes de activar el permiso de accesibilidad se explica para qué se usa, y la persona decide. */
+    private fun explainControl() {
+        AlertDialog.Builder(this)
+            .setTitle("Para qué usa Eco este permiso")
+            .setMessage("Eco usa el permiso de accesibilidad para:\n\n" +
+                "•  Obedecer el control de tu celular: moverse, pulsar, volver, ir al inicio y apagar la TV.\n" +
+                "•  Escribir en la TV el texto que mandes.\n" +
+                "•  Mostrar tus mensajes sobre lo que estés viendo.\n\n" +
+                "No lo usa para guardar ni enviar lo que aparece en otras apps. " +
+                "Quien tenga tu PIN o tu contraseña podrá ver y controlar esta TV: avisa a quienes la usan.\n\n" +
+                "Puedes quitarlo cuando quieras en Ajustes → Accesibilidad.")
+            .setNegativeButton("Ahora no", null)
+            .setPositiveButton("Acepto, continuar") { _, _ -> openAccessibility() }
+            .show()
+    }
+
+    private fun openAccessibility() {
+        ControlService.setupUntil = System.currentTimeMillis() + 10 * 60_000L
+        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        // La TV no deja abrir directamente el interruptor de Eco: se indica dónde está.
+        val hint = "Baja hasta casi el final de la lista y entra a «Eco (control remoto)»"
+        android.widget.Toast.makeText(this, hint, android.widget.Toast.LENGTH_LONG).show()
+        handler.postDelayed({ android.widget.Toast.makeText(applicationContext, hint, android.widget.Toast.LENGTH_LONG).show() }, 3_600)
     }
 
     private fun confirmDeleteProfile() {

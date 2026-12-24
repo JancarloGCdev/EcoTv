@@ -112,6 +112,9 @@ class StreamServer(
         return when (session.uri) {
             "/", "/index.html" -> asset("web/index.html", "text/html; charset=utf-8")
             "/manifest.webmanifest" -> asset("web/manifest.webmanifest", "application/manifest+json")
+            "/legal.html" -> asset("web/legal.html", "text/html; charset=utf-8")
+            "/licencias.txt" -> asset("web/licencias.txt", "text/plain; charset=utf-8")
+            "/icon-192.png" -> asset("web/icon-192.png", "image/png")
             "/info" -> json(Response.Status.OK, JSONObject()
                 .put("name", tvName())
                 .put("account", Auth.hasAccount(ctx))
