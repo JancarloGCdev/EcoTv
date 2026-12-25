@@ -1,6 +1,8 @@
 # Cada vez que se sube una APK nueva a esta rama, se publica como Release.
 # Enlace fijo a la última versión (sirve para Downloader en la TV):
-# https://github.com/JancarloGCdev/EcoTv/releases/latest/download/TV-Espejo.apk
+# https://github.com/JancarloGCdev/EcoTv/releases/latest/download/CalcoTV.apk
+# TV-Espejo.apk es la misma app con el nombre antiguo: el botón Actualizar de las
+# TVs que ya tienen Calco la busca así. No quitarla.
 name: Publicar APK
 
 on:
@@ -19,11 +21,15 @@ jobs:
       - name: Leer la versión
         id: v
         run: echo "v=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_OUTPUT"
+      - name: Copia con el nombre de la app
+        run: cp TV-Espejo.apk CalcoTV.apk
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.v }}
           target_commitish: ${{ github.sha }}
           name: Calco ${{ steps.v.outputs.v }}
           body_path: NOTAS.md
-          files: TV-Espejo.apk
+          files: |
+            CalcoTV.apk
+            TV-Espejo.apk
           make_latest: true
